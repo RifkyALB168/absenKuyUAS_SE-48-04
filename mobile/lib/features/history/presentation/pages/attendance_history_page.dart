@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../data/repositories/history_repository_impl.dart';
 import '../../domain/entities/attendance_history_item.dart';
 import '../../domain/repositories/history_repository.dart';
 import '../../domain/usecases/get_my_history.dart';
@@ -26,7 +27,7 @@ class AttendanceHistoryPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider<HistoryCubit>(
       create: (_) => HistoryCubit(
-        GetMyHistory(repository ?? const _DummyHistoryRepository()),
+        GetMyHistory(repository ?? const DummyHistoryRepository()),
       )..loadHistory(),
       child: _AttendanceHistoryView(authToken: authToken),
     );
@@ -280,22 +281,3 @@ class _ErrorView extends StatelessWidget {
   }
 }
 
-// ponytail: fallback dummy lokal sebelum HistoryRepositoryImpl (Step 6) disambungkan ke API.
-class _DummyHistoryRepository implements HistoryRepository {
-  const _DummyHistoryRepository();
-
-  @override
-  Future<List<AttendanceHistoryItem>> getMyHistory({
-    HistoryFilter? filter,
-  }) async {
-    if (filter == null) return dummyHistoryItems;
-    return dummyHistoryItems
-        .where((item) => filter.matches(item.status))
-        .toList();
-  }
-
-  @override
-  Future<AttendanceHistoryDetail> getHistoryDetail(String id) async {
-    return dummyHistoryItems.firstWhere((item) => item.id == id);
-  }
-}
