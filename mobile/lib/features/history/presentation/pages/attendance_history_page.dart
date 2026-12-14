@@ -3,10 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../data/repositories/history_repository_impl.dart';
+import '../../data/datasources/history_remote_datasource.dart';
 import '../../domain/entities/attendance_history_item.dart';
 import '../../domain/repositories/history_repository.dart';
-import '../../domain/usecases/get_my_history.dart';
 import '../bloc/history_cubit.dart';
 import '../bloc/history_state.dart';
 import '../widgets/filter_chips_row.dart';
@@ -26,9 +25,9 @@ class AttendanceHistoryPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider<HistoryCubit>(
-      create: (_) => HistoryCubit(
-        GetMyHistory(repository ?? const DummyHistoryRepository()),
-      )..loadHistory(),
+      create: (_) =>
+          HistoryCubit(repository ?? const DummyHistoryRepository())
+            ..loadHistory(),
       child: _AttendanceHistoryView(authToken: authToken),
     );
   }

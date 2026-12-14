@@ -98,32 +98,15 @@ export function createListMyHistoryHandler({ pool, publicBaseUrl } = {}) {
 
 export function createHistoryDetailHandler({ pool, publicBaseUrl } = {}) {
   return async (req, res, next) => {
-    const userId = req.user?.id;
-    const attendanceId = req.params?.id;
-    if (!userId) return res.status(401).json({ code: 'UNAUTHENTICATED' });
-    if (!positiveIdPattern.test(attendanceId ?? '')) {
-      return res.status(400).json({ code: 'INVALID_REQUEST' });
-    }
-
     try {
-      const [[row]] = await pool.execute(
-        `${historySelectSql}
-         WHERE a.id = ?
-         LIMIT 1`,
-        [attendanceId],
-      );
-      if (!row) {
-        return res.status(404).json({
-          code: 'NOT_FOUND',
-          message: 'Data riwayat kehadiran tidak ditemukan.',
-        });
-      }
-      if (String(row.user_id) !== String(userId)) {
-        return res.status(403).json({
-          code: 'FORBIDDEN',
-          message: 'Anda tidak memiliki akses untuk melihat riwayat ini.',
-        });
-      }
+      const row = await findOwnedRow({
+        pool,
+        sql: `${historySelectSql} WHERE a.id = ? LIMIT 1`,
+        req,
+        res,
+        forbiddenMessage: 'Anda tidak memiliki akses untuk melihat riwayat ini.',
+      });
+      if (!row) return;
 
       return res.status(200).json({
         data: serializeHistoryRow(row, req, publicBaseUrl),
@@ -136,33 +119,25 @@ export function createHistoryDetailHandler({ pool, publicBaseUrl } = {}) {
 
 export function createHistoryPhotoHandler({ pool, photoStore } = {}) {
   return async (req, res, next) => {
-    const userId = req.user?.id;
-    const attendanceId = req.params?.id;
-    if (!userId) return res.status(401).json({ code: 'UNAUTHENTICATED' });
-    if (!positiveIdPattern.test(attendanceId ?? '')) {
-      return res.status(400).json({ code: 'INVALID_REQUEST' });
-    }
-
     try {
-      const [[row]] = await pool.execute(
-        'SELECT user_id, photo_path FROM attendances WHERE id = ? LIMIT 1',
-        [attendanceId],
-      );
-      if (!row) {
-        return res.status(404).json({ code: 'NOT_FOUND' });
-      }
-      if (String(row.user_id) !== String(userId)) {
-        return res.status(403).json({
-          code: 'FORBIDDEN',
-          message: 'Anda tidak memiliki akses ke foto bukti ini.',
-        });
-      }
+      const row = await findOwnedRow({
+        pool,
+        sql: 'SELECT user_id, photo_path FROM attendances WHERE id = ? LIMIT 1',
+        req,
+        res,
+        forbiddenMessage: 'Anda tidak memiliki akses ke foto bukti ini.',
+      });
+      if (!row) return;
       if (!row.photo_path) {
         return res.status(404).json({ code: 'PHOTO_NOT_FOUND' });
       }
 
       const file = await photoStore.get(row.photo_path);
-      if (!file || !Buffer.isBuffer(file.buffer) || !allowedPhotoMimeTypes.has(file.mimeType)) {
+      if (
+        !file ||
+        !Buffer.isBuffer(file.buffer) ||
+        !allowedPhotoMimeTypes.has(file.mimeType)
+      ) {
         return res.status(404).json({ code: 'PHOTO_NOT_FOUND' });
       }
 
@@ -174,6 +149,33 @@ export function createHistoryPhotoHandler({ pool, photoStore } = {}) {
       return next(error);
     }
   };
+}
+
+async function findOwnedRow({ pool, sql, req, res, forbiddenMessage }) {
+  const userId = req.user?.id;
+  const attendanceId = req.params?.id;
+  if (!userId) {
+    res.status(401).json({ code: 'UNAUTHENTICATED' });
+    return null;
+  }
+  if (!positiveIdPattern.test(attendanceId ?? '')) {
+    res.status(400).json({ code: 'INVALID_REQUEST' });
+    return null;
+  }
+
+  const [[row]] = await pool.execute(sql, [attendanceId]);
+  if (!row) {
+    res.status(404).json({
+      code: 'NOT_FOUND',
+      message: 'Data riwayat kehadiran tidak ditemukan.',
+    });
+    return null;
+  }
+  if (String(row.user_id) !== String(userId)) {
+    res.status(403).json({ code: 'FORBIDDEN', message: forbiddenMessage });
+    return null;
+  }
+  return row;
 }
 
 function serializeHistoryRow(row, req, publicBaseUrl) {

@@ -1,13 +1,13 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../domain/entities/attendance_history_item.dart';
-import '../../domain/usecases/get_my_history.dart';
+import '../../domain/repositories/history_repository.dart';
 import 'history_state.dart';
 
 class HistoryCubit extends Cubit<HistoryState> {
-  HistoryCubit(this._getMyHistory) : super(const HistoryState());
+  HistoryCubit(this._repository) : super(const HistoryState());
 
-  final GetMyHistory _getMyHistory;
+  final HistoryRepository _repository;
 
   Future<void> loadHistory() => _fetch(showLoading: true);
 
@@ -23,7 +23,9 @@ class HistoryCubit extends Cubit<HistoryState> {
       emit(state.copyWith(status: HistoryLoadStatus.loading, clearError: true));
     }
     try {
-      final items = await _getMyHistory();
+      final raw = await _repository.getMyHistory();
+      final items = [...raw]
+        ..sort((a, b) => b.recordedAt.compareTo(a.recordedAt));
       emit(
         state.copyWith(
           status: HistoryLoadStatus.loaded,

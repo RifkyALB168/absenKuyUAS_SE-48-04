@@ -3,36 +3,17 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../event/presentation/widgets/geofence_map_preview.dart';
 import '../../domain/entities/attendance_history_item.dart';
-export '../../domain/entities/attendance_history_item.dart'
-    show AttendanceDetailData;
 
 class AttendanceDetailPage extends StatelessWidget {
-  final AttendanceHistoryDetail? item;
-  final AttendanceDetailData? detailData;
+  final AttendanceHistoryItem? item;
   final String? authToken;
 
-  const AttendanceDetailPage({
-    super.key,
-    this.item,
-    this.detailData,
-    this.authToken,
-  });
-
-  AttendanceDetailData? get _resolvedDetail {
-    if (detailData != null) return detailData;
-    if (item == null) return null;
-    return item!.detailData ??
-        AttendanceDetailData(
-          title: item!.title,
-          date: item!.date,
-          location: item!.address ?? '-',
-        );
-  }
+  const AttendanceDetailPage({super.key, this.item, this.authToken});
 
   @override
   Widget build(BuildContext context) {
-    final detail = _resolvedDetail;
-    final status = item?.status ?? AttendanceStatus.hadir;
+    final record = item;
+    final status = record?.status ?? AttendanceStatus.hadir;
     final isIzin = HistoryFilter.izin.matches(status);
     final isDitolak = status == AttendanceStatus.ditolak;
 
@@ -57,10 +38,10 @@ class AttendanceDetailPage extends StatelessWidget {
                 fontWeight: FontWeight.bold,
               ),
             ),
-            if (detail != null) ...[
+            if (record != null) ...[
               const SizedBox(height: 2),
               Text(
-                detail.title,
+                record.title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
@@ -77,7 +58,7 @@ class AttendanceDetailPage extends StatelessWidget {
           child: Divider(height: 1, thickness: 1, color: AppColors.border),
         ),
       ),
-      body: detail == null
+      body: record == null
           ? const Center(
               child: Text(
                 'Data tidak ditemukan',
@@ -89,24 +70,20 @@ class AttendanceDetailPage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (item != null) ...[
-                    _buildStatusBanner(item!),
-                    const SizedBox(height: 16),
-                  ],
+                  _buildStatusBanner(record),
+                  const SizedBox(height: 16),
                   if (!isIzin) ...[
                     _HistoryMapCard(
-                      locationLabel: item?.address ?? detail.location,
-                      radiusMeters: item?.radiusMeters,
-                      distanceMeters: item?.distanceMeters,
-                      userLat: item?.latitude,
-                      userLng: item?.longitude,
-                      eventLat: item?.eventLat,
-                      eventLng: item?.eventLng,
+                      locationLabel: record.address ?? '-',
+                      radiusMeters: record.radiusMeters,
+                      distanceMeters: record.distanceMeters,
+                      userLat: record.latitude,
+                      userLng: record.longitude,
                     ),
                     const SizedBox(height: 16),
                   ],
                   _buildMetadataCard(
-                    detail: detail,
+                    record: record,
                     isIzin: isIzin,
                     isDitolak: isDitolak,
                   ),
@@ -116,7 +93,7 @@ class AttendanceDetailPage extends StatelessWidget {
     );
   }
 
-  Widget _buildStatusBanner(AttendanceHistoryDetail record) {
+  Widget _buildStatusBanner(AttendanceHistoryItem record) {
     final (fg, bg, border, icon) = switch (record.thumbnailType) {
       ThumbnailType.selfie => (
         AppColors.successText,
@@ -181,17 +158,15 @@ class AttendanceDetailPage extends StatelessWidget {
   }
 
   Widget _buildMetadataCard({
-    required AttendanceDetailData detail,
+    required AttendanceHistoryItem record,
     required bool isIzin,
     required bool isDitolak,
   }) {
-    final showProofPhoto =
-        !isDitolak || (item?.photoUrl?.isNotEmpty ?? false);
-    final address = item?.address ?? detail.location;
-    final hasCoords = item?.latitude != null && item?.longitude != null;
+    final showProofPhoto = !isDitolak || (record.photoUrl?.isNotEmpty ?? false);
+    final hasCoords = record.latitude != null && record.longitude != null;
     final hasDistance =
-        item?.distanceMeters != null && item?.radiusMeters != null;
-    final reason = item?.rejectionReason?.trim();
+        record.distanceMeters != null && record.radiusMeters != null;
+    final reason = record.rejectionReason?.trim();
 
     return Container(
       clipBehavior: Clip.antiAlias,
@@ -214,16 +189,16 @@ class AttendanceDetailPage extends StatelessWidget {
           if (showProofPhoto) ...[
             ClipRRect(
               borderRadius: BorderRadius.circular(12),
-              child: _buildProofPhoto(isDocument: isIzin),
+              child: _buildProofPhoto(record: record, isDocument: isIzin),
             ),
             const SizedBox(height: 8),
           ],
-          if (item?.organization != null)
+          if (record.organization != null)
             _buildInfoTile(
               icon: Icons.groups_rounded,
               title: 'ORGANISASI / UKM',
               subtitle: Text(
-                item!.organization!,
+                record.organization!,
                 style: const TextStyle(
                   color: AppColors.textPrimary,
                   fontSize: 14,
@@ -233,28 +208,13 @@ class AttendanceDetailPage extends StatelessWidget {
             ),
           _buildInfoTile(
             icon: Icons.access_time_rounded,
-            title: isIzin ? 'JADWAL & WAKTU PENGAJUAN' : 'JADWAL KEGIATAN',
-            subtitle: Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: detail.date,
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  if (item != null && item!.date != detail.date)
-                    TextSpan(
-                      text: '\nTercatat: ${item!.date}',
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 12,
-                        height: 1.4,
-                      ),
-                    ),
-                ],
+            title: isIzin ? 'WAKTU PENGAJUAN' : 'WAKTU TERCATAT',
+            subtitle: Text(
+              record.date,
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -267,7 +227,7 @@ class AttendanceDetailPage extends StatelessWidget {
               TextSpan(
                 children: [
                   TextSpan(
-                    text: address,
+                    text: record.address ?? '-',
                     style: const TextStyle(
                       color: AppColors.textPrimary,
                       fontSize: 14,
@@ -277,7 +237,7 @@ class AttendanceDetailPage extends StatelessWidget {
                   if (hasDistance)
                     TextSpan(
                       text:
-                          '\nJarak: ${item!.distanceMeters!.toStringAsFixed(0)}m (Batas radius: ${item!.radiusMeters}m)',
+                          '\nJarak: ${record.distanceMeters!.toStringAsFixed(0)}m (Batas radius: ${record.radiusMeters}m)',
                       style: TextStyle(
                         color: isDitolak
                             ? AppColors.errorText
@@ -298,7 +258,7 @@ class AttendanceDetailPage extends StatelessWidget {
               icon: Icons.my_location_rounded,
               title: 'KOORDINAT PRESENSI',
               subtitle: Text(
-                'Lat: ${item!.latitude!.toStringAsFixed(5)}, Lng: ${item!.longitude!.toStringAsFixed(5)}',
+                'Lat: ${record.latitude!.toStringAsFixed(5)}, Lng: ${record.longitude!.toStringAsFixed(5)}',
                 style: const TextStyle(
                   color: AppColors.textPrimary,
                   fontSize: 13,
@@ -322,14 +282,14 @@ class AttendanceDetailPage extends StatelessWidget {
                 ),
               ),
             )
-          else if (isIzin && item != null)
+          else if (isIzin)
             _buildInfoTile(
               icon: Icons.notes_rounded,
               iconColor: AppColors.warningText,
               iconBg: AppColors.warningTint,
               title: 'KETERANGAN IZIN',
               subtitle: Text(
-                item!.subtitle,
+                record.subtitle,
                 style: const TextStyle(
                   color: AppColors.textPrimary,
                   fontSize: 13,
@@ -343,8 +303,11 @@ class AttendanceDetailPage extends StatelessWidget {
     );
   }
 
-  Widget _buildProofPhoto({required bool isDocument}) {
-    final url = item?.photoUrl?.trim();
+  Widget _buildProofPhoto({
+    required AttendanceHistoryItem record,
+    required bool isDocument,
+  }) {
+    final url = record.photoUrl?.trim();
     if (url != null && url.isNotEmpty) {
       final token = authToken?.trim();
       return Image.network(
@@ -459,7 +422,7 @@ class AttendanceDetailPage extends StatelessWidget {
 }
 
 /// Kartu peta detail riwayat memakai [GeofenceMapPreview] milik M5.
-// ponytail: ganti GeofenceMapPreview dengan GoogleMap asli di sini saat M5 terhubung API key; parameter koordinat sudah disiapkan.
+// ponytail: ganti GeofenceMapPreview dengan GoogleMap asli di sini saat M5 terhubung API key.
 class _HistoryMapCard extends StatelessWidget {
   const _HistoryMapCard({
     required this.locationLabel,
@@ -467,8 +430,6 @@ class _HistoryMapCard extends StatelessWidget {
     this.distanceMeters,
     this.userLat,
     this.userLng,
-    this.eventLat,
-    this.eventLng,
   });
 
   final String locationLabel;
@@ -476,8 +437,6 @@ class _HistoryMapCard extends StatelessWidget {
   final double? distanceMeters;
   final double? userLat;
   final double? userLng;
-  final double? eventLat;
-  final double? eventLng;
 
   @override
   Widget build(BuildContext context) {

@@ -1,3 +1,5 @@
+import 'package:intl/intl.dart';
+
 import '../../domain/entities/attendance_history_item.dart';
 
 class AttendanceHistoryModel extends AttendanceHistoryItem {
@@ -20,8 +22,9 @@ class AttendanceHistoryModel extends AttendanceHistoryItem {
     super.photoUrl,
     super.rejectionReason,
     super.actionLink,
-    super.detailData,
   });
+
+  static final DateFormat _wibFormat = DateFormat('dd/MM/yyyy, HH:mm');
 
   factory AttendanceHistoryModel.fromJson(Map<String, dynamic> json) {
     final status = _parseStatus(json['status']?.toString());
@@ -30,19 +33,15 @@ class AttendanceHistoryModel extends AttendanceHistoryItem {
     );
     final distanceMeters = _toDouble(json['distance_m'] ?? json['jarak_m']);
     final radiusMeters = _toInt(json['radius_m'] ?? json['radius_meters']);
-    final address = (json['address'] ?? json['location'])?.toString();
-    final title = (json['event_title'] ?? json['title'] ?? 'Kegiatan')
-        .toString();
     final rejectionReason = (json['rejection_reason'] ?? json['reason'])
         ?.toString();
-    final formattedDate = _formatWib(recordedAt);
-    final scheduleLabel = json['event_schedule']?.toString() ?? formattedDate;
+    final wib = recordedAt.toUtc().add(const Duration(hours: 7));
 
     return AttendanceHistoryModel(
       id: (json['id'] ?? '').toString(),
       eventId: (json['event_id'] ?? '').toString(),
-      title: title,
-      date: formattedDate,
+      title: (json['event_title'] ?? json['title'] ?? 'Kegiatan').toString(),
+      date: '${_wibFormat.format(wib)} WIB',
       subtitle: _buildSubtitle(
         status: status,
         distanceMeters: distanceMeters,
@@ -59,15 +58,14 @@ class AttendanceHistoryModel extends AttendanceHistoryItem {
       longitude: _toDouble(json['lng'] ?? json['longitude']),
       eventLat: _toDouble(json['event_lat']),
       eventLng: _toDouble(json['event_lng']),
-      address: address,
+      address: (json['address'] ?? json['location'])?.toString(),
       photoUrl: (json['photo_url'] ?? json['proof_url'])?.toString(),
       rejectionReason: rejectionReason,
-      actionLink: _defaultActionLink(status),
-      detailData: AttendanceDetailData(
-        title: title,
-        date: scheduleLabel,
-        location: address ?? '-',
-      ),
+      actionLink: switch (status) {
+        AttendanceStatus.hadir => 'Lihat foto selfie & peta lokasi',
+        AttendanceStatus.ditolak => 'Lihat detail penolakan',
+        _ => null,
+      },
     );
   }
 
@@ -78,7 +76,6 @@ class AttendanceHistoryModel extends AttendanceHistoryItem {
       'izin_disetujui' || 'approved' || 'izin' =>
         AttendanceStatus.izinDisetujui,
       'izin_ditolak' || 'leave_rejected' => AttendanceStatus.izinDitolak,
-      'ditolak' || 'rejected' => AttendanceStatus.ditolak,
       _ => AttendanceStatus.ditolak,
     };
   }
@@ -131,36 +128,5 @@ class AttendanceHistoryModel extends AttendanceHistoryItem {
       return 'Jarak: ${distanceMeters.round()}m (Radius ${radiusMeters}m)';
     }
     return 'Presensi tercatat';
-  }
-
-  static String? _defaultActionLink(AttendanceStatus status) => switch (status) {
-    AttendanceStatus.hadir => 'Lihat foto selfie & peta lokasi',
-    AttendanceStatus.ditolak => 'Lihat detail penolakan',
-    _ => null,
-  };
-
-  static const _months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'Mei',
-    'Jun',
-    'Jul',
-    'Agu',
-    'Sep',
-    'Okt',
-    'Nov',
-    'Des',
-  ];
-
-  // ponytail: format WIB (UTC+7) langsung tanpa setup locale intl; ganti ke timezone perangkat jika dukungan multi-zona waktu diperlukan.
-  static String _formatWib(DateTime utc) {
-    final wib = utc.toUtc().add(const Duration(hours: 7));
-    final dd = wib.day.toString().padLeft(2, '0');
-    final mon = _months[wib.month - 1];
-    final hh = wib.hour.toString().padLeft(2, '0');
-    final mm = wib.minute.toString().padLeft(2, '0');
-    return '$dd $mon ${wib.year}, $hh:$mm WIB';
   }
 }

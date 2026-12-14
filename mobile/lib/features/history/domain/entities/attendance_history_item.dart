@@ -30,22 +30,6 @@ enum HistoryFilter {
 /// Tipe ikon/status kartu riwayat kehadiran.
 enum ThumbnailType { selfie, document, alert }
 
-/// Data ringkas detail sementara (masih dipakai AttendanceDetailPage sampai Step 5).
-class AttendanceDetailData {
-  final String title;
-  final String date;
-  final String location;
-
-  const AttendanceDetailData({
-    required this.title,
-    required this.date,
-    required this.location,
-  });
-}
-
-// ponytail: shared entity for list & detail; split into a separate class only if GET /attendances/:id adds fields not present here.
-typedef AttendanceHistoryDetail = AttendanceHistoryItem;
-
 /// Entitas domain riwayat kehadiran & izin milik pengguna (M6).
 class AttendanceHistoryItem extends Equatable {
   final String id;
@@ -66,7 +50,6 @@ class AttendanceHistoryItem extends Equatable {
   final String? photoUrl;
   final String? rejectionReason;
   final String? actionLink;
-  final AttendanceDetailData? detailData;
 
   const AttendanceHistoryItem({
     required this.id,
@@ -87,7 +70,6 @@ class AttendanceHistoryItem extends Equatable {
     this.photoUrl,
     this.rejectionReason,
     this.actionLink,
-    this.detailData,
   });
 
   ThumbnailType get thumbnailType => switch (status) {
@@ -126,7 +108,6 @@ class AttendanceHistoryItem extends Equatable {
     photoUrl,
     rejectionReason,
     actionLink,
-    detailData,
   ];
 }
 
@@ -149,11 +130,6 @@ final List<AttendanceHistoryItem> dummyHistoryItems = [
     eventLng: 107.63030,
     address: 'Gedung Tokong Nanas (TULT) Lt. 3',
     actionLink: 'Lihat foto selfie & peta lokasi',
-    detailData: const AttendanceDetailData(
-      title: 'Rapat Pleno & Evaluasi Mingguan',
-      date: 'Jumat, 24 Oktober 2026 • 15:30 - 17:30 WIB',
-      location: 'Gedung Tokong Nanas (TULT) Lt. 3',
-    ),
   ),
   AttendanceHistoryItem(
     id: 'att-2',
@@ -165,11 +141,6 @@ final List<AttendanceHistoryItem> dummyHistoryItems = [
     status: AttendanceStatus.izinDisetujui,
     recordedAt: DateTime.utc(2026, 10, 18, 1, 30),
     address: 'Student Center Telkom University',
-    detailData: const AttendanceDetailData(
-      title: 'Bakti Sosial Himpunan',
-      date: 'Minggu, 18 Oktober 2026 • 08:30 - 12:00 WIB',
-      location: 'Student Center Telkom University',
-    ),
   ),
   AttendanceHistoryItem(
     id: 'att-3',
@@ -189,11 +160,6 @@ final List<AttendanceHistoryItem> dummyHistoryItems = [
     address: 'Gedung Serba Guna Tel-U',
     rejectionReason: 'Di luar radius (Jarak 142m dari batas 50m)',
     actionLink: 'Lihat Pelanggaran radius',
-    detailData: const AttendanceDetailData(
-      title: 'Latihan Gabungan UKM Basket',
-      date: 'Sabtu, 10 Oktober 2026 • 16:00 - 18:00 WIB',
-      location: 'Gedung Serba Guna Tel-U',
-    ),
   ),
   AttendanceHistoryItem(
     id: 'att-4',
@@ -212,10 +178,5 @@ final List<AttendanceHistoryItem> dummyHistoryItems = [
     eventLng: 107.63020,
     address: 'Gedung Tokong Nanas (TULT) Lt. 2',
     actionLink: 'Lihat foto selfie & peta lokasi',
-    detailData: const AttendanceDetailData(
-      title: 'Workshop IoT & Mikrokontroler',
-      date: 'Rabu, 07 Oktober 2026 • 13:00 - 15:30 WIB',
-      location: 'Gedung Tokong Nanas (TULT) Lt. 2',
-    ),
   ),
 ];

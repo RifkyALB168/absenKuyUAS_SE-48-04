@@ -20,19 +20,13 @@ class HistoryState extends Equatable {
   List<AttendanceHistoryItem> get filteredItems =>
       items.where((item) => selectedFilter.matches(item.status)).toList();
 
-  bool get isEmpty =>
-      status == HistoryLoadStatus.loaded && filteredItems.isEmpty;
+  int _count(HistoryFilter filter) =>
+      items.where((item) => filter.matches(item.status)).length;
 
   int get totalCount => items.length;
-
-  int get hadirCount =>
-      items.where((item) => HistoryFilter.hadir.matches(item.status)).length;
-
-  int get izinCount =>
-      items.where((item) => HistoryFilter.izin.matches(item.status)).length;
-
-  int get ditolakCount =>
-      items.where((item) => HistoryFilter.ditolak.matches(item.status)).length;
+  int get hadirCount => _count(HistoryFilter.hadir);
+  int get izinCount => _count(HistoryFilter.izin);
+  int get ditolakCount => _count(HistoryFilter.ditolak);
 
   // ponytail: sementara dihitung dari daftar riwayat lokal; samakan pembilang/penyebut dengan M7 saat kontrak rekap disahkan.
   double get attendanceRate =>

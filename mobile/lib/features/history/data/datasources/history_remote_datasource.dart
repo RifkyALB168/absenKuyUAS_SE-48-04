@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 
 import '../../domain/entities/attendance_history_item.dart';
+import '../../domain/repositories/history_repository.dart';
 import '../models/attendance_history_model.dart';
 
 class HistoryApiException implements Exception {
@@ -17,7 +18,7 @@ class HistoryApiException implements Exception {
   String toString() => message;
 }
 
-class HistoryRemoteDataSource {
+class HistoryRemoteDataSource implements HistoryRepository {
   HistoryRemoteDataSource({
     required this.baseUrl,
     required this.accessToken,
@@ -28,7 +29,8 @@ class HistoryRemoteDataSource {
   final Future<String?> Function() accessToken;
   final http.Client? client;
 
-  Future<List<AttendanceHistoryModel>> fetchMyHistory({
+  @override
+  Future<List<AttendanceHistoryItem>> getMyHistory({
     HistoryFilter? filter,
   }) async {
     final query = (filter != null && filter != HistoryFilter.semua)
@@ -49,8 +51,13 @@ class HistoryRemoteDataSource {
         .toList();
   }
 
-  Future<AttendanceHistoryModel> fetchHistoryDetail(String id) async {
-    final payload = await _getJson(['attendances', id]);
+  @override
+  Future<AttendanceHistoryItem> getHistoryDetail(String id) async {
+    final trimmed = id.trim();
+    if (trimmed.isEmpty) {
+      throw const HistoryApiException('ID riwayat tidak valid.');
+    }
+    final payload = await _getJson(['attendances', trimmed]);
     final rawMap = payload is Map<String, dynamic> && payload['data'] is Map
         ? Map<String, dynamic>.from(payload['data'] as Map)
         : payload is Map<String, dynamic>
@@ -145,5 +152,31 @@ class HistoryRemoteDataSource {
             : 'Gagal memuat riwayat kehadiran. Silakan coba lagi.',
     };
     return HistoryApiException(message, statusCode: statusCode);
+  }
+}
+
+/// Fallback dummy sebelum backend Affan online agar UI tetap bisa didemokan.
+class DummyHistoryRepository implements HistoryRepository {
+  const DummyHistoryRepository();
+
+  @override
+  Future<List<AttendanceHistoryItem>> getMyHistory({
+    HistoryFilter? filter,
+  }) async {
+    if (filter == null) return dummyHistoryItems;
+    return dummyHistoryItems
+        .where((item) => filter.matches(item.status))
+        .toList();
+  }
+
+  @override
+  Future<AttendanceHistoryItem> getHistoryDetail(String id) async {
+    return dummyHistoryItems.firstWhere(
+      (item) => item.id == id,
+      orElse: () => throw const HistoryApiException(
+        'Data riwayat kehadiran tidak ditemukan.',
+        statusCode: 404,
+      ),
+    );
   }
 }
