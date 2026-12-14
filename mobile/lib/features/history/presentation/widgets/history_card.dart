@@ -1,50 +1,47 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/attendance_history_item.dart';
 import '../pages/attendance_detail_page.dart';
 import 'thumbnail_icon.dart';
 
 class HistoryCard extends StatelessWidget {
   final AttendanceHistoryItem data;
-  final AttendanceDetailData? detailData;
+  final String? authToken;
 
-  const HistoryCard({
-    super.key,
-    required this.data,
-    this.detailData,
-  });
+  const HistoryCard({super.key, required this.data, this.authToken});
 
   @override
   Widget build(BuildContext context) {
     final (badgeTextColor, badgeBgColor, borderColor) =
         switch (data.thumbnailType) {
           ThumbnailType.selfie => (
-            const Color(0xFF065F46),
-            const Color(0xFFECFDF5),
-            const Color(0xFFE2E8F0),
+            AppColors.successText,
+            AppColors.successTint,
+            AppColors.border,
           ),
           ThumbnailType.document => (
-            const Color(0xFF92400E),
-            const Color(0xFFFFFBEB),
-            const Color(0xFFE2E8F0),
+            AppColors.warningText,
+            AppColors.warningTint,
+            AppColors.border,
           ),
           ThumbnailType.alert => (
-            const Color(0xFF9F1239),
-            const Color(0xFFFFF1F2),
-            const Color(0xFFFECDD3),
+            AppColors.errorText,
+            AppColors.errorTint,
+            AppColors.errorBorder,
           ),
         };
 
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFFFFFFFF),
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: borderColor, width: 1),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
-            color: Color(0x0A0F172A),
+            color: AppColors.textPrimary.withValues(alpha: 0.04),
             blurRadius: 8,
-            offset: Offset(0, 2),
+            offset: const Offset(0, 2),
           ),
         ],
       ),
@@ -56,9 +53,8 @@ class HistoryCard extends StatelessWidget {
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (context) => AttendanceDetailPage(
-                  detailData: detailData ?? data.detailData,
-                ),
+                builder: (context) =>
+                    AttendanceDetailPage(item: data, authToken: authToken),
               ),
             );
           },
@@ -77,7 +73,7 @@ class HistoryCard extends StatelessWidget {
                         Text(
                           data.organization!,
                           style: const TextStyle(
-                            color: Color(0xFF2563EB),
+                            color: AppColors.primary,
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                           ),
@@ -87,7 +83,7 @@ class HistoryCard extends StatelessWidget {
                       Text(
                         data.title,
                         style: const TextStyle(
-                          color: Color(0xFF0F172A),
+                          color: AppColors.textPrimary,
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
                         ),
@@ -96,7 +92,7 @@ class HistoryCard extends StatelessWidget {
                       Text(
                         data.date,
                         style: const TextStyle(
-                          color: Color(0xFF64748B),
+                          color: AppColors.textSecondary,
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
                         ),
@@ -153,8 +149,7 @@ class HistoryCard extends StatelessWidget {
   Widget _buildSubtitleContent(AttendanceHistoryItem item) {
     final isAlert = item.thumbnailType == ThumbnailType.alert;
     final isDoc = item.thumbnailType == ThumbnailType.document;
-    final accentColor =
-        isAlert ? const Color(0xFFE11D48) : const Color(0xFF2563EB);
+    final accentColor = isAlert ? AppColors.errorText : AppColors.primary;
 
     final subtitleRow = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -176,11 +171,7 @@ class HistoryCard extends StatelessWidget {
           child: Text(
             item.subtitle,
             style: TextStyle(
-              color: isAlert
-                  ? const Color(0xFF9F1239)
-                  : isDoc
-                      ? const Color(0xFF334155)
-                      : const Color(0xFF475569),
+              color: isAlert ? AppColors.errorText : AppColors.textSecondary,
               fontSize: 12,
               fontWeight: isDoc || isAlert ? FontWeight.w500 : FontWeight.w400,
               height: 1.35,
@@ -198,14 +189,10 @@ class HistoryCard extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration: BoxDecoration(
-              color: isAlert
-                  ? const Color(0xFFFFF1F2)
-                  : const Color(0xFFF8FAFC),
+              color: isAlert ? AppColors.errorTint : AppColors.background,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
-                color: isAlert
-                    ? const Color(0xFFFECDD3)
-                    : const Color(0xFFE2E8F0),
+                color: isAlert ? AppColors.errorBorder : AppColors.border,
               ),
             ),
             child: subtitleRow,
