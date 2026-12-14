@@ -6,12 +6,35 @@ export '../../domain/entities/attendance_history_item.dart'
     show AttendanceDetailData;
 
 class AttendanceDetailPage extends StatelessWidget {
+  final AttendanceHistoryDetail? item;
   final AttendanceDetailData? detailData;
+  final String? authToken;
 
-  const AttendanceDetailPage({super.key, this.detailData});
+  const AttendanceDetailPage({
+    super.key,
+    this.item,
+    this.detailData,
+    this.authToken,
+  });
+
+  AttendanceDetailData? get _resolvedDetail {
+    if (detailData != null) return detailData;
+    if (item == null) return null;
+    return item!.detailData ??
+        AttendanceDetailData(
+          title: item!.title,
+          date: item!.date,
+          location: item!.address ?? '-',
+        );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final detail = _resolvedDetail;
+    final status = item?.status ?? AttendanceStatus.hadir;
+    final isIzin = HistoryFilter.izin.matches(status);
+    final isDitolak = status == AttendanceStatus.ditolak;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -33,10 +56,10 @@ class AttendanceDetailPage extends StatelessWidget {
                 fontWeight: FontWeight.bold,
               ),
             ),
-            if (detailData != null) ...[
+            if (detail != null) ...[
               const SizedBox(height: 2),
               Text(
-                detailData!.title,
+                detail.title,
                 style: const TextStyle(
                   color: AppColors.textSecondary,
                   fontSize: 12,
@@ -51,7 +74,7 @@ class AttendanceDetailPage extends StatelessWidget {
           child: Divider(height: 1, thickness: 1, color: AppColors.border),
         ),
       ),
-      body: detailData == null
+      body: detail == null
           ? const Center(
               child: Text(
                 'Data tidak ditemukan',
@@ -61,17 +84,99 @@ class AttendanceDetailPage extends StatelessWidget {
           : SingleChildScrollView(
               padding: const EdgeInsets.all(16),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _buildMapGeofenceCard(),
-                  const SizedBox(height: 16),
-                  _buildSelfieMetadataCard(),
+                  if (item != null) ...[
+                    _buildStatusBanner(item!),
+                    const SizedBox(height: 16),
+                  ],
+                  if (!isIzin) ...[
+                    _buildMapGeofenceCard(detail),
+                    const SizedBox(height: 16),
+                  ],
+                  _buildMetadataCard(
+                    detail: detail,
+                    isIzin: isIzin,
+                    isDitolak: isDitolak,
+                  ),
                 ],
               ),
             ),
     );
   }
 
-  Widget _buildMapGeofenceCard() {
+  Widget _buildStatusBanner(AttendanceHistoryDetail record) {
+    final (fg, bg, border, icon) = switch (record.thumbnailType) {
+      ThumbnailType.selfie => (
+        AppColors.successText,
+        AppColors.successTint,
+        AppColors.success.withValues(alpha: 0.35),
+        Icons.check_circle_rounded,
+      ),
+      ThumbnailType.document => (
+        AppColors.warningText,
+        AppColors.warningTint,
+        AppColors.warning.withValues(alpha: 0.4),
+        Icons.assignment_turned_in_outlined,
+      ),
+      ThumbnailType.alert => (
+        AppColors.errorText,
+        AppColors.errorTint,
+        AppColors.errorBorder,
+        Icons.error_outline_rounded,
+      ),
+    };
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: border),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: fg, size: 22),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  record.badgeText,
+                  style: TextStyle(
+                    color: fg,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  record.rejectionReason ?? record.subtitle,
+                  style: TextStyle(
+                    color: fg,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMapGeofenceCard(AttendanceDetailData detail) {
+    final radiusLabel = item?.radiusMeters != null
+        ? 'Radius ${item!.radiusMeters}m'
+        : 'Area Presensi';
+    final distanceLabel = item?.distanceMeters != null
+        ? 'Jarak ${item!.distanceMeters!.toStringAsFixed(0)}m'
+        : detail.location;
+
     return Container(
       height: 196,
       width: double.infinity,
@@ -87,7 +192,7 @@ class AttendanceDetailPage extends StatelessWidget {
           Positioned(
             top: 14,
             child: Container(
-              width: 190,
+              width: 196,
               height: 122,
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
@@ -95,32 +200,38 @@ class AttendanceDetailPage extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: AppColors.border),
               ),
-              child: const Column(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
+                      const Icon(
                         Icons.domain_rounded,
                         size: 14,
                         color: AppColors.primary,
                       ),
-                      SizedBox(width: 4),
-                      Text(
-                        'TULT Lt. 3',
-                        style: TextStyle(
-                          color: AppColors.primary,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          detail.location,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.primary,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ],
                   ),
-                  SizedBox(height: 2),
+                  const SizedBox(height: 2),
                   Text(
-                    'Ruang Rapat UKM 3.04',
-                    style: TextStyle(
+                    '$distanceLabel • $radiusLabel',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 9.5,
                       fontWeight: FontWeight.w400,
@@ -135,12 +246,14 @@ class AttendanceDetailPage extends StatelessWidget {
             right: 0,
             bottom: 22,
             child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 6),
+              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
               color: AppColors.surface.withValues(alpha: 0.9),
-              child: const Text(
-                'JL. TELEKOMUNIKASI (KAMPUS TERPADU)',
+              child: Text(
+                item?.latitude != null && item?.longitude != null
+                    ? 'KOORDINAT: ${item!.latitude!.toStringAsFixed(5)}, ${item!.longitude!.toStringAsFixed(5)}'
+                    : 'JL. TELEKOMUNIKASI (KAMPUS TERPADU)',
                 textAlign: TextAlign.center,
-                style: TextStyle(
+                style: const TextStyle(
                   color: AppColors.textSecondary,
                   fontSize: 9.5,
                   fontWeight: FontWeight.w600,
@@ -223,7 +336,14 @@ class AttendanceDetailPage extends StatelessWidget {
     );
   }
 
-  Widget _buildSelfieMetadataCard() {
+  Widget _buildMetadataCard({
+    required AttendanceDetailData detail,
+    required bool isIzin,
+    required bool isDitolak,
+  }) {
+    final showProofPhoto =
+        !isDitolak || (item?.photoUrl?.isNotEmpty ?? false);
+
     return Container(
       clipBehavior: Clip.antiAlias,
       padding: const EdgeInsets.all(14),
@@ -242,32 +362,31 @@ class AttendanceDetailPage extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Image.asset(
-              'assets/images/selfie_proof.jpg',
-              width: double.infinity,
-              height: 300,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) => Container(
-                width: double.infinity,
-                height: 300,
-                color: AppColors.border,
-                alignment: Alignment.center,
-                child: const Icon(
-                  Icons.person,
-                  size: 72,
-                  color: AppColors.textSecondary,
+          if (showProofPhoto) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: _buildProofPhoto(isDocument: isIzin),
+            ),
+            const SizedBox(height: 8),
+          ],
+          if (item?.organization != null)
+            _buildInfoTile(
+              icon: Icons.groups_rounded,
+              title: 'ORGANISASI / UKM',
+              subtitle: Text(
+                item!.organization!,
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
-          ),
-          const SizedBox(height: 8),
           _buildInfoTile(
             icon: Icons.access_time_rounded,
-            title: 'JADWAL ACARA',
+            title: isIzin ? 'WAKTU PENGAJUAN' : 'JADWAL ACARA',
             subtitle: Text(
-              detailData!.date,
+              detail.date,
               style: const TextStyle(
                 color: AppColors.textPrimary,
                 fontSize: 14,
@@ -277,21 +396,29 @@ class AttendanceDetailPage extends StatelessWidget {
           ),
           _buildInfoTile(
             icon: Icons.domain_rounded,
-            title: 'LOKASI TERVERIFIKASI',
+            title: isDitolak
+                ? 'LOKASI KEGIATAN'
+                : isIzin
+                ? 'LOKASI ACARA'
+                : 'LOKASI TERVERIFIKASI',
             subtitle: Text.rich(
               TextSpan(
                 children: [
                   TextSpan(
-                    text: '${detailData!.location}\n',
+                    text: '${detail.location}\n',
                     style: const TextStyle(
                       color: AppColors.textPrimary,
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const TextSpan(
-                    text: 'Jl. Telekomunikasi No. 1, Terusan Buahbatu,',
-                    style: TextStyle(
+                  TextSpan(
+                    text:
+                        item?.distanceMeters != null &&
+                            item?.radiusMeters != null
+                        ? 'Jarak tercatat: ${item!.distanceMeters!.toStringAsFixed(0)}m (Batas radius: ${item!.radiusMeters}m)'
+                        : 'Jl. Telekomunikasi No. 1, Terusan Buahbatu',
+                    style: const TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 12,
                       fontWeight: FontWeight.w400,
@@ -300,6 +427,85 @@ class AttendanceDetailPage extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildProofPhoto({required bool isDocument}) {
+    final url = item?.photoUrl?.trim();
+    if (url != null && url.isNotEmpty) {
+      final token = authToken?.trim();
+      return Image.network(
+        url,
+        headers: token != null && token.isNotEmpty
+            ? {'Authorization': 'Bearer $token'}
+            : null,
+        width: double.infinity,
+        height: 300,
+        fit: BoxFit.cover,
+        loadingBuilder: (context, child, loadingProgress) {
+          if (loadingProgress == null) return child;
+          return Container(
+            width: double.infinity,
+            height: 300,
+            color: AppColors.background,
+            alignment: Alignment.center,
+            child: const CircularProgressIndicator(color: AppColors.primary),
+          );
+        },
+        errorBuilder: (context, error, stackTrace) =>
+            _buildPhotoFallback(isDocument: isDocument, failed: true),
+      );
+    }
+
+    if (isDocument) {
+      return _buildPhotoFallback(isDocument: true, failed: false);
+    }
+
+    return Image.asset(
+      'assets/images/selfie_proof.jpg',
+      width: double.infinity,
+      height: 300,
+      fit: BoxFit.cover,
+      errorBuilder: (context, error, stackTrace) =>
+          _buildPhotoFallback(isDocument: false, failed: true),
+    );
+  }
+
+  Widget _buildPhotoFallback({required bool isDocument, required bool failed}) {
+    return Container(
+      width: double.infinity,
+      height: isDocument ? 180 : 300,
+      padding: const EdgeInsets.all(16),
+      color: isDocument ? AppColors.warningTint : AppColors.background,
+      alignment: Alignment.center,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            isDocument
+                ? Icons.description_outlined
+                : failed
+                ? Icons.broken_image_outlined
+                : Icons.person,
+            size: 56,
+            color: isDocument ? AppColors.warningText : AppColors.textSecondary,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            failed
+                ? 'Foto bukti gagal dimuat'
+                : 'Pratinjau foto surat izin belum tersedia',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: isDocument
+                  ? AppColors.warningText
+                  : AppColors.textSecondary,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],

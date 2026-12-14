@@ -165,6 +165,11 @@ final List<AttendanceHistoryItem> dummyHistoryItems = [
     status: AttendanceStatus.izinDisetujui,
     recordedAt: DateTime.utc(2026, 10, 18, 1, 30),
     address: 'Student Center Telkom University',
+    detailData: const AttendanceDetailData(
+      title: 'Bakti Sosial Himpunan',
+      date: 'Minggu, 18 Oktober 2026 • 08:30 - 12:00 WIB',
+      location: 'Student Center Telkom University',
+    ),
   ),
   AttendanceHistoryItem(
     id: 'att-3',
@@ -184,6 +189,11 @@ final List<AttendanceHistoryItem> dummyHistoryItems = [
     address: 'Gedung Serba Guna Tel-U',
     rejectionReason: 'Di luar radius (Jarak 142m dari batas 50m)',
     actionLink: 'Lihat Pelanggaran radius',
+    detailData: const AttendanceDetailData(
+      title: 'Latihan Gabungan UKM Basket',
+      date: 'Sabtu, 10 Oktober 2026 • 16:00 - 18:00 WIB',
+      location: 'Gedung Serba Guna Tel-U',
+    ),
   ),
   AttendanceHistoryItem(
     id: 'att-4',
@@ -202,5 +212,10 @@ final List<AttendanceHistoryItem> dummyHistoryItems = [
     eventLng: 107.63020,
     address: 'Gedung Tokong Nanas (TULT) Lt. 2',
     actionLink: 'Lihat foto selfie & peta lokasi',
+    detailData: const AttendanceDetailData(
+      title: 'Workshop IoT & Mikrokontroler',
+      date: 'Rabu, 07 Oktober 2026 • 13:00 - 15:30 WIB',
+      location: 'Gedung Tokong Nanas (TULT) Lt. 2',
+    ),
   ),
 ];

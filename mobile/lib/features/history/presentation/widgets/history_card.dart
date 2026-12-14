@@ -8,11 +8,13 @@ import 'thumbnail_icon.dart';
 class HistoryCard extends StatelessWidget {
   final AttendanceHistoryItem data;
   final AttendanceDetailData? detailData;
+  final String? authToken;
 
   const HistoryCard({
     super.key,
     required this.data,
     this.detailData,
+    this.authToken,
   });
 
   @override
@@ -58,7 +60,9 @@ class HistoryCard extends StatelessWidget {
               context,
               MaterialPageRoute(
                 builder: (context) => AttendanceDetailPage(
+                  item: data,
                   detailData: detailData ?? data.detailData,
+                  authToken: authToken,
                 ),
               ),
             );
