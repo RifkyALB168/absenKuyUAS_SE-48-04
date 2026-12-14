@@ -1,44 +1,87 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_colors.dart';
+import '../../domain/entities/attendance_history_item.dart';
+
 class FilterChipsRow extends StatelessWidget {
-  const FilterChipsRow({super.key});
+  const FilterChipsRow({
+    super.key,
+    required this.selectedFilter,
+    required this.totalCount,
+    required this.hadirCount,
+    required this.izinCount,
+    required this.ditolakCount,
+    required this.onSelected,
+  });
+
+  final HistoryFilter selectedFilter;
+  final int totalCount;
+  final int hadirCount;
+  final int izinCount;
+  final int ditolakCount;
+  final ValueChanged<HistoryFilter> onSelected;
 
   @override
   Widget build(BuildContext context) {
+    final chips = [
+      (HistoryFilter.semua, 'Semua ($totalCount)'),
+      (HistoryFilter.hadir, 'Hadir ($hadirCount)'),
+      (HistoryFilter.izin, 'Izin ($izinCount)'),
+      (HistoryFilter.ditolak, 'Ditolak ($ditolakCount)'),
+    ];
+
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: Row(
         children: [
-          _buildChip(label: 'Semua (16)', isSelected: true),
-          const SizedBox(width: 8),
-          _buildChip(label: 'Hadir (14)', isSelected: false),
-          const SizedBox(width: 8),
-          _buildChip(label: 'Izin (1)', isSelected: false),
-          const SizedBox(width: 8),
-          _buildChip(label: 'Ditolak (1)', isSelected: false),
+          for (int i = 0; i < chips.length; i++) ...[
+            if (i > 0) const SizedBox(width: 8),
+            _buildChip(
+              filter: chips[i].$1,
+              label: chips[i].$2,
+              isSelected: selectedFilter == chips[i].$1,
+            ),
+          ],
         ],
       ),
     );
   }
 
-  Widget _buildChip({required String label, required bool isSelected}) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-      decoration: BoxDecoration(
-        color: isSelected ? const Color(0xFF2563EB) : Colors.white,
+  Widget _buildChip({
+    required HistoryFilter filter,
+    required String label,
+    required bool isSelected,
+  }) {
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      child: Material(
+        color: isSelected ? AppColors.primary : AppColors.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isSelected ? const Color(0xFF2563EB) : const Color(0xFFE2E8F0),
-          width: 1,
-        ),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: isSelected ? Colors.white : const Color(0xFF475569),
-          fontSize: 12,
-          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+        child: InkWell(
+          onTap: () => onSelected(filter),
+          borderRadius: BorderRadius.circular(20),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 36),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: isSelected ? AppColors.primary : AppColors.border,
+                width: 1,
+              ),
+            ),
+            child: Text(
+              label,
+              style: TextStyle(
+                color: isSelected ? AppColors.surface : AppColors.textSecondary,
+                fontSize: 12,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+              ),
+            ),
+          ),
         ),
       ),
     );
