@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_colors.dart';
+
 /// statistik rekap presensi semester
 class SemesterOverviewCard extends StatelessWidget {
   const SemesterOverviewCard({super.key});
@@ -10,10 +12,10 @@ class SemesterOverviewCard extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFF0F7FF),
+        color: AppColors.primaryTint,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: const Color(0xFF93C5FD),
+          color: AppColors.primary.withValues(alpha: 0.4),
           width: 1.5,
         ),
       ),
@@ -26,7 +28,7 @@ class SemesterOverviewCard extends StatelessWidget {
               Text(
                 'TOTAL SEMESTER GANJIL 2026/2027',
                 style: TextStyle(
-                  color: Color(0xFF1D4ED8),
+                  color: AppColors.primary,
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.5,
@@ -34,7 +36,7 @@ class SemesterOverviewCard extends StatelessWidget {
               ),
               Icon(
                 Icons.calendar_month_outlined,
-                color: Color(0xFF1D4ED8),
+                color: AppColors.primary,
                 size: 18,
               ),
             ],
@@ -44,21 +46,21 @@ class SemesterOverviewCard extends StatelessWidget {
             children: [
               _buildStatBox(
                 icon: Icons.check_circle_rounded,
-                iconColor: const Color(0xFF10B981),
+                iconColor: AppColors.success,
                 count: '14',
                 label: 'HADIR',
               ),
               const SizedBox(width: 8),
               _buildStatBox(
                 icon: Icons.assignment_outlined,
-                iconColor: const Color(0xFFD97706),
+                iconColor: AppColors.warning,
                 count: '1',
                 label: 'IZIN',
               ),
               const SizedBox(width: 8),
               _buildStatBox(
                 icon: Icons.cancel_rounded,
-                iconColor: const Color(0xFFE11D48),
+                iconColor: AppColors.error,
                 count: '1',
                 label: 'DITOLAK',
               ),
@@ -68,10 +70,10 @@ class SemesterOverviewCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.surface,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                color: const Color(0xFFE2E8F0),
+                color: AppColors.border,
                 width: 1,
               ),
             ),
@@ -81,7 +83,7 @@ class SemesterOverviewCard extends StatelessWidget {
                   width: 8,
                   height: 8,
                   decoration: const BoxDecoration(
-                    color: Color(0xFF10B981),
+                    color: AppColors.success,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -89,7 +91,7 @@ class SemesterOverviewCard extends StatelessWidget {
                 const Text(
                   'Tingkat Kehadiran: 93.3%',
                   style: TextStyle(
-                    color: Color(0xFF0F172A),
+                    color: AppColors.textPrimary,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),
@@ -101,13 +103,13 @@ class SemesterOverviewCard extends StatelessWidget {
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEFF6FF),
+                    color: AppColors.primaryTint,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: const Text(
                     'Sangat Baik',
                     style: TextStyle(
-                      color: Color(0xFF1D4ED8),
+                      color: AppColors.primary,
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
                     ),
@@ -131,10 +133,10 @@ class SemesterOverviewCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: const Color(0xFFE2E8F0),
+            color: AppColors.border,
             width: 1,
           ),
         ),
@@ -148,7 +150,7 @@ class SemesterOverviewCard extends StatelessWidget {
                 Text(
                   count,
                   style: const TextStyle(
-                    color: Color(0xFF0F172A),
+                    color: AppColors.textPrimary,
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
                   ),
@@ -159,7 +161,7 @@ class SemesterOverviewCard extends StatelessWidget {
             Text(
               label,
               style: const TextStyle(
-                color: Color(0xFF64748B),
+                color: AppColors.textSecondary,
                 fontSize: 10.5,
                 fontWeight: FontWeight.w600,
                 letterSpacing: 0.5,

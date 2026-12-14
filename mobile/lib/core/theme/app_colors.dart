@@ -30,9 +30,15 @@ class AppColors {
 
   /// Hadir atau di dalam radius.
   static const Color success = Color(0xFF10B981);
+  static const Color successText = Color(0xFF065F46);
 
   /// Latar badge status hadir.
   static const Color successTint = Color(0xFFECFDF5);
+
+  /// Izin atau menunggu persetujuan (S1).
+  static const Color warning = Color(0xFFF59E0B);
+  static const Color warningText = Color(0xFF92400E);
+  static const Color warningTint = Color(0xFFFFFBEB);
 
   /// Di luar radius atau mock GPS.
   static const Color error = Color(0xFFF43F5E);

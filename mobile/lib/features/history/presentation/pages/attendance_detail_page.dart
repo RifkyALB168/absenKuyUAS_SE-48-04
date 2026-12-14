@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/attendance_history_item.dart';
 export '../../domain/entities/attendance_history_item.dart'
     show AttendanceDetailData;
@@ -12,13 +13,13 @@ class AttendanceDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: const Color(0xFFFFFFFF),
+        backgroundColor: AppColors.surface,
         elevation: 0,
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
-        leading: const BackButton(color: Color(0xFF0F172A)),
+        leading: const BackButton(color: AppColors.textPrimary),
         titleSpacing: 0,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -27,7 +28,7 @@ class AttendanceDetailPage extends StatelessWidget {
             const Text(
               'Detail Kegiatan & Presensi',
               style: TextStyle(
-                color: Color(0xFF0F172A),
+                color: AppColors.textPrimary,
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
               ),
@@ -37,7 +38,7 @@ class AttendanceDetailPage extends StatelessWidget {
               Text(
                 detailData!.title,
                 style: const TextStyle(
-                  color: Color(0xFF64748B),
+                  color: AppColors.textSecondary,
                   fontSize: 12,
                   fontWeight: FontWeight.w400,
                 ),
@@ -47,14 +48,14 @@ class AttendanceDetailPage extends StatelessWidget {
         ),
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(1),
-          child: Divider(height: 1, thickness: 1, color: Color(0xFFF1F5F9)),
+          child: Divider(height: 1, thickness: 1, color: AppColors.border),
         ),
       ),
       body: detailData == null
           ? const Center(
               child: Text(
                 'Data tidak ditemukan',
-                style: TextStyle(color: Color(0xFF64748B), fontSize: 16),
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 16),
               ),
             )
           : SingleChildScrollView(
@@ -76,9 +77,9 @@ class AttendanceDetailPage extends StatelessWidget {
       width: double.infinity,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: const Color(0xFFE2E8F0),
+        color: AppColors.border,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFCBD5E1), width: 0.8),
+        border: Border.all(color: AppColors.border, width: 0.8),
       ),
       child: Stack(
         alignment: Alignment.center,
@@ -90,9 +91,9 @@ class AttendanceDetailPage extends StatelessWidget {
               height: 122,
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFFFFF),
+                color: AppColors.surface,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFCBD5E1)),
+                border: Border.all(color: AppColors.border),
               ),
               child: const Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -103,13 +104,13 @@ class AttendanceDetailPage extends StatelessWidget {
                       Icon(
                         Icons.domain_rounded,
                         size: 14,
-                        color: Color(0xFF2563EB),
+                        color: AppColors.primary,
                       ),
                       SizedBox(width: 4),
                       Text(
                         'TULT Lt. 3',
                         style: TextStyle(
-                          color: Color(0xFF1E3A8A),
+                          color: AppColors.primary,
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                         ),
@@ -120,7 +121,7 @@ class AttendanceDetailPage extends StatelessWidget {
                   Text(
                     'Ruang Rapat UKM 3.04',
                     style: TextStyle(
-                      color: Color(0xFF64748B),
+                      color: AppColors.textSecondary,
                       fontSize: 9.5,
                       fontWeight: FontWeight.w400,
                     ),
@@ -135,12 +136,12 @@ class AttendanceDetailPage extends StatelessWidget {
             bottom: 22,
             child: Container(
               padding: const EdgeInsets.symmetric(vertical: 6),
-              color: const Color(0xE6FFFFFF),
+              color: AppColors.surface.withValues(alpha: 0.9),
               child: const Text(
                 'JL. TELEKOMUNIKASI (KAMPUS TERPADU)',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: Color(0xFF64748B),
+                  color: AppColors.textSecondary,
                   fontSize: 9.5,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 0.8,
@@ -156,8 +157,8 @@ class AttendanceDetailPage extends StatelessWidget {
               height: 154,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: const Color(0x66EFF6FF),
-                border: Border.all(color: const Color(0xFF2563EB), width: 1.5),
+                color: AppColors.primaryTint.withValues(alpha: 0.4),
+                border: Border.all(color: AppColors.primary, width: 1.5),
               ),
               child: Stack(
                 children: [
@@ -167,20 +168,20 @@ class AttendanceDetailPage extends StatelessWidget {
                     child: Container(
                       width: 28,
                       height: 28,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFF2563EB),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary,
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
-                            color: Color(0x332563EB),
+                            color: AppColors.primary.withValues(alpha: 0.2),
                             blurRadius: 6,
-                            offset: Offset(0, 2),
+                            offset: const Offset(0, 2),
                           ),
                         ],
                       ),
                       child: const Icon(
                         Icons.location_on,
-                        color: Colors.white,
+                        color: AppColors.surface,
                         size: 16,
                       ),
                     ),
@@ -192,9 +193,9 @@ class AttendanceDetailPage extends StatelessWidget {
                       width: 46,
                       height: 46,
                       alignment: Alignment.center,
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: Color(0x262563EB),
+                        color: AppColors.primary.withValues(alpha: 0.15),
                       ),
                       child: Container(
                         width: 24,
@@ -202,12 +203,12 @@ class AttendanceDetailPage extends StatelessWidget {
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: const Color(0xFF2563EB),
-                          border: Border.all(color: Colors.white, width: 2),
+                          color: AppColors.primary,
+                          border: Border.all(color: AppColors.surface, width: 2),
                         ),
                         child: const Icon(
                           Icons.location_on,
-                          color: Colors.white,
+                          color: AppColors.surface,
                           size: 12,
                         ),
                       ),
@@ -227,14 +228,14 @@ class AttendanceDetailPage extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFFFFF),
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: const [
+        border: Border.all(color: AppColors.border),
+        boxShadow: [
           BoxShadow(
-            color: Color(0x0A0F172A),
+            color: AppColors.textPrimary.withValues(alpha: 0.04),
             blurRadius: 8,
-            offset: Offset(0, 2),
+            offset: const Offset(0, 2),
           ),
         ],
       ),
@@ -251,12 +252,12 @@ class AttendanceDetailPage extends StatelessWidget {
               errorBuilder: (context, error, stackTrace) => Container(
                 width: double.infinity,
                 height: 300,
-                color: const Color(0xFFE2E8F0),
+                color: AppColors.border,
                 alignment: Alignment.center,
                 child: const Icon(
                   Icons.person,
                   size: 72,
-                  color: Color(0xFF94A3B8),
+                  color: AppColors.textSecondary,
                 ),
               ),
             ),
@@ -268,7 +269,7 @@ class AttendanceDetailPage extends StatelessWidget {
             subtitle: Text(
               detailData!.date,
               style: const TextStyle(
-                color: Color(0xFF0F172A),
+                color: AppColors.textPrimary,
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
               ),
@@ -283,7 +284,7 @@ class AttendanceDetailPage extends StatelessWidget {
                   TextSpan(
                     text: '${detailData!.location}\n',
                     style: const TextStyle(
-                      color: Color(0xFF0F172A),
+                      color: AppColors.textPrimary,
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                     ),
@@ -291,7 +292,7 @@ class AttendanceDetailPage extends StatelessWidget {
                   const TextSpan(
                     text: 'Jl. Telekomunikasi No. 1, Terusan Buahbatu,',
                     style: TextStyle(
-                      color: Color(0xFF64748B),
+                      color: AppColors.textSecondary,
                       fontSize: 12,
                       fontWeight: FontWeight.w400,
                       height: 1.4,
@@ -318,15 +319,15 @@ class AttendanceDetailPage extends StatelessWidget {
         width: 38,
         height: 38,
         decoration: BoxDecoration(
-          color: const Color(0xFFEFF6FF),
+          color: AppColors.primaryTint,
           borderRadius: BorderRadius.circular(10),
         ),
-        child: Icon(icon, color: const Color(0xFF2563EB), size: 20),
+        child: Icon(icon, color: AppColors.primary, size: 20),
       ),
       title: Text(
         title,
         style: const TextStyle(
-          color: Color(0xFF64748B),
+          color: AppColors.textSecondary,
           fontSize: 10,
           fontWeight: FontWeight.w600,
           letterSpacing: 0.5,

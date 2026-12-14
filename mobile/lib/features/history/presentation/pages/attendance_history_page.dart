@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/attendance_history_item.dart';
 import '../widgets/filter_chips_row.dart';
 import '../widgets/history_card.dart';
@@ -11,9 +12,9 @@ class AttendanceHistoryPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: const Color(0xFFFFFFFF),
+        backgroundColor: AppColors.surface,
         elevation: 0,
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
@@ -24,7 +25,7 @@ class AttendanceHistoryPage extends StatelessWidget {
             Text(
               'Riwayat Kehadiran',
               style: TextStyle(
-                color: Color(0xFF0F172A),
+                color: AppColors.textPrimary,
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
               ),
@@ -33,7 +34,7 @@ class AttendanceHistoryPage extends StatelessWidget {
             Text(
               'Rekap presensi & izin Anda',
               style: TextStyle(
-                color: Color(0xFF64748B),
+                color: AppColors.textSecondary,
                 fontSize: 12,
                 fontWeight: FontWeight.w400,
               ),

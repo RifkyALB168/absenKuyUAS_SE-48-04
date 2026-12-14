@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_colors.dart';
+
 class FilterChipsRow extends StatelessWidget {
   const FilterChipsRow({super.key});
 
@@ -26,17 +28,17 @@ class FilterChipsRow extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
       decoration: BoxDecoration(
-        color: isSelected ? const Color(0xFF2563EB) : Colors.white,
+        color: isSelected ? AppColors.primary : AppColors.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: isSelected ? const Color(0xFF2563EB) : const Color(0xFFE2E8F0),
+          color: isSelected ? AppColors.primary : AppColors.border,
           width: 1,
         ),
       ),
       child: Text(
         label,
         style: TextStyle(
-          color: isSelected ? Colors.white : const Color(0xFF475569),
+          color: isSelected ? AppColors.surface : AppColors.textSecondary,
           fontSize: 12,
           fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
         ),
