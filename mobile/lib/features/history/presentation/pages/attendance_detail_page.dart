@@ -1,14 +1,26 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/error/app_failure.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/widgets.dart';
 import '../../../event/presentation/widgets/geofence_map_preview.dart';
 import '../../domain/entities/attendance_history_item.dart';
 
 class AttendanceDetailPage extends StatelessWidget {
   final AttendanceHistoryItem? item;
   final String? authToken;
+  final AppFailure? failure;
+  final VoidCallback? onRetry;
+  final VoidCallback? onReauthenticate;
 
-  const AttendanceDetailPage({super.key, this.item, this.authToken});
+  const AttendanceDetailPage({
+    super.key,
+    this.item,
+    this.authToken,
+    this.failure,
+    this.onRetry,
+    this.onReauthenticate,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -58,12 +70,23 @@ class AttendanceDetailPage extends StatelessWidget {
           child: Divider(height: 1, thickness: 1, color: AppColors.border),
         ),
       ),
-      body: record == null
-          ? const Center(
-              child: Text(
-                'Data tidak ditemukan',
-                style: TextStyle(color: AppColors.textSecondary, fontSize: 16),
-              ),
+      body: failure != null
+          ? AppErrorView(
+              failure: failure!,
+              onRetry: onRetry,
+              onReauthenticate: onReauthenticate,
+              onAction: failure!.isForbidden || failure!.isNotFound
+                  ? () => Navigator.of(context).maybePop()
+                  : null,
+            )
+          : record == null
+          ? AppEmptyView(
+              icon: Icons.search_off_rounded,
+              title: 'Data Riwayat Tidak Ditemukan',
+              message:
+                  'Catatan presensi ini sudah tidak tersedia atau telah dihapus.',
+              actionLabel: 'Kembali',
+              onAction: () => Navigator.of(context).maybePop(),
             )
           : SingleChildScrollView(
               padding: const EdgeInsets.all(16),
@@ -325,7 +348,7 @@ class AttendanceDetailPage extends StatelessWidget {
             height: 300,
             color: AppColors.background,
             alignment: Alignment.center,
-            child: const CircularProgressIndicator(color: AppColors.primary),
+            child: const AppLoadingView(compact: true),
           );
         },
         errorBuilder: (context, error, stackTrace) =>
