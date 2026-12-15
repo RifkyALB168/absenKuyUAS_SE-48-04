@@ -1,12 +1,20 @@
+import 'dotenv/config';
 import express from 'express';
 import pool from './config/database.mjs';
+import authRouter from './src/auth/auth.routes.mjs';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// Menyediakan koneksi database untuk seluruh route.
+app.locals.pool = pool;
+
 app.use(express.json());
 
-// Pemeriksaan server
+// Route autentikasi.
+app.use('/auth', authRouter);
+
+// Pemeriksaan server.
 app.get('/health', (req, res) => {
   res.status(200).json({
     status: 'success',
@@ -14,7 +22,7 @@ app.get('/health', (req, res) => {
   });
 });
 
-// Pemeriksaan koneksi database
+// Pemeriksaan koneksi database.
 app.get('/health/db', async (req, res) => {
   try {
     const [rows] = await pool.query(
