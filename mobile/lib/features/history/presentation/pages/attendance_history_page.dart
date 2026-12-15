@@ -147,7 +147,7 @@ class _AttendanceHistoryView extends StatelessWidget {
                     color: AppColors.primary,
                     onRefresh: cubit.refresh,
                     child: filteredItems.isEmpty
-                        ? AppEmptyView(
+                        ? AppStateView.empty(
                             icon: Icons.history_toggle_off_rounded,
                             title: state.items.isNotEmpty
                                 ? 'Tidak ada riwayat pada kategori ini'

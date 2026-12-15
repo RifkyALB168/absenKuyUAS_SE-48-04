@@ -5,9 +5,9 @@ import '../error/app_failure.dart';
 import '../theme/app_colors.dart';
 import 'app_state_view.dart';
 
-/// Tampilan error bersama yang otomatis menyesuaikan ikon, warna, dan aksi
-/// berdasarkan [AppFailure] (offline, sesi kedaluwarsa 401, akses ditolak 403,
-/// timeout, atau error umum dengan tombol Coba Lagi).
+/// Tampilan error bersama yang menyesuaikan ikon, warna, dan aksi berdasarkan
+/// [AppFailure] (offline, sesi kedaluwarsa 401, akses ditolak 403, timeout,
+/// atau error umum dengan tombol Coba Lagi).
 class AppErrorView extends StatelessWidget {
   const AppErrorView({
     super.key,
@@ -26,15 +26,9 @@ class AppErrorView extends StatelessWidget {
     this.onRetry,
     this.actionLabel,
     this.physics = const AlwaysScrollableScrollPhysics(),
-  }) : failure = AppFailure(
-         code: AppErrorCode.offline,
-         title: 'Tidak Ada Koneksi Internet',
-         message:
-             message ??
-             'Tidak ada koneksi internet. Periksa Wi-Fi atau data seluler Anda lalu coba lagi.',
-         canRetry: true,
-         retrySameRequest: true,
-       ),
+  }) : failure = message == null
+           ? const AppFailure.offline()
+           : AppFailure.offline(message: message),
        onReauthenticate = null,
        onAction = null;
 
@@ -45,15 +39,9 @@ class AppErrorView extends StatelessWidget {
     this.onReauthenticate,
     this.actionLabel,
     this.physics = const AlwaysScrollableScrollPhysics(),
-  }) : failure = AppFailure(
-         code: AppErrorCode.unauthorized,
-         title: 'Sesi Berakhir',
-         message:
-             message ??
-             'Sesi Anda telah berakhir. Silakan masuk kembali untuk melanjutkan.',
-         statusCode: 401,
-         canRetry: false,
-       ),
+  }) : failure = message == null
+           ? const AppFailure.unauthorized()
+           : AppFailure.unauthorized(message: message),
        onRetry = null,
        onAction = null;
 
@@ -64,15 +52,9 @@ class AppErrorView extends StatelessWidget {
     this.onAction,
     this.actionLabel,
     this.physics = const AlwaysScrollableScrollPhysics(),
-  }) : failure = AppFailure(
-         code: AppErrorCode.forbidden,
-         title: 'Akses Ditolak',
-         message:
-             message ??
-             'Anda tidak memiliki hak akses untuk membuka halaman atau data ini.',
-         statusCode: 403,
-         canRetry: false,
-       ),
+  }) : failure = message == null
+           ? const AppFailure.forbidden()
+           : AppFailure.forbidden(message: message),
        onRetry = null,
        onReauthenticate = null;
 

@@ -82,38 +82,23 @@ class AppLoadingButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.isLoading = false,
-    this.loadingLabel,
-    this.icon,
-    this.expanded = true,
     this.outlined = false,
-    this.backgroundColor,
-    this.foregroundColor,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final bool isLoading;
-  final String? loadingLabel;
-  final IconData? icon;
-  final bool expanded;
   final bool outlined;
-  final Color? backgroundColor;
-  final Color? foregroundColor;
 
   @override
   Widget build(BuildContext context) {
     final effectiveOnPressed = isLoading ? null : onPressed;
-    final fg = foregroundColor ??
-        (outlined ? AppColors.primary : AppColors.surface);
-    final bg = backgroundColor ?? AppColors.primary;
-    final displayLabel = isLoading ? (loadingLabel ?? label) : label;
+    final fg = outlined ? AppColors.primary : AppColors.surface;
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppTheme.controlRadius),
     );
-    final minSize = Size(
-      expanded ? double.infinity : 0,
-      AppTheme.minTouchTarget,
-    );
+    const minSize = Size(double.infinity, AppTheme.minTouchTarget);
+    const padding = EdgeInsets.symmetric(horizontal: 20, vertical: 12);
 
     final child = Row(
       mainAxisSize: MainAxisSize.min,
@@ -131,13 +116,10 @@ class AppLoadingButton extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-        ] else if (icon != null) ...[
-          ExcludeSemantics(child: Icon(icon, size: 20)),
-          const SizedBox(width: 8),
         ],
         Flexible(
           child: Text(
-            displayLabel,
+            label,
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
           ),
@@ -152,12 +134,10 @@ class AppLoadingButton extends StatelessWidget {
               foregroundColor: fg,
               disabledForegroundColor: fg.withValues(alpha: 0.55),
               side: BorderSide(
-                color: effectiveOnPressed == null
-                    ? AppColors.border
-                    : fg,
+                color: effectiveOnPressed == null ? AppColors.border : fg,
               ),
               minimumSize: minSize,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              padding: padding,
               shape: shape,
             ),
             child: child,
@@ -165,13 +145,15 @@ class AppLoadingButton extends StatelessWidget {
         : ElevatedButton(
             onPressed: effectiveOnPressed,
             style: ElevatedButton.styleFrom(
-              backgroundColor: bg,
+              backgroundColor: AppColors.primary,
               foregroundColor: fg,
-              disabledBackgroundColor: bg.withValues(alpha: 0.55),
+              disabledBackgroundColor: AppColors.primary.withValues(
+                alpha: 0.55,
+              ),
               disabledForegroundColor: fg.withValues(alpha: 0.9),
               elevation: 0,
               minimumSize: minSize,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              padding: padding,
               shape: shape,
             ),
             child: child,
@@ -180,7 +162,7 @@ class AppLoadingButton extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: effectiveOnPressed != null,
-      label: isLoading ? '$displayLabel, sedang diproses' : label,
+      label: isLoading ? '$label, sedang diproses' : label,
       child: button,
     );
   }

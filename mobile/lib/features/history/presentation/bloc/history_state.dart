@@ -18,8 +18,6 @@ class HistoryState extends Equatable {
   final HistoryFilter selectedFilter;
   final AppFailure? failure;
 
-  String? get errorMessage => failure?.message;
-
   List<AttendanceHistoryItem> get filteredItems =>
       items.where((item) => selectedFilter.matches(item.status)).toList();
 

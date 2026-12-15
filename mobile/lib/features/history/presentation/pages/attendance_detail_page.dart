@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/error/app_failure.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../event/presentation/widgets/geofence_map_preview.dart';
@@ -9,18 +8,8 @@ import '../../domain/entities/attendance_history_item.dart';
 class AttendanceDetailPage extends StatelessWidget {
   final AttendanceHistoryItem? item;
   final String? authToken;
-  final AppFailure? failure;
-  final VoidCallback? onRetry;
-  final VoidCallback? onReauthenticate;
 
-  const AttendanceDetailPage({
-    super.key,
-    this.item,
-    this.authToken,
-    this.failure,
-    this.onRetry,
-    this.onReauthenticate,
-  });
+  const AttendanceDetailPage({super.key, this.item, this.authToken});
 
   @override
   Widget build(BuildContext context) {
@@ -70,17 +59,8 @@ class AttendanceDetailPage extends StatelessWidget {
           child: Divider(height: 1, thickness: 1, color: AppColors.border),
         ),
       ),
-      body: failure != null
-          ? AppErrorView(
-              failure: failure!,
-              onRetry: onRetry,
-              onReauthenticate: onReauthenticate,
-              onAction: failure!.isForbidden || failure!.isNotFound
-                  ? () => Navigator.of(context).maybePop()
-                  : null,
-            )
-          : record == null
-          ? AppEmptyView(
+      body: record == null
+          ? AppStateView.empty(
               icon: Icons.search_off_rounded,
               title: 'Data Riwayat Tidak Ditemukan',
               message:

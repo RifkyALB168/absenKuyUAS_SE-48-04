@@ -19,12 +19,25 @@ class AppStateView extends StatelessWidget {
     this.actionLabel,
     this.onAction,
     this.outlinedAction = false,
-    this.secondaryActionLabel,
-    this.onSecondaryAction,
     this.liveRegion = false,
     this.physics = const AlwaysScrollableScrollPhysics(),
     this.padding = const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
   });
+
+  /// Keadaan kosong bersama untuk daftar kegiatan, riwayat, UKM, atau filter.
+  const AppStateView.empty({
+    super.key,
+    required this.title,
+    this.message,
+    this.icon = Icons.inbox_outlined,
+    this.actionLabel,
+    this.onAction,
+    this.outlinedAction = true,
+    this.physics = const AlwaysScrollableScrollPhysics(),
+    this.padding = const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+  }) : iconColor = AppColors.textSecondary,
+       iconBackgroundColor = null,
+       liveRegion = false;
 
   final IconData icon;
   final String title;
@@ -34,8 +47,6 @@ class AppStateView extends StatelessWidget {
   final String? actionLabel;
   final VoidCallback? onAction;
   final bool outlinedAction;
-  final String? secondaryActionLabel;
-  final VoidCallback? onSecondaryAction;
   final bool liveRegion;
   final ScrollPhysics physics;
   final EdgeInsetsGeometry padding;
@@ -111,34 +122,6 @@ class AppStateView extends StatelessWidget {
                           label: actionLabel!,
                           onPressed: onAction!,
                           outlined: outlinedAction,
-                        ),
-                      ],
-                      if (secondaryActionLabel != null &&
-                          onSecondaryAction != null) ...[
-                        const SizedBox(height: 8),
-                        TextButton(
-                          onPressed: onSecondaryAction,
-                          style: TextButton.styleFrom(
-                            foregroundColor: AppColors.textSecondary,
-                            minimumSize: const Size(
-                              120,
-                              AppTheme.minTouchTarget,
-                            ),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 12,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(
-                                AppTheme.controlRadius,
-                              ),
-                            ),
-                          ),
-                          child: Text(
-                            secondaryActionLabel!,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
                         ),
                       ],
                     ],
