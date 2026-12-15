@@ -35,9 +35,9 @@ CREATE TABLE IF NOT EXISTS events (
   address VARCHAR(255) NULL,
   radius_m INT NOT NULL,
   status ENUM('published', 'cancelled') NOT NULL DEFAULT 'published',
-  creator BIGINT UNSIGNED NOT NULL,
+  creator_id BIGINT UNSIGNED NOT NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   FOREIGN KEY (group_id) REFERENCES user_groups(id),
-  FOREIGN KEY (creator) REFERENCES users(id)
+  FOREIGN KEY (creator_id) REFERENCES users(id)
 ) ENGINE = InnoDB;

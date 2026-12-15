@@ -20,7 +20,7 @@ against, plus a contract README with example payloads.
    `window_close > window_open` (else INVALID_SCHEDULE), `radius_m >= 30`
    (else RADIUS_TOO_SMALL), valid lat/lng (else INVALID_LOCATION); `address`
    nullable and never rejected; created event has `status = 'published'` and
-   `creator = req.user.id`; responds 201 with the created event including id
+   `creator_id = req.user.id`; responds 201 with the created event including id
    and timestamps.
 3. `GET /events/:id` — active member of the event's group required; unknown id
    returns 404 NOT_FOUND.
