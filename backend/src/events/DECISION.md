@@ -8,8 +8,9 @@ lives at `backend/src/events/DECISION.md`.
 
 `registerEventsRoutes(router, { authenticate, pool })` — four MySQL-native
 Express endpoints for event CRUD, plus an additive MySQL 8 migration
-(`backend/migrations/0001_events.sql`) defining the schema the routes code
-against, plus a contract README with example payloads.
+(`backend/migrations/0001_events.sql`) defining the `events` table and assuming
+`users`, `user_groups`, and `memberships` from the backend setup migration, plus
+a contract README with example payloads.
 
 ## Acceptance criteria
 

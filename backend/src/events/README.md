@@ -1,6 +1,6 @@
 # Integrasi API Event (M3)
 
-Daftarkan `registerEventsRoutes(router, { authenticate, pool })` pada router API HTTPS utama setelah setup Express + MySQL tersedia. Modul memakai penamaan tabel PRD sebagai kontrak awal sampai migrasi utama tersedia (`backend/migrations/0001_events.sql`).
+Daftarkan `registerEventsRoutes(router, { authenticate, pool })` pada router API HTTPS utama setelah setup Express + MySQL tersedia. Modul memakai penamaan tabel PRD sebagai kontrak awal; `backend/migrations/0001_events.sql` membuat tabel `events` saja, sedangkan `users`, `user_groups`, dan `memberships` berasal dari migrasi setup backend yang harus dijalankan lebih dulu.
 
 - `authenticate` memverifikasi sesi Bearer token dan mengisi `req.user.id`.
 - `pool` merupakan pool MySQL2 dengan API Promise. Modul membaca `events`, `user_groups g` (status `active`), `memberships m` (`status = 'active'`, role `anggota` atau `pengurus`), dan `users u` (`status = 'active'`, `email_verified_at IS NOT NULL`).
