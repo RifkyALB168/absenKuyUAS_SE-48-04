@@ -178,7 +178,7 @@ class _CameraPreview extends StatelessWidget {
                 ),
                 child: Text(
                   photo == null
-                      ? 'Posisikan wajah Anda di tengah kamera'
+                      ? 'Gunakan kamera depan dan posisikan wajah di tengah'
                       : 'Pastikan wajah terlihat jelas sebelum melanjutkan',
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: Colors.white, fontSize: 11),
