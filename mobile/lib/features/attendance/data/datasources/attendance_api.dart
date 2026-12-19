@@ -139,6 +139,9 @@ class AttendanceApi implements AttendanceRepository {
     return AttendanceSubmitFailure(
       message,
       retrySameRequest: status >= 500 || status < 400,
+      issue: status == 422 && code == 'MOCKED_LOCATION'
+          ? const AttendanceBlocked(AttendanceIssue.mockedLocation)
+          : null,
       block: switch (status) {
         401 => AttendanceSubmitBlock.sessionExpired,
         409 when code == 'ALREADY_ATTENDED' =>

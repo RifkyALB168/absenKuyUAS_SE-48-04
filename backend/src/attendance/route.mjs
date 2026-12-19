@@ -54,6 +54,8 @@ export function createAttendanceHandler({ pool, photoStore }) {
       // Peserta yang akhirnya datang tetap bisa presensi walau pernah mengajukan izin.
       const leaveId = previous?.status?.startsWith('izin_') ? previous.id : null;
       if (previous && !leaveId) {
+        const code = locationSourceError(req.body);
+        if (code) return res.status(422).json({ code });
         return previous.status === 'hadir' && requestId === previous.request_id
           ? res.status(200).json({ id: previous.id, status: 'hadir' })
           : res.status(409).json({ code: 'ALREADY_ATTENDED' });
@@ -123,8 +125,8 @@ export function validateAttendance(event, fields, now) {
     return { code: 'EVENT_UNAVAILABLE' };
   }
   if (+now < open || +now >= close) return { code: 'WINDOW_CLOSED' };
-  if (fields?.is_mocked === 'true') return { code: 'MOCKED_LOCATION' };
-  if (fields?.is_mocked !== 'false') return { code: 'INVALID_LOCATION' };
+  const code = locationSourceError(fields);
+  if (code) return { code };
 
   const latitude = numberField(fields.latitude);
   const longitude = numberField(fields.longitude);
@@ -138,6 +140,11 @@ export function validateAttendance(event, fields, now) {
     return { code: 'OUT_OF_RANGE', distance_m: distance, radius_m: radius };
   }
   return { latitude, longitude, accuracy, distance_m: distance };
+}
+
+function locationSourceError(fields) {
+  if (fields?.is_mocked === 'true') return 'MOCKED_LOCATION';
+  return fields?.is_mocked === 'false' ? null : 'INVALID_LOCATION';
 }
 
 function numberField(value) {

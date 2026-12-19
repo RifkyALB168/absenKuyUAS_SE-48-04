@@ -10,7 +10,7 @@ Daftarkan `registerAttendanceRoute(router, { authenticate, multer, pool, photoSt
 
 Klien mengirim `Authorization: Bearer <token>` dan `Idempotency-Key`, dengan field multipart `latitude`, `longitude`, `accuracy`, `is_mocked` dan file `photo` (JPEG/PNG/WebP sampai 2 MiB). ID kegiatan merupakan ID positif dalam format angka. Server memakai koordinat kegiatan dari database, menghitung ulang jarak, menggunakan waktu saat request diterima, dan menganggap jendela presensi terbuka pada waktu buka sampai sebelum waktu tutup.
 
-Respons pertama `201 {"id": ..., "status": "hadir"}`. Pengulangan kunci yang sama mengembalikan `200` dengan catatan yang sama. Kunci lain untuk peserta dan kegiatan yang sudah tercatat menghasilkan `409 ALREADY_ATTENDED`. Keputusan ditolak menggunakan field `code`.
+Respons pertama `201 {"id": ..., "status": "hadir"}`. Pengiriman ulang dengan kunci yang sama dan `is_mocked=false` mengembalikan `200` dengan catatan yang sama, termasuk setelah jendela presensi tutup. Untuk peserta dan kegiatan yang sudah tercatat, kunci lain dengan `is_mocked=false` menghasilkan `409 ALREADY_ATTENDED`. Server menolak lokasi bertanda `is_mocked=true` dengan `422 MOCKED_LOCATION` saat validasi kiriman baru maupun pengiriman ulang. Keputusan ditolak menggunakan field `code`.
 
 Flutter memakai `AttendanceApi` dengan token sesi dan `API_BASE_URL` HTTPS. Aplikasi menyambungkan repository ke detail kegiatan dari tab Anggota dan Kelola UKM. Saat koneksi putus atau hasil kiriman belum dapat dipastikan, tombol **Coba Kirim Lagi** memakai selfie, koordinat, dan `Idempotency-Key` yang sama selama halaman selfie masih terbuka. Respons `401` menampilkan aksi **Masuk Ulang**. Respons `409 ALREADY_ATTENDED` menampilkan bahwa presensi sudah tercatat.
 
