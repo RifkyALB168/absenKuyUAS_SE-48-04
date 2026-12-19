@@ -1,5 +1,6 @@
-
 import 'package:equatable/equatable.dart';
+
+import '../../data/models/user_model.dart';
 
 enum LoginStatus {
   initial,
@@ -14,6 +15,12 @@ class LoginState extends Equatable {
   final String email;
   final String password;
 
+  // Pilihan masuk yang dipakai pada percobaan login ini.
+  final LoginMode mode;
+
+  // Hasil login terakhir: false berarti perlu layar Verifikasi Email.
+  final bool emailVerified;
+
   final bool isPasswordVisible;
   final bool rememberMe;
 
@@ -26,6 +33,8 @@ class LoginState extends Equatable {
   const LoginState({
     this.email = '',
     this.password = '',
+    this.mode = LoginMode.anggota,
+    this.emailVerified = true,
     this.isPasswordVisible = false,
     this.rememberMe = false,
     this.emailError,
@@ -37,6 +46,8 @@ class LoginState extends Equatable {
   LoginState copyWith({
     String? email,
     String? password,
+    LoginMode? mode,
+    bool? emailVerified,
     bool? isPasswordVisible,
     bool? rememberMe,
     String? emailError,
@@ -50,6 +61,8 @@ class LoginState extends Equatable {
     return LoginState(
       email: email ?? this.email,
       password: password ?? this.password,
+      mode: mode ?? this.mode,
+      emailVerified: emailVerified ?? this.emailVerified,
       isPasswordVisible:
           isPasswordVisible ?? this.isPasswordVisible,
       rememberMe: rememberMe ?? this.rememberMe,
@@ -67,6 +80,8 @@ class LoginState extends Equatable {
   List<Object?> get props => [
         email,
         password,
+        mode,
+        emailVerified,
         isPasswordVisible,
         rememberMe,
         emailError,

@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../domain/repositories/auth_repository.dart';
 import '../bloc/login_bloc.dart';
 import '../bloc/login_event.dart';
 import '../bloc/login_state.dart';
-import 'register_page.dart';
+import '../widgets/login_mode_selector.dart';
+import 'forgot_password_page.dart';
 import 'session_page.dart';
+import 'register_page.dart';
 
 class LoginPage extends StatelessWidget {
   const LoginPage({super.key});
@@ -21,15 +22,8 @@ class LoginPage extends StatelessWidget {
   }
 }
 
-class LoginView extends StatefulWidget {
+class LoginView extends StatelessWidget {
   const LoginView({super.key});
-
-  @override
-  State<LoginView> createState() => _LoginViewState();
-}
-
-class _LoginViewState extends State<LoginView> {
-  LoginMode _mode = LoginMode.anggota;
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +46,6 @@ class _LoginViewState extends State<LoginView> {
             }
           },
           builder: (context, state) {
-            final isLoading = state.status == LoginStatus.loading;
             return SingleChildScrollView(
               padding: EdgeInsets.symmetric(horizontal: 28, vertical: 24),
               child: Column(
@@ -130,16 +123,14 @@ class _LoginViewState extends State<LoginView> {
                         Expanded(
                           child: InkWell(
                             borderRadius: BorderRadius.circular(9),
-                            onTap: isLoading
-                                ? null
-                                : () {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (context) => RegisterPage(),
-                                      ),
-                                    );
-                                  },
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => RegisterPage(),
+                                ),
+                              );
+                            },
                             child: Padding(
                               padding: EdgeInsets.symmetric(vertical: 12),
                               child: Text(
@@ -159,22 +150,10 @@ class _LoginViewState extends State<LoginView> {
 
                   SizedBox(height: 28),
 
-                  SegmentedButton<LoginMode>(
-                    segments: const [
-                      ButtonSegment(
-                        value: LoginMode.anggota,
-                        label: Text('Anggota'),
-                      ),
-                      ButtonSegment(value: LoginMode.ukm, label: Text('UKM')),
-                    ],
-                    selected: {_mode},
-                    onSelectionChanged: isLoading
-                        ? null
-                        : (modes) {
-                            setState(() => _mode = modes.single);
-                          },
-                  ),
-                  const SizedBox(height: 20),
+                  // Pilihan masuk sebagai Anggota atau UKM.
+                  LoginModeSelector(),
+
+                  SizedBox(height: 20),
 
                   // Label email.
                   Text(
@@ -190,7 +169,6 @@ class _LoginViewState extends State<LoginView> {
 
                   // Input email.
                   TextField(
-                    enabled: !isLoading,
                     keyboardType: TextInputType.emailAddress,
                     onChanged: (value) {
                       context.read<LoginBloc>().add(LoginEmailChanged(value));
@@ -242,7 +220,6 @@ class _LoginViewState extends State<LoginView> {
 
                   // Input password.
                   TextField(
-                    enabled: !isLoading,
                     obscureText: !state.isPasswordVisible,
                     onChanged: (value) {
                       context.read<LoginBloc>().add(
@@ -328,11 +305,10 @@ class _LoginViewState extends State<LoginView> {
                       ),
                       TextButton(
                         onPressed: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                'Fitur lupa kata sandi belum tersedia.',
-                              ),
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const ForgotPasswordPage(),
                             ),
                           );
                         },
@@ -357,9 +333,7 @@ class _LoginViewState extends State<LoginView> {
                       onPressed: state.status == LoginStatus.loading
                           ? null
                           : () {
-                              context.read<LoginBloc>().add(
-                                LoginSubmitted(mode: _mode),
-                              );
+                              context.read<LoginBloc>().add(LoginSubmitted());
                             },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,

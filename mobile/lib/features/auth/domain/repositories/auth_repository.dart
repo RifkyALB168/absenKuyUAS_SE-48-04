@@ -8,57 +8,80 @@ import '../../../../core/constants/api_config.dart';
 import '../../data/models/user_model.dart';
 
 class AuthApiException implements Exception {
-  const AuthApiException(this.message, {this.statusCode, this.code});
+  const AuthApiException(
+    this.message, {
+    this.statusCode,
+    this.code,
+    this.isNetworkError = false,
+  });
 
   final String message;
   final int? statusCode;
+
+  // Kode error stabil dari backend, mis. NOT_PENGURUS atau SESSION_INVALID.
   final String? code;
+
+  // True jika permintaan gagal sebelum ada jawaban server (jaringan putus,
+  // timeout). Berbeda dari sesi yang ditolak server.
+  final bool isNetworkError;
 
   @override
   String toString() => message;
 }
 
-enum LoginMode { anggota, ukm }
-
 class AuthLoginResult {
   const AuthLoginResult({
     required this.token,
     required this.user,
-    this.mode = LoginMode.anggota,
+    required this.loginAs,
+    this.expiresAt,
+    this.memberships = const [],
   });
 
   final String token;
+  final String? expiresAt;
   final UserModel user;
-  final LoginMode mode;
+  final LoginMode loginAs;
+  final List<MembershipModel> memberships;
 }
 
-class AuthProfile {
-  const AuthProfile({required this.user, required this.managedGroupId});
+class AuthRefreshResult {
+  const AuthRefreshResult({required this.token, this.expiresAt});
 
-  final UserModel user;
-  final int? managedGroupId;
+  final String token;
+  final String? expiresAt;
 }
 
 class AuthRepository {
-  AuthRepository({this.baseUrl = apiBaseUrl, this.client});
+  AuthRepository({
+    this.baseUrl = apiBaseUrl,
+    this.client,
+  });
 
   final String baseUrl;
   final http.Client? client;
 
-  // Registrasi akun baru.
+  // Registrasi akun baru. Server hanya membuat akun Anggota.
   Future<UserModel> register({
     required String nama,
     required String email,
     required String password,
   }) async {
-    final payload = await _postJson('/auth/register', {
-      'nama': nama.trim(),
-      'email': email.trim(),
-      'password': password,
-    }, expectedStatusCode: 201);
+    final payload = await _request(
+      'POST',
+      '/auth/register',
+      body: {
+        'nama': nama.trim(),
+        'email': email.trim(),
+        'password': password,
+      },
+      expectedStatusCode: 201,
+    );
 
     if (payload['data'] is! Map) {
-      throw const AuthApiException('Format respons registrasi tidak valid.');
+      throw const AuthApiException(
+        'Format respons registrasi tidak valid.',
+      );
     }
 
     return UserModel.fromJson(
@@ -66,34 +89,51 @@ class AuthRepository {
     );
   }
 
-  // Login menggunakan email dan password.
+  // Login menggunakan email dan password. Mode UKM hanya berhasil untuk
+  // akun dengan hak Pengurus aktif.
   Future<AuthLoginResult> login(
     String email,
     String password, {
     LoginMode mode = LoginMode.anggota,
   }) async {
-    final payload = await _postJson('/auth/login', {
-      'email': email.trim(),
-      'password': password,
-      'loginAs': mode.name,
-    }, expectedStatusCode: 200);
+    final payload = await _request(
+      'POST',
+      '/auth/login',
+      body: {
+        'email': email.trim(),
+        'password': password,
+        'loginAs': mode.apiValue,
+      },
+      expectedStatusCode: 200,
+    );
 
     final data = payload['data'];
 
-    if (data is! Map || data['token'] is! String || data['user'] is! Map) {
-      throw const AuthApiException('Format respons login tidak valid.');
+    if (data is! Map ||
+        data['token'] is! String ||
+        data['user'] is! Map) {
+      throw const AuthApiException(
+        'Format respons login tidak valid.',
+      );
     }
 
     return AuthLoginResult(
       token: data['token'] as String,
-      user: UserModel.fromJson(Map<String, dynamic>.from(data['user'] as Map)),
-      mode: data['loginAs'] == 'ukm' ? LoginMode.ukm : LoginMode.anggota,
+      user: UserModel.fromJson(
+        Map<String, dynamic>.from(data['user'] as Map),
+      ),
+      loginAs: data['loginAs'] == LoginMode.ukm.apiValue
+          ? LoginMode.ukm
+          : LoginMode.anggota,
+      expiresAt: data['expiresAt'] is String ? data['expiresAt'] as String : null,
+      memberships: parseMemberships(data['memberships']),
     );
   }
 
-  // Memvalidasi token dan mengambil profil pengguna.
+  // Memvalidasi token dan mengambil profil beserta hak per UKM.
   Future<AuthProfile> getProfile(String token) async {
-    final payload = await _getJson(
+    final payload = await _request(
+      'GET',
       '/auth/me',
       token: token,
       expectedStatusCode: 200,
@@ -107,106 +147,107 @@ class AuthRepository {
       );
     }
 
-    int? managedGroupId;
-    final memberships = data['memberships'];
-    if (data['canManage'] == true && memberships is List) {
-      for (final membership in memberships) {
-        if (membership is Map && membership['role'] == 'pengurus') {
-          final id = int.tryParse(membership['groupId'].toString());
-          if (id != null && id > 0) {
-            managedGroupId = id;
-            break;
-          }
-        }
-      }
-    }
     return AuthProfile(
-      user: UserModel.fromJson(Map<String, dynamic>.from(data['user'] as Map)),
-      managedGroupId: managedGroupId,
+      user: UserModel.fromJson(
+        Map<String, dynamic>.from(data['user'] as Map),
+      ),
+      memberships: parseMemberships(data['memberships']),
+    );
+  }
+
+  // Dipertahankan untuk pemanggil lama (mis. pemulihan sesi di app.dart).
+  Future<UserModel> getCurrentUser(String token) async {
+    return (await getProfile(token)).user;
+  }
+
+  // Meminta email verifikasi dikirim ulang. Server selalu menjawab sukses
+  // agar keberadaan akun tidak bocor; batas kirim memberi 429 RATE_LIMITED.
+  Future<void> resendVerification(String email) async {
+    await _request(
+      'POST',
+      '/auth/resend-verification',
+      body: {'email': email.trim()},
+      expectedStatusCode: 200,
     );
   }
 
   Future<void> verifyEmail(String token) async {
-    await _postJson('/auth/verify-email', {
-      'token': token,
-    }, expectedStatusCode: 200);
+    await _request(
+      'POST',
+      '/auth/verify-email',
+      body: {'token': token},
+      expectedStatusCode: 200,
+    );
   }
 
-  Future<void> resendVerification(String email) async {
-    await _postJson('/auth/resend-verification', {
-      'email': email,
-    }, expectedStatusCode: 200);
+  // Meminta tautan atur ulang kata sandi dikirim ke email.
+  Future<void> forgotPassword(String email) async {
+    await _request(
+      'POST',
+      '/auth/forgot-password',
+      body: {'email': email.trim()},
+      expectedStatusCode: 200,
+    );
   }
 
-  // Mengirim request POST ke backend.
-  Future<Map<String, dynamic>> _postJson(
-    String path,
-    Map<String, dynamic> body, {
-    required int expectedStatusCode,
-  }) async {
-    final uri = Uri.parse('$baseUrl$path');
-    final transport = client ?? http.Client();
+  // Menukar token yang masih sah dengan token baru; token lama dicabut.
+  Future<AuthRefreshResult> refresh(String token) async {
+    final payload = await _request(
+      'POST',
+      '/auth/refresh',
+      token: token,
+      expectedStatusCode: 200,
+    );
 
-    try {
-      final response = await transport
-          .post(
-            uri,
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-            },
-            body: jsonEncode(body),
-          )
-          .timeout(const Duration(seconds: 15));
+    final data = payload['data'];
 
-      final decoded = _decode(response.body);
-
-      if (response.statusCode == expectedStatusCode) {
-        if (decoded is Map<String, dynamic>) {
-          return decoded;
-        }
-
-        throw const AuthApiException('Format respons server tidak valid.');
-      }
-
-      throw _failure(response.statusCode, decoded);
-    } on SocketException {
-      throw const AuthApiException(
-        'Tidak dapat terhubung ke server. Periksa koneksi Anda.',
-      );
-    } on TimeoutException {
-      throw const AuthApiException(
-        'Server tidak merespons. Silakan coba lagi.',
-      );
-    } on http.ClientException {
-      throw const AuthApiException('Koneksi ke server terputus.');
-    } finally {
-      if (client == null) {
-        transport.close();
-      }
+    if (data is! Map || data['token'] is! String) {
+      throw const AuthApiException('Format respons pembaruan sesi tidak valid.');
     }
+
+    return AuthRefreshResult(
+      token: data['token'] as String,
+      expiresAt: data['expiresAt'] is String ? data['expiresAt'] as String : null,
+    );
   }
 
-  // Mengirim request GET dengan token JWT.
-  Future<Map<String, dynamic>> _getJson(
+  // Mencabut sesi di server. Pemanggil tetap menghapus sesi lokal.
+  Future<void> logout(String token) async {
+    await _request(
+      'POST',
+      '/auth/logout',
+      token: token,
+      expectedStatusCode: 200,
+    );
+  }
+
+  // Mengirim request ke backend dan menerjemahkan kegagalannya.
+  Future<Map<String, dynamic>> _request(
+    String method,
     String path, {
-    required String token,
+    Map<String, dynamic>? body,
+    String? token,
     required int expectedStatusCode,
   }) async {
     final uri = Uri.parse('$baseUrl$path');
     final transport = client ?? http.Client();
 
-    try {
-      final response = await transport
-          .get(
-            uri,
-            headers: {
-              'Accept': 'application/json',
-              'Authorization': 'Bearer $token',
-            },
-          )
-          .timeout(const Duration(seconds: 15));
+    final headers = <String, String>{
+      'Accept': 'application/json',
+      if (body != null) 'Content-Type': 'application/json',
+      if (token != null) 'Authorization': 'Bearer $token',
+    };
 
+    try {
+      final request = method == 'GET'
+          ? transport.get(uri, headers: headers)
+          : transport.post(
+              uri,
+              headers: headers,
+              body: body == null ? null : jsonEncode(body),
+            );
+
+      final response = await request.timeout(const Duration(seconds: 15));
       final decoded = _decode(response.body);
 
       if (response.statusCode == expectedStatusCode) {
@@ -214,20 +255,27 @@ class AuthRepository {
           return decoded;
         }
 
-        throw const AuthApiException('Format respons server tidak valid.');
+        throw const AuthApiException(
+          'Format respons server tidak valid.',
+        );
       }
 
       throw _failure(response.statusCode, decoded);
     } on SocketException {
       throw const AuthApiException(
         'Tidak dapat terhubung ke server. Periksa koneksi Anda.',
+        isNetworkError: true,
       );
     } on TimeoutException {
       throw const AuthApiException(
         'Server tidak merespons. Silakan coba lagi.',
+        isNetworkError: true,
       );
     } on http.ClientException {
-      throw const AuthApiException('Koneksi ke server terputus.');
+      throw const AuthApiException(
+        'Koneksi ke server terputus.',
+        isNetworkError: true,
+      );
     } finally {
       if (client == null) {
         transport.close();
@@ -246,20 +294,17 @@ class AuthRepository {
     }
   }
 
-  // Menangani pesan error dari backend.
+  // Menangani pesan dan kode error dari backend.
   AuthApiException _failure(int statusCode, Object? decoded) {
-    final serverMessage = decoded is Map<String, dynamic>
-        ? decoded['message']?.toString()
-        : null;
+    final map = decoded is Map<String, dynamic> ? decoded : null;
+    final serverMessage = map?['message']?.toString();
 
     return AuthApiException(
       serverMessage?.isNotEmpty == true
           ? serverMessage!
           : 'Permintaan gagal. Silakan coba lagi.',
       statusCode: statusCode,
-      code: decoded is Map<String, dynamic>
-          ? decoded['code']?.toString()
-          : null,
+      code: map?['code']?.toString(),
     );
   }
 }

@@ -89,6 +89,10 @@ class _VerifyEmailPageState extends State<VerifyEmailPage> {
             child: const Text('Verifikasi'),
           ),
           TextButton(
+            onPressed: _busy ? null : widget.onVerified,
+            child: const Text('Saya Sudah Verifikasi'),
+          ),
+          TextButton(
             onPressed: _busy
                 ? null
                 : () => _run(

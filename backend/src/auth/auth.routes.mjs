@@ -10,20 +10,25 @@ import {
   hasPengurusAccess,
 } from './auth.access.mjs';
 import {
-  createAuthToken,
-  consumeAuthToken,
-} from './auth-token.service.mjs';
+  mailerFor,
+  isEmailConfigured,
+  sendVerificationEmail,
+  sendPasswordResetEmail,
+  verifyEmailWithToken,
+  resetPasswordWithToken,
+  MIN_PASSWORD_LENGTH,
+} from './auth.account.mjs';
 import {
-  sendEmail,
-  createVerificationEmailHtml,
-  createPasswordResetEmailHtml,
-} from '../email/email.service.mjs';
-
-import {
-  loginLimiter,
-  resendVerificationLimiter,
-  passwordResetLimiter,
-} from '../middleware/rate-limit.mjs';
+  registerIpLimit,
+  loginIpLimit,
+  loginEmailLimit,
+  resendIpLimit,
+  resendEmailBurstLimit,
+  resendEmailHourLimit,
+  forgotIpLimit,
+  forgotEmailLimit,
+  tokenIpLimit,
+} from './auth.rate-limit.mjs';
 
 const router = express.Router();
 
@@ -44,8 +49,16 @@ function userPayload(user) {
   };
 }
 
+const EMAIL_UNAVAILABLE = [
+  503,
+  'EMAIL_SERVICE_UNAVAILABLE',
+  'Layanan email belum tersedia.',
+];
+
+const EMAIL_FORMAT = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 // POST /auth/verify-email (AFF-04)
-router.post('/verify-email', async (req, res) => {
+router.post('/verify-email', tokenIpLimit, async (req, res) => {
   try {
     const { token } = req.body ?? {};
 
@@ -55,22 +68,12 @@ router.post('/verify-email', async (req, res) => {
       );
     }
 
-    const userId = await consumeAuthToken(token.trim(), 'email_verification');
-
-    if (!userId) {
+    if (!(await verifyEmailWithToken(req.app.locals.pool, token.trim()))) {
       return sendError(
         res, 400, 'TOKEN_INVALID',
         'Token tidak valid, sudah digunakan, atau kedaluwarsa.'
       );
     }
-
-    await req.app.locals.pool.execute(
-      `UPDATE users
-       SET email_verified_at = NOW()
-       WHERE id = ?
-         AND email_verified_at IS NULL`,
-      [userId]
-    );
 
     return res.status(200).json({
       status: 'success',
@@ -86,160 +89,107 @@ router.post('/verify-email', async (req, res) => {
 });
 
 // POST /auth/resend-verification (AFF-04)
-router.post('/resend-verification', resendVerificationLimiter, async (req, res) => {  try {
-    const { email } = req.body ?? {};
+router.post(
+  '/resend-verification',
+  resendIpLimit,
+  resendEmailBurstLimit,
+  resendEmailHourLimit,
+  async (req, res) => {
+    try {
+      const { email } = req.body ?? {};
 
-    if (
-      typeof email !== 'string' ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
-    ) {
-      return sendError(
-        res, 400, 'VALIDATION_ERROR', 'Format email tidak valid.'
+      if (typeof email !== 'string' || !EMAIL_FORMAT.test(email.trim())) {
+        return sendError(
+          res, 400, 'VALIDATION_ERROR', 'Format email tidak valid.'
+        );
+      }
+
+      if (!isEmailConfigured()) {
+        return sendError(res, ...EMAIL_UNAVAILABLE);
+      }
+
+      const pool = req.app.locals.pool;
+
+      const [users] = await pool.execute(
+        `SELECT id, name, email, status, email_verified_at
+         FROM users
+         WHERE email = ?
+         LIMIT 1`,
+        [email.trim().toLowerCase()]
       );
-    }
 
-    // Pastikan layanan email siap sebelum memproses akun.
-    if (
-      !process.env.SMTP_HOST ||
-      !process.env.SMTP_PORT ||
-      !process.env.SMTP_USER ||
-      !process.env.SMTP_PASS ||
-      !process.env.APP_URL
-    ) {
-      return sendError(
-        res, 503, 'EMAIL_SERVICE_UNAVAILABLE',
-        'Layanan email belum tersedia.'
-      );
-    }
+      const user = users[0];
 
-    const cleanEmail = email.trim().toLowerCase();
+      // Respons sama untuk semua kasus agar keberadaan akun tidak bocor.
+      if (user && user.status === 'active' && !user.email_verified_at) {
+        await sendVerificationEmail(pool, mailerFor(req.app), user);
+      }
 
-    const [users] = await req.app.locals.pool.execute(
-      `SELECT id, name, email, email_verified_at
-       FROM users
-       WHERE email = ?
-       LIMIT 1`,
-      [cleanEmail]
-    );
-
-    const user = users[0];
-
-    // Jangan membocorkan keberadaan akun.
-    if (!user || user.email_verified_at) {
       return res.status(200).json({
         status: 'success',
         message: 'Jika akun memerlukan verifikasi, instruksi akan dikirim.',
       });
-    }
+    } catch (error) {
+      console.error('Resend verification error:', error.message);
 
-    const token = await createAuthToken(user.id, 'email_verification', 30);
-
-    await sendEmail({
-      to: user.email,
-      subject: 'Verifikasi Email absenKuy',
-      html: createVerificationEmailHtml({ nama: user.name, token }),
-    });
-
-    return res.status(200).json({
-      status: 'success',
-      message: 'Instruksi verifikasi berhasil dikirim.',
-    });
-  } catch (error) {
-    console.error('Resend verification error:', error.message);
-
-    return sendError(
-      res, 500, 'SERVER_ERROR', 'Gagal memproses permintaan verifikasi.'
-    );
-  }
-});
-
-
-// POST /auth/forgot-password
-router.post('/forgot-password', passwordResetLimiter, async (req, res) => {
-  try {
-const { email } = req.body ?? {};
-
-if (
-  typeof email !== 'string' ||
-  !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
-) {
-  return sendError(
-    res, 400, 'VALIDATION_ERROR',
-    'Format email tidak valid.'
-  );
-}
-
-    // Pastikan layanan email tersedia.
-    if (
-      !process.env.SMTP_HOST ||
-      !process.env.SMTP_PORT ||
-      !process.env.SMTP_USER ||
-      !process.env.SMTP_PASS ||
-      !process.env.APP_URL
-    ) {
       return sendError(
-  res, 503, 'EMAIL_SERVICE_UNAVAILABLE',
-  'Layanan email belum tersedia.'
-);
+        res, 500, 'SERVER_ERROR', 'Gagal memproses permintaan verifikasi.'
+      );
     }
+  }
+);
 
-    const cleanEmail = email.trim().toLowerCase();
+// POST /auth/forgot-password (AFF-04)
+router.post(
+  '/forgot-password',
+  forgotIpLimit,
+  forgotEmailLimit,
+  async (req, res) => {
+    try {
+      const { email } = req.body ?? {};
 
-    const [users] = await req.app.locals.pool.execute(
-      `SELECT id, name, email
-       FROM users
-       WHERE email = ?
-         AND status = 'active'
-       LIMIT 1`,
-      [cleanEmail],
-    );
+      if (typeof email !== 'string' || !EMAIL_FORMAT.test(email.trim())) {
+        return sendError(
+          res, 400, 'VALIDATION_ERROR', 'Format email tidak valid.'
+        );
+      }
 
-    const user = users[0];
+      if (!isEmailConfigured()) {
+        return sendError(res, ...EMAIL_UNAVAILABLE);
+      }
 
-    // Respons tetap sama jika akun tidak ditemukan.
-    if (!user) {
+      const pool = req.app.locals.pool;
+
+      const [users] = await pool.execute(
+        `SELECT id, name, email, status, email_verified_at
+         FROM users
+         WHERE email = ?
+         LIMIT 1`,
+        [email.trim().toLowerCase()]
+      );
+
+      const user = users[0];
+
+      if (user && user.status === 'active') {
+        await sendPasswordResetEmail(pool, mailerFor(req.app), user);
+      }
+
       return res.status(200).json({
         status: 'success',
-        message: 'Jika akun tersedia, instruksi reset password akan dikirim.',
+        message: 'Jika email terdaftar, tautan atur ulang kata sandi akan dikirim.',
       });
+    } catch (error) {
+      console.error('Forgot password error:', error.message);
+
+      return sendError(
+        res, 500, 'SERVER_ERROR', 'Gagal memproses permintaan.'
+      );
     }
-
-    const token = await createAuthToken(
-      user.id,
-      'password_reset',
-      30,
-    );
-
-    const html = createPasswordResetEmailHtml({
-      nama: user.name,
-      token,
-    });
-
-    await sendEmail({
-      to: user.email,
-      subject: 'Reset Password absenKuy',
-      html,
-    });
-
-    return res.status(200).json({
-      status: 'success',
-      message: 'Jika akun tersedia, instruksi reset password akan dikirim.',
-    });
-  } catch (error) {
-    console.error('Forgot password error:', error.message);
-
-    return sendError(
-  res, 500, 'SERVER_ERROR',
-  'Gagal memproses permintaan reset password.'
-);
   }
-});
+);
 
-
-// POST /auth/reset-password
-router.post('/reset-password', passwordResetLimiter, async (req, res) => {
-  let connection;
-
+// POST /auth/reset-password (AFF-04)
+router.post('/reset-password', tokenIpLimit, async (req, res) => {
   try {
     const { token, password } = req.body ?? {};
 
@@ -249,100 +199,75 @@ router.post('/reset-password', passwordResetLimiter, async (req, res) => {
       typeof password !== 'string'
     ) {
       return sendError(
-        res, 400, 'VALIDATION_ERROR',
-        'Token dan password baru wajib diisi.'
+        res, 400, 'VALIDATION_ERROR', 'Token dan kata sandi baru wajib diisi.'
       );
     }
 
-    if (password.length < 6) {
+    // Validasi sebelum token dipakai agar tautan tidak hangus.
+    if (password.length < MIN_PASSWORD_LENGTH) {
       return sendError(
         res, 400, 'VALIDATION_ERROR',
-        'Password minimal 6 karakter.'
+        `Password minimal ${MIN_PASSWORD_LENGTH} karakter.`
       );
     }
 
-    const passwordHash = await bcrypt.hash(password, 12);
-
-    connection = await req.app.locals.pool.getConnection();
-    await connection.beginTransaction();
-
-    // Token dikonsumsi di dalam transaksi.
-    const userId = await consumeAuthToken(
-      token.trim(),
-      'password_reset',
-      connection
-    );
-
-    if (!userId) {
-      await connection.rollback();
-
+    if (
+      !(await resetPasswordWithToken(
+        req.app.locals.pool, token.trim(), password
+      ))
+    ) {
       return sendError(
         res, 400, 'TOKEN_INVALID',
         'Token tidak valid, sudah digunakan, atau kedaluwarsa.'
       );
     }
 
-    await connection.execute(
-      `UPDATE users
-       SET password_hash = ?,
-           password_changed_at = NOW()
-       WHERE id = ?`,
-      [passwordHash, userId]
-    );
-
-    // Cabut seluruh sesi login pengguna.
-    await connection.execute(
-      `UPDATE sessions
-       SET revoked_at = NOW()
-       WHERE user_id = ?
-         AND revoked_at IS NULL`,
-      [userId]
-    );
-
-    // Cabut token reset lain yang masih aktif.
-    await connection.execute(
-      `UPDATE auth_tokens
-       SET revoked_at = NOW()
-       WHERE user_id = ?
-         AND token_type = 'password_reset'
-         AND used_at IS NULL
-         AND revoked_at IS NULL`,
-      [userId]
-    );
-
-    await connection.commit();
-
     return res.status(200).json({
       status: 'success',
-      message: 'Password berhasil diubah. Silakan login kembali.',
+      message: 'Kata sandi berhasil diubah. Silakan masuk kembali.',
     });
   } catch (error) {
-  if (connection) {
-    try {
-      await connection.rollback();
-    } catch (rollbackError) {
-      console.error('Rollback reset password error:', rollbackError.message);
-    }
-  }
-
-  console.error('Reset password error:', error.message);
+    console.error('Reset password error:', error.message);
 
     return sendError(
-      res, 500, 'SERVER_ERROR',
-      'Gagal mengatur ulang password.'
+      res, 500, 'SERVER_ERROR', 'Gagal mengatur ulang kata sandi.'
     );
-  } finally {
-    if (connection) {
-      connection.release();
-    }
   }
 });
 
+// Membuat token baru dan menyimpan hash-nya sebagai sesi aktif.
+async function issueSession(pool, userId) {
+  const jwtSecret = process.env.JWT_SECRET;
+
+  if (!jwtSecret) {
+    throw new Error('JWT_SECRET belum dikonfigurasi.');
+  }
+
+  // jti membuat setiap token unik, termasuk dua login dalam detik yang sama.
+  const token = jwt.sign(
+    { sub: String(userId), jti: randomUUID() },
+    jwtSecret,
+    { expiresIn: `${SESSION_DURATION_DAYS}d` }
+  );
+
+  const expiresAt = new Date(
+    Date.now() + SESSION_DURATION_DAYS * 24 * 60 * 60 * 1000
+  );
+
+  // Simpan hash token, bukan token aslinya.
+  await pool.execute(
+    `INSERT INTO sessions (user_id, token_hash, expires_at)
+     VALUES (?, ?, ?)`,
+    [userId, hashToken(token), expiresAt]
+  );
+
+  return { token, expiresAt };
+}
 
 // POST /auth/register
 // Registrasi publik hanya membuat akun Anggota. Hak Pengurus tidak pernah
 // ditentukan dari input klien; hak itu hanya ada di tabel memberships.
-router.post('/register', async (req, res) => {
+router.post('/register', registerIpLimit, async (req, res) => {
   try {
     const { nama, email, password } = req.body ?? {};
 
@@ -376,9 +301,9 @@ router.post('/register', async (req, res) => {
       );
     }
 
-    if (password.length < 6) {
+    if (password.length < MIN_PASSWORD_LENGTH) {
       return sendError(
-        res, 400, 'VALIDATION_ERROR', 'Password minimal 6 karakter.'
+        res, 400, 'VALIDATION_ERROR', `Password minimal ${MIN_PASSWORD_LENGTH} karakter.`
       );
     }
 
@@ -389,6 +314,18 @@ router.post('/register', async (req, res) => {
        VALUES (?, ?, ?)`,
       [cleanName, cleanEmail, passwordHash]
     );
+
+    // Email verifikasi dikirim di latar belakang. Kegagalan kirim tidak
+    // membatalkan registrasi; pengguna dapat meminta kirim ulang.
+    if (isEmailConfigured()) {
+      sendVerificationEmail(
+        req.app.locals.pool,
+        mailerFor(req.app),
+        { id: result.insertId, name: cleanName, email: cleanEmail }
+      ).catch((error) => {
+        console.error('Send verification email error:', error.message);
+      });
+    }
 
     return res.status(201).json({
       status: 'success',
@@ -417,7 +354,8 @@ router.post('/register', async (req, res) => {
 // POST /auth/login
 // Body: { email, password, loginAs: 'anggota' | 'ukm' } (default 'anggota').
 // loginAs 'ukm' hanya berhasil untuk akun dengan hak Pengurus aktif.
-router.post('/login', loginLimiter, async (req, res) => {  try {
+router.post('/login', loginIpLimit, loginEmailLimit, async (req, res) => {
+  try {
     const { email, password } = req.body ?? {};
     const loginAs = req.body?.loginAs ?? 'anggota';
 
@@ -481,35 +419,14 @@ router.post('/login', loginLimiter, async (req, res) => {  try {
       );
     }
 
-    const jwtSecret = process.env.JWT_SECRET;
-
-    if (!jwtSecret) {
-      throw new Error('JWT_SECRET belum dikonfigurasi.');
-    }
-
-    // jti membuat setiap token unik, termasuk dua login dalam detik yang sama.
-    const token = jwt.sign(
-      { sub: String(user.id), jti: randomUUID() },
-      jwtSecret,
-      { expiresIn: `${SESSION_DURATION_DAYS}d` }
-    );
-
-    const expiresAt = new Date(
-      Date.now() + SESSION_DURATION_DAYS * 24 * 60 * 60 * 1000
-    );
-
-    // Simpan hash token, bukan token aslinya.
-    await pool.execute(
-      `INSERT INTO sessions (user_id, token_hash, expires_at)
-       VALUES (?, ?, ?)`,
-      [user.id, hashToken(token), expiresAt]
-    );
+    const { token, expiresAt } = await issueSession(pool, user.id);
 
     return res.status(200).json({
       status: 'success',
       message: 'Login berhasil.',
       data: {
         token,
+        expiresAt: expiresAt.toISOString(),
         loginAs,
         user: userPayload({
           id: user.id,
@@ -530,154 +447,6 @@ router.post('/login', loginLimiter, async (req, res) => {  try {
     );
   }
 });
-
-
-// POST /auth/refresh
-// Merotasi token sesi yang masih aktif menjadi token baru.
-router.post('/refresh', async (req, res) => {
-  let connection;
-
-  try {
-    const authorization = req.headers.authorization;
-
-    if (!authorization || !authorization.startsWith('Bearer ')) {
-      return sendError(
-        res, 401, 'AUTH_REQUIRED',
-        'Token autentikasi diperlukan.'
-      );
-    }
-
-    const oldToken = authorization.slice(7).trim();
-
-    if (!oldToken) {
-      return sendError(
-        res, 401, 'SESSION_INVALID', 'Token tidak valid.'
-      );
-    }
-
-    const jwtSecret = process.env.JWT_SECRET;
-
-    if (!jwtSecret) {
-      return sendError(
-        res, 500, 'SERVER_MISCONFIGURED',
-        'Konfigurasi autentikasi server bermasalah.'
-      );
-    }
-
-    let payload;
-
-    try {
-      payload = jwt.verify(oldToken, jwtSecret);
-    } catch {
-      return sendError(
-        res, 401, 'SESSION_INVALID',
-        'Token tidak valid atau sudah kedaluwarsa.'
-      );
-    }
-
-    if (!payload.sub || !payload.jti) {
-      return sendError(
-        res, 401, 'SESSION_INVALID', 'Token tidak valid.'
-      );
-    }
-
-    const pool = req.app.locals.pool;
-    connection = await pool.getConnection();
-
-    await connection.beginTransaction();
-
-    const [rows] = await connection.execute(
-      `SELECT s.id AS session_id, s.user_id,
-              u.name, u.email, u.status, u.email_verified_at
-       FROM sessions s
-       JOIN users u ON u.id = s.user_id
-       WHERE s.token_hash = ?
-         AND s.revoked_at IS NULL
-         AND s.expires_at > NOW()
-         AND u.status = 'active'
-       LIMIT 1
-       FOR UPDATE`,
-      [hashToken(oldToken)]
-    );
-
-    const session = rows[0];
-
-    if (!session || String(session.user_id) !== String(payload.sub)) {
-      await connection.rollback();
-
-      return sendError(
-        res, 401, 'SESSION_INVALID',
-        'Sesi tidak valid atau sudah dicabut.'
-      );
-    }
-
-    const newToken = jwt.sign(
-      { sub: String(session.user_id), jti: randomUUID() },
-      jwtSecret,
-      { expiresIn: `${SESSION_DURATION_DAYS}d` }
-    );
-
-    const expiresAt = new Date(
-      Date.now() + SESSION_DURATION_DAYS * 24 * 60 * 60 * 1000
-    );
-
-    await connection.execute(
-      `UPDATE sessions
-       SET revoked_at = NOW()
-       WHERE id = ? AND revoked_at IS NULL`,
-      [session.session_id]
-    );
-
-    await connection.execute(
-      `INSERT INTO sessions (user_id, token_hash, expires_at)
-       VALUES (?, ?, ?)`,
-      [session.user_id, hashToken(newToken), expiresAt]
-    );
-
-    await connection.commit();
-
-    const memberships = await loadActiveMemberships(
-      pool, session.user_id
-    );
-
-    return res.status(200).json({
-      status: 'success',
-      message: 'Sesi berhasil diperbarui.',
-      data: {
-        token: newToken,
-        user: userPayload({
-          id: session.user_id,
-          nama: session.name,
-          email: session.email,
-          status: session.status,
-          emailVerified: session.email_verified_at != null,
-          emailVerifiedAt: session.email_verified_at ?? null,
-        }),
-        memberships,
-      },
-    });
-  } catch (error) {
-    if (connection) {
-      try {
-        await connection.rollback();
-      } catch (rollbackError) {
-        console.error('Refresh rollback error:', rollbackError.message);
-      }
-    }
-
-    console.error('Refresh session error:', error.message);
-
-    return sendError(
-      res, 500, 'SERVER_ERROR',
-      'Gagal memperbarui sesi.'
-    );
-  } finally {
-    if (connection) {
-      connection.release();
-    }
-  }
-});
-
 
 // GET /auth/me
 // Sumber kebenaran navigasi Flutter: profil, status verifikasi, serta
@@ -729,6 +498,38 @@ router.post('/logout', authenticate, async (req, res) => {
 
     return sendError(
       res, 500, 'SERVER_ERROR', 'Gagal melakukan logout.'
+    );
+  }
+});
+
+// POST /auth/refresh
+// Menukar token yang masih sah dengan token baru. Token lama dicabut,
+// sehingga hanya satu token aktif yang tersisa untuk perangkat itu.
+router.post('/refresh', authenticate, async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    const oldToken = req.headers.authorization.slice(7);
+    const { token, expiresAt } = await issueSession(pool, req.user.id);
+
+    await pool.execute(
+      `UPDATE sessions
+       SET revoked_at = NOW()
+       WHERE user_id = ?
+         AND token_hash = ?
+         AND revoked_at IS NULL`,
+      [req.user.id, hashToken(oldToken)]
+    );
+
+    return res.status(200).json({
+      status: 'success',
+      message: 'Sesi diperbarui.',
+      data: { token, expiresAt: expiresAt.toISOString() },
+    });
+  } catch (error) {
+    console.error('Refresh error:', error.message);
+
+    return sendError(
+      res, 500, 'SERVER_ERROR', 'Gagal memperbarui sesi.'
     );
   }
 });

@@ -9,23 +9,18 @@ import '../../../group/presentation/pages/manage_group_page.dart';
 import '../../../home/presentation/pages/main_page.dart';
 import '../../../notification/notifying_attendance_repository.dart';
 import '../../../notification/reminder_sync.dart';
-import '../../../profile/data/datasources/profile_remote_datasource.dart';
+import '../../data/models/user_model.dart';
 import '../../domain/repositories/auth_repository.dart';
+import '../../domain/services/session_service.dart';
 import 'login_page.dart';
 import 'verify_email_page.dart';
 
 /// Menentukan tujuan setelah login dan saat memulihkan sesi dari Splash.
 class SessionPage extends StatefulWidget {
-  const SessionPage({
-    super.key,
-    this.repository,
-    this.loadSession,
-    this.clearSession,
-  });
+  const SessionPage({super.key, this.repository, this.storage});
 
   final AuthRepository? repository;
-  final Future<Map<String, dynamic>?> Function()? loadSession;
-  final Future<void> Function()? clearSession;
+  final SessionStorage? storage;
 
   @override
   State<SessionPage> createState() => _SessionPageState();
@@ -33,11 +28,13 @@ class SessionPage extends StatefulWidget {
 
 class _SessionPageState extends State<SessionPage> {
   late final _repository = widget.repository ?? AuthRepository();
+  late final _storage = widget.storage ?? DatabaseHelper.instance;
+  late final _sessions = SessionService(
+    storage: _storage,
+    repository: _repository,
+  );
   late Future<Widget> _destination;
   bool _leaving = false;
-
-  Future<void> _clearSession() =>
-      (widget.clearSession ?? DatabaseHelper.instance.clearSession)();
 
   @override
   void initState() {
@@ -53,42 +50,29 @@ class _SessionPageState extends State<SessionPage> {
   }
 
   Future<Widget> _resolve() async {
-    final loadSession =
-        widget.loadSession ?? DatabaseHelper.instance.getSession;
-    final session = await loadSession();
-    if (session == null) return const LoginPage();
-
-    final token = session['token']?.toString().trim() ?? '';
-    if (token.isEmpty) {
-      await _clearSession();
-      return const LoginPage();
-    }
-
-    final AuthProfile profile;
-    try {
-      profile = await _repository.getProfile(token);
-    } on AuthApiException catch (error) {
-      if (error.code == 'ACCOUNT_INACTIVE') {
-        await _clearSession();
+    final check = await _sessions.restore();
+    if (check.status == SessionStatus.none) return const LoginPage();
+    if (check.status == SessionStatus.invalid) {
+      final error = check.error;
+      if (error?.code == 'ACCOUNT_INACTIVE') {
         return Scaffold(
           body: AppErrorView.accessDenied(
-            message: error.message,
+            message: error!.message,
             actionLabel: 'Masuk Ulang',
             onAction: _refresh,
           ),
         );
       }
-      if (error.statusCode == 401) {
-        await _clearSession();
-        return Scaffold(
-          body: AppErrorView.sessionExpired(
-            message: error.message,
-            onReauthenticate: _refresh,
-          ),
-        );
-      }
-      rethrow;
+      return Scaffold(
+        body: AppErrorView.sessionExpired(
+          message: error?.message ?? 'Sesi berakhir. Silakan masuk kembali.',
+          onReauthenticate: _refresh,
+        ),
+      );
     }
+
+    final profile = check.profile;
+    if (profile == null) throw check.error!;
 
     if (!profile.user.emailVerified) {
       return VerifyEmailPage(
@@ -101,14 +85,21 @@ class _SessionPageState extends State<SessionPage> {
 
     final baseUrl = Uri.tryParse(_repository.baseUrl);
     final attendance = baseUrl != null && AttendanceApi.supports(baseUrl)
-        ? AttendanceApi(baseUrl: baseUrl, accessToken: () async => token)
+        ? AttendanceApi(
+            baseUrl: baseUrl,
+            accessToken: () async =>
+                (await _storage.getSession())?['token'] as String?,
+          )
         : null;
 
-    if (session['login_mode'] != LoginMode.ukm.name) {
+    if (check.loginMode != LoginMode.ukm) {
       return MainPage(attendanceRepository: attendance);
     }
 
-    final managedGroupId = profile.managedGroupId;
+    final managedGroupId = profile.memberships
+        .where((membership) => membership.isPengurus)
+        .firstOrNull
+        ?.groupId;
     if (managedGroupId == null) {
       return Scaffold(
         body: AppErrorView.accessDenied(
@@ -149,13 +140,10 @@ class _SessionPageState extends State<SessionPage> {
     _leaving = true;
     try {
       if (revoke) {
-        try {
-          await const ProfileRemoteDataSource().logout();
-        } catch (_) {
-          // Keluar di perangkat tetap bisa dilakukan saat server tidak terhubung.
-        }
+        await _sessions.logout();
+      } else {
+        await _storage.clearSession();
       }
-      await _clearSession();
       if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil<void>(
         MaterialPageRoute<void>(builder: (_) => const LoginPage()),
