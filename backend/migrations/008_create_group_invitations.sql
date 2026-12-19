@@ -1,5 +1,5 @@
 
--- Migration 004: Undangan anggota per email (M2)
+-- Migration 008: Undangan anggota per email (M2)
 -- Semua waktu disimpan dalam UTC dan diisi oleh aplikasi.
 
 CREATE TABLE IF NOT EXISTS group_invitations (

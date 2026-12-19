@@ -1,4 +1,4 @@
--- Migration 006: Pengajuan izin dan sakit (S1)
+-- Migration 009: Pengajuan izin dan sakit (S1)
 -- Semua waktu disimpan dalam UTC dan diisi oleh aplikasi.
 
 -- Pengajuan izin memakai satu baris attendances (status izin_*) supaya langsung

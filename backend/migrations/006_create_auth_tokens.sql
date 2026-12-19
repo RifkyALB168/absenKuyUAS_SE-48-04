@@ -1,4 +1,4 @@
--- Migration 004: Auth Tokens
+-- Migration 006: Auth Tokens
 -- Token verifikasi email dan reset password
 
 CREATE TABLE IF NOT EXISTS auth_tokens (
