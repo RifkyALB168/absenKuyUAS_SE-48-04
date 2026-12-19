@@ -1,16 +1,20 @@
-
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../data/database/database_helper.dart';
 import '../../domain/repositories/auth_repository.dart';
 import 'login_event.dart';
 import 'login_state.dart';
 
 class LoginBloc extends Bloc<LoginEvent, LoginState> {
   final AuthRepository authRepository;
+  final DatabaseHelper databaseHelper;
 
-LoginBloc({AuthRepository? repository})
-    : authRepository = repository ?? AuthRepository(),
-      super(const LoginState()) {
+  LoginBloc({
+    AuthRepository? repository,
+    DatabaseHelper? database,
+  })  : authRepository = repository ?? AuthRepository(),
+        databaseHelper = database ?? DatabaseHelper.instance,
+        super(const LoginState()) {
     // Ketika email berubah.
     on<LoginEmailChanged>((event, emit) {
       emit(
@@ -54,30 +58,32 @@ LoginBloc({AuthRepository? repository})
     });
 
     // Ketika tombol Masuk ditekan.
-    on<LoginSubmitted>((event, emit) {
+    on<LoginSubmitted>((event, emit) async {
+      final currentState = state;
+
       String? emailError;
       String? passwordError;
 
       // Validasi email.
-      if (state.email.trim().isEmpty) {
+      if (currentState.email.trim().isEmpty) {
         emailError = 'Email tidak boleh kosong';
       } else if (!RegExp(
         r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
-      ).hasMatch(state.email.trim())) {
+      ).hasMatch(currentState.email.trim())) {
         emailError = 'Format email tidak valid';
       }
 
       // Validasi password.
-      if (state.password.isEmpty) {
+      if (currentState.password.isEmpty) {
         passwordError = 'Password tidak boleh kosong';
-      } else if (state.password.length < 6) {
+      } else if (currentState.password.length < 6) {
         passwordError = 'Password minimal 6 karakter';
       }
 
       // Jika terdapat kesalahan input.
       if (emailError != null || passwordError != null) {
         emit(
-          state.copyWith(
+          currentState.copyWith(
             emailError: emailError,
             passwordError: passwordError,
             clearLoginError: true,
@@ -87,13 +93,31 @@ LoginBloc({AuthRepository? repository})
         return;
       }
 
-      // Memeriksa akun di AuthRepository.
-      final user = authRepository.login(
-        state.email.trim(),
-        state.password,
+      // Memulai proses login.
+      emit(
+        currentState.copyWith(
+          clearEmailError: true,
+          clearPasswordError: true,
+          clearLoginError: true,
+          status: LoginStatus.loading,
+        ),
       );
 
-      if (user != null) {
+      try {
+        // Memeriksa akun melalui backend.
+        final result = await authRepository.login(
+          currentState.email.trim(),
+          currentState.password,
+        );
+
+        // Menyimpan token dan data pengguna ke SQLite.
+        await databaseHelper.saveSession(
+          token: result.token,
+          userId: result.user.id,
+          nama: result.user.nama,
+          email: result.user.email,
+        );
+
         // Login berhasil.
         emit(
           state.copyWith(
@@ -103,11 +127,19 @@ LoginBloc({AuthRepository? repository})
             status: LoginStatus.authenticated,
           ),
         );
-      } else {
-        // Email atau password salah.
+      } on AuthApiException catch (error) {
+        // Error autentikasi dari backend.
         emit(
           state.copyWith(
-            loginError: 'Email atau password salah!',
+            loginError: error.message,
+            status: LoginStatus.authenticationFailure,
+          ),
+        );
+      } catch (error) {
+        // Error lainnya, termasuk kegagalan menyimpan sesi.
+        emit(
+          state.copyWith(
+            loginError: 'Terjadi kesalahan. Silakan coba lagi.',
             status: LoginStatus.authenticationFailure,
           ),
         );
