@@ -46,7 +46,6 @@ class MainPage extends StatefulWidget {
 }
 
 class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
-class _MainPageState extends State<MainPage> {
   static const int _historyTabIndex = 2;
 
   int _currentIndex = 0;
@@ -70,11 +69,15 @@ class _MainPageState extends State<MainPage> {
         );
     _historyCubit = HistoryCubit(_historyRepository)..loadHistory();
     _loadAuthToken();
+    WidgetsBinding.instance.addObserver(this);
+    _groups.load();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _historyCubit.close();
+    _groups.close();
     super.dispose();
   }
 
@@ -101,20 +104,6 @@ class _MainPageState extends State<MainPage> {
     ),
     null => null,
   };
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    _groups.load();
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    _groups.close();
-    super.dispose();
-  }
 
   /// Jadwal atau akses UKM bisa berubah selama aplikasi di latar belakang.
   @override
