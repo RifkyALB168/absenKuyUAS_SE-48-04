@@ -5,11 +5,27 @@ import '../../../../core/theme/app_theme.dart';
 import 'kegiatan.dart';
 import '../widgets/geofence_map_preview.dart';
 
+/// Pilihan titik & radius yang dikembalikan halaman ini ke pemanggil.
+typedef GeofenceSelection = ({
+  double latitude,
+  double longitude,
+  int radiusMeters,
+  String? address,
+});
+
+GeofenceSelection _pilihanGeofence() => (
+  latitude: double.parse(koordinatLat),
+  longitude: double.parse(koordinatLng),
+  radiusMeters: radiusMeter,
+  address: alamatGeocoding,
+);
+
 /// Halaman "Pilih Titik & Radius Geofence".
 ///
 /// Semua nilai tetap: radius, alamat, dan koordinat diambil dari
 /// [kegiatan.dart]. Belum ada state, geocoding, atau peta sungguhan;
-/// lihat [GeofenceMapPreview].
+/// lihat [GeofenceMapPreview]. Nilai terpilih dikembalikan lewat
+/// `Navigator.pop` sebagai [GeofenceSelection].
 class GeofencePickerPage extends StatelessWidget {
   const GeofencePickerPage({super.key});
 
@@ -22,7 +38,7 @@ class GeofencePickerPage extends StatelessWidget {
         elevation: 0,
         toolbarHeight: 62,
         leading: IconButton(
-          onPressed: () => Navigator.of(context).maybePop(),
+          onPressed: () => Navigator.of(context).pop(_pilihanGeofence()),
           icon: const Icon(Icons.arrow_back),
           color: AppColors.textPrimary,
         ),
@@ -440,7 +456,7 @@ class _PrimaryButton extends StatelessWidget {
     width: double.infinity,
     height: AppTheme.minTouchTarget,
     child: FilledButton.icon(
-      onPressed: () => Navigator.of(context).maybePop(),
+      onPressed: () => Navigator.of(context).pop(_pilihanGeofence()),
       style: FilledButton.styleFrom(
         backgroundColor: AppColors.primary,
         foregroundColor: AppColors.surface,
