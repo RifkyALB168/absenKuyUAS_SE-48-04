@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'izin_dialog.dart';
 
-/// Kartu hasil contoh sesuai Figma, belum menandakan penyimpanan ke server.
+/// Tampil setelah server menyimpan pengajuan izin.
 class IzinBerhasilDialog extends StatelessWidget {
   const IzinBerhasilDialog({super.key});
 
@@ -18,7 +18,7 @@ class IzinBerhasilDialog extends StatelessWidget {
             shape: BoxShape.circle,
             border: Border.all(color: _border),
           ),
-          child: const Icon(Icons.location_on_rounded, color: _green, size: 36),
+          child: const Icon(Icons.assignment_turned_in_rounded, color: _green, size: 36),
         ),
       ),
       const SizedBox(height: 20),
@@ -33,7 +33,7 @@ class IzinBerhasilDialog extends StatelessWidget {
       ),
       const SizedBox(height: 8),
       const Text(
-        'Permohonan izin berhasil diajukan',
+        'Pengurus UKM akan meninjau pengajuan Anda. Statusnya tampil di Riwayat.',
         textAlign: TextAlign.center,
         style: TextStyle(color: _green, fontSize: 14, height: 1.4),
       ),
@@ -47,7 +47,7 @@ class IzinBerhasilDialog extends StatelessWidget {
         ),
         child: Row(
           children: [
-            const Icon(Icons.check_circle_rounded, color: _green, size: 22),
+            const Icon(Icons.schedule_rounded, color: _green, size: 22),
             const SizedBox(width: 8),
             Flexible(
               child: Container(
@@ -60,7 +60,7 @@ class IzinBerhasilDialog extends StatelessWidget {
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: const Text(
-                  'Berhasil',
+                  'Menunggu keputusan',
                   style: TextStyle(
                     color: _green,
                     fontWeight: FontWeight.w700,
