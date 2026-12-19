@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -10,6 +11,8 @@ import '../../../group/domain/repositories/group_repository.dart';
 import '../../../group/presentation/bloc/groups_cubit.dart';
 import '../../../group/presentation/pages/my_groups_page.dart';
 import '../../../history/presentation/pages/attendance_history_page.dart';
+import '../../../notification/notifying_attendance_repository.dart';
+import '../../../notification/reminder_sync.dart';
 
 /// Halaman utama setelah login, berisi 4 tab dengan BottomNavigationBar
 /// sesuai desain Figma (frame "Nav - Destination count: 4").
@@ -22,17 +25,61 @@ class MainPage extends StatefulWidget {
     super.key,
     this.attendanceRepository,
     this.groupRepository = const GroupRemoteDataSource(),
+    this.reminders,
   });
 
   final AttendanceRepository? attendanceRepository;
   final GroupRepository groupRepository;
 
+  /// Bawaan: [ReminderSync.instance].
+  final ReminderSync? reminders;
+
   @override
   State<MainPage> createState() => _MainPageState();
 }
 
-class _MainPageState extends State<MainPage> {
+class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
   int _currentIndex = 0;
+
+  late final _groups = GroupsCubit(widget.groupRepository);
+  late final _reminders = widget.reminders ?? ReminderSync.instance;
+
+  // Konfirmasi presensi (M8) ditambahkan tanpa mengubah alur presensi.
+  late final _attendance = switch (widget.attendanceRepository) {
+    final repository? => NotifyingAttendanceRepository(
+      repository,
+      _reminders.gateway,
+    ),
+    null => null,
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _groups.load();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _groups.close();
+    super.dispose();
+  }
+
+  /// Jadwal atau akses UKM bisa berubah selama aplikasi di latar belakang.
+  @override
+  Future<void> didChangeAppLifecycleState(AppLifecycleState state) async {
+    if (state != AppLifecycleState.resumed) return;
+    await _groups.refresh();
+    if (mounted) _syncReminders(_groups.state);
+  }
+
+  void _syncReminders(GroupsState state) {
+    // Daftar UKM lama setelah gagal memuat tidak boleh dipakai.
+    if (state.status != GroupLoadStatus.loaded) return;
+    _reminders.sync([for (final group in state.groups) group.id]);
+  }
 
   List<_TabItem> get _tabs => <_TabItem>[
     // Beranda: UKM aktif (Khalifa, M2), lalu kegiatan (Ibnu, M3) dan skor
@@ -49,7 +96,7 @@ class _MainPageState extends State<MainPage> {
     _TabItem(
       label: 'Kegiatan',
       icon: Icons.groups_rounded,
-      page: EventListPage(attendanceRepository: widget.attendanceRepository),
+      page: EventListPage(attendanceRepository: _attendance),
     ),
     // Riwayat kehadiran (Daniartha, M6)
     const _TabItem(
@@ -86,46 +133,54 @@ class _MainPageState extends State<MainPage> {
   Widget build(BuildContext context) {
     // Tombol back di tab selain Beranda kembali ke Beranda dulu,
     // baru keluar aplikasi jika ditekan lagi di Beranda.
-    return BlocProvider<GroupsCubit>(
-      create: (_) => GroupsCubit(widget.groupRepository)..load(),
-      child: PopScope(
-        canPop: _currentIndex == 0,
-        onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) _onTabTapped(0);
-        },
-        child: Scaffold(
-          backgroundColor: _pageBackground,
-          // IndexedStack menjaga state tiap tab saat berpindah tab.
-          body: IndexedStack(
-            index: _currentIndex,
-            children: [for (final tab in _tabs) tab.page],
-          ),
-          bottomNavigationBar: DecoratedBox(
-            decoration: const BoxDecoration(
-              border: Border(top: BorderSide(color: _navBorder)),
+    return BlocProvider<GroupsCubit>.value(
+      value: _groups,
+      child: BlocListener<GroupsCubit, GroupsState>(
+        listenWhen: (previous, current) =>
+            previous.status != current.status ||
+            !listEquals(previous.groups, current.groups),
+        listener: (_, state) => _syncReminders(state),
+        child: PopScope(
+          canPop: _currentIndex == 0,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) _onTabTapped(0);
+          },
+          child: Scaffold(
+            backgroundColor: _pageBackground,
+            // IndexedStack menjaga state tiap tab saat berpindah tab.
+            body: IndexedStack(
+              index: _currentIndex,
+              children: [for (final tab in _tabs) tab.page],
             ),
-            child: BottomNavigationBar(
-              currentIndex: _currentIndex,
-              onTap: _onTabTapped,
-              type: BottomNavigationBarType.fixed,
-              backgroundColor: Colors.white,
-              elevation: 0,
-              selectedItemColor: Theme.of(context).colorScheme.primary,
-              unselectedItemColor: _navInactive,
-              iconSize: 28,
-              selectedFontSize: 13,
-              unselectedFontSize: 13,
-              selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w700),
-              unselectedLabelStyle: const TextStyle(
-                fontWeight: FontWeight.w600,
+            bottomNavigationBar: DecoratedBox(
+              decoration: const BoxDecoration(
+                border: Border(top: BorderSide(color: _navBorder)),
               ),
-              items: [
-                for (final tab in _tabs)
-                  BottomNavigationBarItem(
-                    icon: Icon(tab.icon),
-                    label: tab.label,
-                  ),
-              ],
+              child: BottomNavigationBar(
+                currentIndex: _currentIndex,
+                onTap: _onTabTapped,
+                type: BottomNavigationBarType.fixed,
+                backgroundColor: Colors.white,
+                elevation: 0,
+                selectedItemColor: Theme.of(context).colorScheme.primary,
+                unselectedItemColor: _navInactive,
+                iconSize: 28,
+                selectedFontSize: 13,
+                unselectedFontSize: 13,
+                selectedLabelStyle: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                ),
+                unselectedLabelStyle: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                ),
+                items: [
+                  for (final tab in _tabs)
+                    BottomNavigationBarItem(
+                      icon: Icon(tab.icon),
+                      label: tab.label,
+                    ),
+                ],
+              ),
             ),
           ),
         ),
