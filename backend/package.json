@@ -5,7 +5,9 @@
   "main": "index.js",
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "provision:ukm": "node scripts/provision-ukm.mjs",
+    "reset:password": "node scripts/reset-user-password.mjs"
   },
   "keywords": [],
   "type": "module",
