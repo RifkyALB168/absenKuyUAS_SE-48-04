@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -26,8 +27,15 @@ class NotifyingAttendanceRepository implements AttendanceRepository {
       photo: photo,
       requestId: requestId,
     );
+    // Tidak ditunggu supaya dialog izin tidak menahan layar sukses.
+    unawaited(_confirm(event.id));
+  }
+
+  Future<void> _confirm(String eventId) async {
     try {
-      await _gateway.showAttendanceRecorded(event.id);
+      // Anggota tanpa pengingat mendatang belum pernah dimintai izin.
+      await _gateway.requestPermission();
+      await _gateway.showAttendanceRecorded(eventId);
     } catch (error) {
       // Presensi sudah sah walaupun notifikasinya gagal tampil.
       debugPrint('[NOTIFICATION] Konfirmasi gagal: ${error.runtimeType}');
