@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 
 enum LoginStatus {
   initial,
+  loading,
   validationFailure,
   validationSuccess,
   authenticationFailure,
