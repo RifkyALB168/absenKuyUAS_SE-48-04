@@ -39,6 +39,17 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
       );
     });
 
+    // Ketika pilihan Anggota/UKM berubah.
+    on<LoginModeChanged>((event, emit) {
+      emit(
+        state.copyWith(
+          mode: event.mode,
+          clearLoginError: true,
+          status: LoginStatus.initial,
+        ),
+      );
+    });
+
     // Ketika tombol mata password ditekan.
     on<LoginPasswordVisibilityToggled>((event, emit) {
       emit(
@@ -104,10 +115,11 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
       );
 
       try {
-        // Memeriksa akun melalui backend.
+        // Memeriksa akun melalui backend sesuai pilihan Anggota/UKM.
         final result = await authRepository.login(
           currentState.email.trim(),
           currentState.password,
+          mode: currentState.mode,
         );
 
         // Menyimpan token dan data pengguna ke SQLite.
@@ -116,11 +128,15 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
           userId: result.user.id,
           nama: result.user.nama,
           email: result.user.email,
+          expiresAt: result.expiresAt,
+          loginMode: result.loginAs.apiValue,
+          emailVerified: result.user.emailVerified,
         );
 
-        // Login berhasil.
+        // Login berhasil. `state.mode` menjadi dasar routing Beranda/Kelola UKM.
         emit(
           state.copyWith(
+            emailVerified: result.user.emailVerified,
             clearEmailError: true,
             clearPasswordError: true,
             clearLoginError: true,

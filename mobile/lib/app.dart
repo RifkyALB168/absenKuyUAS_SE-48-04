@@ -4,7 +4,9 @@ import 'package:flutter/services.dart';
 import 'core/theme/app_theme.dart';
 import 'data/database/database_helper.dart';
 import 'features/auth/domain/repositories/auth_repository.dart';
+import 'features/auth/domain/services/session_service.dart';
 import 'features/auth/presentation/pages/login_page.dart';
+import 'features/auth/presentation/pages/verify_email_page.dart';
 import 'features/home/presentation/pages/main_page.dart';
 import 'features/splash/presentation/pages/splash_page.dart';
 
@@ -44,53 +46,26 @@ class _InitialPageResolverState extends State<InitialPageResolver> {
     initialPage = _getInitialPage();
   }
 
-  // Memeriksa sesi lokal dan memvalidasi token ke backend.
+  // Memulihkan sesi: validasi ke server saat online, pakai data tersimpan
+  // saat server tidak terjangkau, dan kembali ke Login hanya jika sesi
+  // memang ditolak. Token tidak pernah ditulis ke log.
   Future<Widget> _getInitialPage() async {
     try {
-      debugPrint('[SESSION] Memeriksa sesi SQLite...');
+      final check = await SessionService(
+        storage: DatabaseHelper.instance,
+        repository: AuthRepository(),
+      ).restore();
 
-      final session = await DatabaseHelper.instance.getSession();
+      debugPrint('[SESSION] Hasil pemeriksaan: ${check.status.name}');
 
-      if (session == null) {
-        debugPrint('[SESSION] Tidak ada sesi tersimpan.');
+      if (!check.canEnter) {
         return const LoginPage();
       }
 
-      final token = session['token']?.toString();
-
-      debugPrint('[SESSION] Sesi ditemukan.');
-      debugPrint('[SESSION] Token tersedia: ${token?.isNotEmpty == true}');
-
-      if (token == null || token.isEmpty) {
-        debugPrint('[SESSION] Token kosong. Menghapus sesi.');
-        await DatabaseHelper.instance.clearSession();
-        return const LoginPage();
-      }
-
-      try {
-        debugPrint('[SESSION] Memvalidasi token ke backend...');
-
-        await AuthRepository().getCurrentUser(token);
-
-        debugPrint('[SESSION] Token valid. Membuka MainPage.');
-        return const MainPage();
-      } on AuthApiException catch (error) {
-        debugPrint('[SESSION] Validasi gagal.');
-        debugPrint('[SESSION] HTTP status: ${error.statusCode}');
-        debugPrint('[SESSION] Pesan: ${error.message}');
-
-        if (error.statusCode == 401) {
-          debugPrint('[SESSION] Token tidak valid. Menghapus sesi.');
-          await DatabaseHelper.instance.clearSession();
-        }
-
-        return const LoginPage();
-      }
-    } catch (error, stackTrace) {
-      debugPrint('[SESSION] Terjadi error saat memeriksa sesi.');
-      debugPrint('[SESSION] Error: $error');
-      debugPrintStack(stackTrace: stackTrace);
-
+      // Akun belum terverifikasi diarahkan ke layar Verifikasi Email.
+      return check.emailVerified ? const MainPage() : const VerifyEmailPage();
+    } catch (error) {
+      debugPrint('[SESSION] Gagal memeriksa sesi: ${error.runtimeType}');
       return const LoginPage();
     }
   }

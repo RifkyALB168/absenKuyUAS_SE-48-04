@@ -235,6 +235,35 @@ router.post('/reset-password', tokenIpLimit, async (req, res) => {
   }
 });
 
+// Membuat token baru dan menyimpan hash-nya sebagai sesi aktif.
+async function issueSession(pool, userId) {
+  const jwtSecret = process.env.JWT_SECRET;
+
+  if (!jwtSecret) {
+    throw new Error('JWT_SECRET belum dikonfigurasi.');
+  }
+
+  // jti membuat setiap token unik, termasuk dua login dalam detik yang sama.
+  const token = jwt.sign(
+    { sub: String(userId), jti: randomUUID() },
+    jwtSecret,
+    { expiresIn: `${SESSION_DURATION_DAYS}d` }
+  );
+
+  const expiresAt = new Date(
+    Date.now() + SESSION_DURATION_DAYS * 24 * 60 * 60 * 1000
+  );
+
+  // Simpan hash token, bukan token aslinya.
+  await pool.execute(
+    `INSERT INTO sessions (user_id, token_hash, expires_at)
+     VALUES (?, ?, ?)`,
+    [userId, hashToken(token), expiresAt]
+  );
+
+  return { token, expiresAt };
+}
+
 // POST /auth/register
 // Registrasi publik hanya membuat akun Anggota. Hak Pengurus tidak pernah
 // ditentukan dari input klien; hak itu hanya ada di tabel memberships.
@@ -390,35 +419,14 @@ router.post('/login', loginIpLimit, loginEmailLimit, async (req, res) => {
       );
     }
 
-    const jwtSecret = process.env.JWT_SECRET;
-
-    if (!jwtSecret) {
-      throw new Error('JWT_SECRET belum dikonfigurasi.');
-    }
-
-    // jti membuat setiap token unik, termasuk dua login dalam detik yang sama.
-    const token = jwt.sign(
-      { sub: String(user.id), jti: randomUUID() },
-      jwtSecret,
-      { expiresIn: `${SESSION_DURATION_DAYS}d` }
-    );
-
-    const expiresAt = new Date(
-      Date.now() + SESSION_DURATION_DAYS * 24 * 60 * 60 * 1000
-    );
-
-    // Simpan hash token, bukan token aslinya.
-    await pool.execute(
-      `INSERT INTO sessions (user_id, token_hash, expires_at)
-       VALUES (?, ?, ?)`,
-      [user.id, hashToken(token), expiresAt]
-    );
+    const { token, expiresAt } = await issueSession(pool, user.id);
 
     return res.status(200).json({
       status: 'success',
       message: 'Login berhasil.',
       data: {
         token,
+        expiresAt: expiresAt.toISOString(),
         loginAs,
         user: userPayload({
           id: user.id,
@@ -490,6 +498,38 @@ router.post('/logout', authenticate, async (req, res) => {
 
     return sendError(
       res, 500, 'SERVER_ERROR', 'Gagal melakukan logout.'
+    );
+  }
+});
+
+// POST /auth/refresh
+// Menukar token yang masih sah dengan token baru. Token lama dicabut,
+// sehingga hanya satu token aktif yang tersisa untuk perangkat itu.
+router.post('/refresh', authenticate, async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    const oldToken = req.headers.authorization.slice(7);
+    const { token, expiresAt } = await issueSession(pool, req.user.id);
+
+    await pool.execute(
+      `UPDATE sessions
+       SET revoked_at = NOW()
+       WHERE user_id = ?
+         AND token_hash = ?
+         AND revoked_at IS NULL`,
+      [req.user.id, hashToken(oldToken)]
+    );
+
+    return res.status(200).json({
+      status: 'success',
+      message: 'Sesi diperbarui.',
+      data: { token, expiresAt: expiresAt.toISOString() },
+    });
+  } catch (error) {
+    console.error('Refresh error:', error.message);
+
+    return sendError(
+      res, 500, 'SERVER_ERROR', 'Gagal memperbarui sesi.'
     );
   }
 });

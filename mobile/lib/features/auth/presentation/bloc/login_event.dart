@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import '../../data/models/user_model.dart';
+
 abstract class LoginEvent extends Equatable {
   const LoginEvent();
 
@@ -25,6 +27,16 @@ class LoginPasswordChanged extends LoginEvent {
 
   @override
   List<Object?> get props => [password];
+}
+
+// Dipanggil ketika pengguna memilih masuk sebagai Anggota atau UKM.
+class LoginModeChanged extends LoginEvent {
+  final LoginMode mode;
+
+  const LoginModeChanged(this.mode);
+
+  @override
+  List<Object?> get props => [mode];
 }
 
 // Dipanggil ketika pengguna menekan ikon mata.
