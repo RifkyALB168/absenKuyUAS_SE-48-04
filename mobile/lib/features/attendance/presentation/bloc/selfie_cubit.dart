@@ -113,6 +113,7 @@ class SelfieCubit extends Cubit<SelfieState> {
             error: failure.message,
             retrying: _pendingPosition != null,
             submitBlock: failure.block,
+            issue: failure.issue,
           ),
         );
       }

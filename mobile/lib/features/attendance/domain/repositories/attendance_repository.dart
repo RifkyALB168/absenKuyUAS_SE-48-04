@@ -18,9 +18,11 @@ class AttendanceSubmitFailure implements Exception {
     this.message, {
     this.retrySameRequest = false,
     this.block,
+    this.issue,
   });
 
   final String message;
   final bool retrySameRequest;
   final AttendanceSubmitBlock? block;
+  final AttendanceBlocked? issue;
 }
