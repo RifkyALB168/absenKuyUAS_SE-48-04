@@ -64,9 +64,17 @@ const timestampColumns = new Set([
 // params as strings, so the fake pool must coerce the same way.
 const numericColumns = new Set(['group_id', 'lat', 'lng', 'radius_m', 'creator_id']);
 
+// Route writes MySQL DATETIME strings (space-separated, no zone); `new Date`
+// would parse those as local time, so treat them as UTC explicitly.
+function sqlFormToUtc(value) {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(value)
+    ? `${value.replace(' ', 'T')}Z`
+    : value;
+}
+
 // Format value the way MySQL DATE_FORMAT(..., '%Y-%m-%dT%H:%i:%s.%fZ') would.
 function asMysqlTimestamp(value) {
-  const parsed = new Date(value);
+  const parsed = new Date(sqlFormToUtc(value));
   if (!Number.isFinite(+parsed)) return value;
   return parsed.toISOString().replace(/\.\d{3}Z$/, '.000000Z');
 }
@@ -108,7 +116,11 @@ function makePool({ membership, rows = [] } = {}) {
           } else {
             value = token;
           }
-          inserted[column] = numericColumns.has(column) ? Number(value) : value;
+          inserted[column] = timestampColumns.has(column)
+            ? sqlFormToUtc(value)
+            : numericColumns.has(column)
+              ? Number(value)
+              : value;
         });
         inserted.created_at = '2026-11-20T04:15:00.000000Z';
         inserted.updated_at = '2026-11-20T04:15:00.000000Z';
@@ -479,6 +491,49 @@ test('K4 patch: dua PATCH konkuren last-write-wins, tanpa lock dan tanpa versi',
     asMysqlTimestamp(lastUpdate.params[columns.indexOf('window_close')]),
   );
   assert.equal(pool.state.events[0].window_close, '2026-12-01T13:00:00.000000Z');
+});
+
+test('K2/K4: INSERT dan PATCH mengirim waktu dalam format DATETIME UTC MySQL', async () => {
+  const pool = makePool({ membership: { role: 'pengurus_ukm' }, rows: [publishedRow] });
+  const createRes = makeRes();
+
+  await createCreateEventHandler({ pool })(
+    { user: { id: 10 }, params: { id: '7' }, body: validCreateBody },
+    createRes,
+    passthroughNext,
+  );
+
+  const insertCall = pool.state.calls.find((c) => /^INSERT INTO events/i.test(c.sql));
+  const insertColumns = /^INSERT INTO events \(([^)]+)\)/i
+    .exec(insertCall.sql)[1]
+    .split(',')
+    .map((name) => name.trim());
+  const insertValue = (column) => insertCall.params[insertColumns.indexOf(column)];
+  assert.equal(insertValue('schedule'), '2026-12-05 10:00:00');
+  assert.equal(insertValue('window_open'), '2026-12-05 09:30:00');
+  assert.equal(insertValue('window_close'), '2026-12-05 10:30:00');
+
+  const patchRes = makeRes();
+  await createPatchEventHandler({ pool })(
+    {
+      user: { id: 10 },
+      params: { id: '101' },
+      body: {
+        schedule: '2026-12-01T09:00:00Z',
+        window_open: '2026-12-01T10:00:00Z',
+        window_close: '2026-12-01T11:30:00Z',
+      },
+    },
+    patchRes,
+    passthroughNext,
+  );
+
+  const updateCall = pool.state.calls.find((c) => /^UPDATE events/i.test(c.sql));
+  const updateColumns = [...updateCall.sql.matchAll(/([a-z_]+) = \?/g)].map((m) => m[1]);
+  const updateValue = (column) => updateCall.params[updateColumns.indexOf(column)];
+  assert.equal(updateValue('schedule'), '2026-12-01 09:00:00');
+  assert.equal(updateValue('window_open'), '2026-12-01 10:00:00');
+  assert.equal(updateValue('window_close'), '2026-12-01 11:30:00');
 });
 
 test('K5: id path yang tidak cocok /^[1-9]\\d{0,19}$/ menghasilkan 400 INVALID_REQUEST', async () => {

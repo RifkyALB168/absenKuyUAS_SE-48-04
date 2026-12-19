@@ -95,9 +95,9 @@ export function createCreateEventHandler({ pool }) {
           groupId,
           input.title,
           input.description,
-          input.schedule,
-          input.window_open,
-          input.window_close,
+          toSqlUtc(input.schedule),
+          toSqlUtc(input.window_open),
+          toSqlUtc(input.window_close),
           input.lat,
           input.lng,
           input.address,
@@ -190,9 +190,9 @@ export function createPatchEventHandler({ pool }) {
         [
           merged.title,
           merged.description,
-          merged.schedule,
-          merged.window_open,
-          merged.window_close,
+          toSqlUtc(merged.schedule),
+          toSqlUtc(merged.window_open),
+          toSqlUtc(merged.window_close),
           merged.lat,
           merged.lng,
           merged.address,
@@ -334,6 +334,14 @@ function mergeEventInput(current, body) {
 function textValue(value) {
   if (value === undefined || value === null) return '';
   return String(value).trim();
+}
+
+function toSqlUtc(value) {
+  const parsed = new Date(value);
+  if (!Number.isFinite(+parsed)) {
+    throw new Error(`Invalid ISO date: ${value}`);
+  }
+  return parsed.toISOString().slice(0, 19).replace('T', ' ');
 }
 
 function numberValue(value) {
