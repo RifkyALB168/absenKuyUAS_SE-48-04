@@ -19,6 +19,7 @@ import { createInvitationsRouter } from './src/invitations/route.mjs';
 import { createLeavesRouter } from './src/leaves/route.mjs';
 import { createRecapRouter } from './src/recap/route.mjs';
 import { deletionApiRouter, deletionPagesRouter } from './src/privacy/deletion.routes.mjs';
+import { jsonErrorHandler } from './src/common/error-handler.mjs';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -96,6 +97,9 @@ app.get('/health/db', async (req, res) => {
     });
   }
 });
+
+// Penanganan error tak terduga dalam bentuk JSON.
+app.use(jsonErrorHandler);
 
 app.listen(PORT, () => {
   console.log(`absenKuy API berjalan di http://localhost:${PORT}`);
