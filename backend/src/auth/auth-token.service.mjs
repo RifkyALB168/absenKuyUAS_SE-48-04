@@ -41,14 +41,15 @@ export async function createAuthToken(userId, tokenType, expiryMinutes) {
   return token;
 }
 
-export async function consumeAuthToken(token, tokenType) {
+
+export async function consumeAuthToken(token, tokenType, connection = pool) {
   if (!TOKEN_TYPES.includes(tokenType) || !token) {
     return null;
   }
 
   const tokenHash = hashToken(token);
 
-  const [result] = await pool.execute(
+  const [result] = await connection.execute(
     `UPDATE auth_tokens
      SET used_at = NOW()
      WHERE token_hash = ?
@@ -63,7 +64,7 @@ export async function consumeAuthToken(token, tokenType) {
     return null;
   }
 
-  const [rows] = await pool.execute(
+  const [rows] = await connection.execute(
     `SELECT user_id
      FROM auth_tokens
      WHERE token_hash = ?

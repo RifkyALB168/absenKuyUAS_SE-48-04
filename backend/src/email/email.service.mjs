@@ -79,3 +79,29 @@ export function createVerificationEmailHtml({ nama, token }) {
     </div>
   `;
 }
+
+
+export function createPasswordResetEmailHtml({ nama, token }) {
+  if (!nama || !token) {
+    throw new Error('Nama dan token reset password wajib diisi.');
+  }
+
+  const resetUrl =
+    `${process.env.APP_URL}/reset-password?token=${encodeURIComponent(token)}`;
+
+  return `
+    <div>
+      <h2>Reset Password absenKuy</h2>
+      <p>Halo ${nama},</p>
+      <p>Kami menerima permintaan untuk mengatur ulang password akun Anda.</p>
+      <p>
+        <a href="${resetUrl}">
+          Atur Ulang Password
+        </a>
+      </p>
+      <p>Tautan ini hanya dapat digunakan satu kali dan memiliki masa berlaku terbatas.</p>
+      <p>Jika Anda tidak meminta reset password, abaikan email ini.</p>
+      <p>Tim absenKuy</p>
+    </div>
+  `;
+}
