@@ -1,7 +1,17 @@
 import 'dotenv/config';
 import express from 'express';
+
 import pool from './config/database.mjs';
 import authRouter from './src/auth/auth.routes.mjs';
+import { authenticate } from './src/auth/auth.middleware.mjs';
+
+import {
+  photoStore,
+  upload as multer,
+} from './src/storage/index.mjs';
+
+import { registerAttendanceRoute } from './src/attendance/route.mjs';
+import { registerHistoryRoutes } from './src/history/route.mjs';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -13,6 +23,28 @@ app.use(express.json());
 
 // Route autentikasi.
 app.use('/auth', authRouter);
+
+// Router API utama.
+const apiRouter = express.Router();
+
+// Integrasi fitur attendance.
+registerAttendanceRoute(apiRouter, {
+  authenticate,
+  multer,
+  pool,
+  photoStore,
+});
+
+// Integrasi fitur history.
+registerHistoryRoutes(apiRouter, {
+  authenticate,
+  pool,
+  photoStore,
+  publicBaseUrl: process.env.PUBLIC_BASE_URL,
+});
+
+// Daftarkan seluruh endpoint API.
+app.use(apiRouter);
 
 // Pemeriksaan server.
 app.get('/health', (req, res) => {
