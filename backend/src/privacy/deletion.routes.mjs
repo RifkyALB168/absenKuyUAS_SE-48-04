@@ -51,7 +51,7 @@ deletionApiRouter.post(
         { id: req.user.id, name: req.user.nama, email: req.user.email }
       );
 
-      return res.status(outcome.status === 'scheduled' ? 200 : 202).json({
+      return res.status(outcome.status === 'scheduled' ? 200 : 201).json({
         status: 'success',
         message:
           outcome.status === 'scheduled'
