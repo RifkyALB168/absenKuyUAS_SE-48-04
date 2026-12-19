@@ -88,10 +88,10 @@ export function createRevokeMemberHandler({ pool }) {
     try {
       const [result] = await pool.execute(
         `UPDATE memberships
-            SET status = 'inactive'
+            SET status = 'inactive', left_at = ?
           WHERE group_id = ? AND user_id = ?
             AND role = 'user' AND status = 'active'`,
-        [groupId, userId],
+        [new Date(), groupId, userId],
       );
 
       if (result.affectedRows === 0) {
