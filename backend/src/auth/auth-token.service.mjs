@@ -10,7 +10,14 @@ const TOKEN_TYPES = [
   'password_reset',
 ];
 
-export async function createAuthToken(userId, tokenType, expiryMinutes) {
+// Parameter `db` opsional: default memakai pool bersama, tetapi route
+// dapat meneruskan req.app.locals.pool agar mudah diuji.
+export async function createAuthToken(
+  userId,
+  tokenType,
+  expiryMinutes,
+  db = pool,
+) {
   if (!TOKEN_TYPES.includes(tokenType)) {
     throw new Error('Jenis token tidak valid.');
   }
@@ -20,7 +27,7 @@ export async function createAuthToken(userId, tokenType, expiryMinutes) {
   const expiresAt = getTokenExpiry(expiryMinutes);
 
   // Token lama yang belum digunakan tidak boleh tetap aktif.
-  await pool.execute(
+  await db.execute(
     `UPDATE auth_tokens
      SET revoked_at = NOW()
      WHERE user_id = ?
@@ -30,7 +37,7 @@ export async function createAuthToken(userId, tokenType, expiryMinutes) {
     [userId, tokenType],
   );
 
-  await pool.execute(
+  await db.execute(
     `INSERT INTO auth_tokens
       (user_id, token_type, token_hash, expires_at)
      VALUES (?, ?, ?, ?)`,
@@ -41,15 +48,14 @@ export async function createAuthToken(userId, tokenType, expiryMinutes) {
   return token;
 }
 
-
-export async function consumeAuthToken(token, tokenType, connection = pool) {
+export async function consumeAuthToken(token, tokenType, db = pool) {
   if (!TOKEN_TYPES.includes(tokenType) || !token) {
     return null;
   }
 
   const tokenHash = hashToken(token);
 
-  const [result] = await connection.execute(
+  const [result] = await db.execute(
     `UPDATE auth_tokens
      SET used_at = NOW()
      WHERE token_hash = ?
@@ -64,7 +70,7 @@ export async function consumeAuthToken(token, tokenType, connection = pool) {
     return null;
   }
 
-  const [rows] = await connection.execute(
+  const [rows] = await db.execute(
     `SELECT user_id
      FROM auth_tokens
      WHERE token_hash = ?
