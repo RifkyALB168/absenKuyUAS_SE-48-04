@@ -57,8 +57,8 @@ async function provisionUkm() {
 
     // Buat akun Pengurus.
     const [userResult] = await connection.execute(
-      `INSERT INTO users (name, email, password_hash, status)
-       VALUES (?, ?, ?, 'active')`,
+      `INSERT INTO users (name, email, password_hash, status, email_verified_at)
+       VALUES (?, ?, ?, 'active', NOW())`,
       [managerName, email, passwordHash],
     );
 

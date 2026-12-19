@@ -16,6 +16,7 @@ import { createGroupsRouter } from './src/groups/route.mjs';
 import { sendInvitation } from './src/invitations/mailer.mjs';
 import { createInvitationsRouter } from './src/invitations/route.mjs';
 import { createRecapRouter } from './src/recap/route.mjs';
+import { deletionApiRouter, deletionPagesRouter } from './src/privacy/deletion.routes.mjs';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -29,6 +30,8 @@ app.set('trust proxy', Number(process.env.TRUST_PROXY ?? 0));
 // Route autentikasi.
 app.use('/auth', authRouter);
 app.use(authPagesRouter);
+app.use('/me', deletionApiRouter);
+app.use(deletionPagesRouter);
 // Router API utama.
 const apiRouter = express.Router();
 

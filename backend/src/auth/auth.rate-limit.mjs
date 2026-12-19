@@ -94,6 +94,20 @@ export const tokenIpLimit = createLimiter({
   windowMs: HOUR, max: 30, keyFn: byIp, message: TOO_MANY,
 });
 
+// Permintaan penghapusan akun (AFF-06).
+export const deletionUserLimit = createLimiter({
+  windowMs: HOUR, max: 5, message: TOO_MANY,
+  keyFn: (req) => (req.user ? `user:${req.user.id}` : null),
+});
+
+export const deletionIpLimit = createLimiter({
+  windowMs: HOUR, max: 30, keyFn: byIp, message: TOO_MANY,
+});
+
+export const deletionEmailLimit = createLimiter({
+  windowMs: HOUR, max: 5, keyFn: byEmail, message: TOO_MANY,
+});
+
 // Untuk pengujian.
 export function resetRateLimits() {
   limiters.forEach((hits) => hits.clear());
