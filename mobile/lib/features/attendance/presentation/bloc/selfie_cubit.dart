@@ -21,7 +21,7 @@ class SelfieCubit extends Cubit<SelfieState> {
   Future<void> takePhoto() => _loadPhoto(_camera.takePhoto);
 
   Future<void> _loadPhoto(Future<File?> Function() load) async {
-    if (isClosed || state.isBusy || state.retrying || state.submitted) return;
+    if (isClosed || state.isBusy || state.retrying || state.isFinished) return;
     final previous = state.photo;
     emit(SelfieState(photo: previous, isBusy: true));
     try {
@@ -71,7 +71,7 @@ class SelfieCubit extends Cubit<SelfieState> {
     final photo = state.photo;
     if (isClosed ||
         state.isBusy ||
-        state.submitted ||
+        state.isFinished ||
         photo == null ||
         event.isDemo) {
       return;
@@ -112,6 +112,7 @@ class SelfieCubit extends Cubit<SelfieState> {
             photo: photo,
             error: failure.message,
             retrying: _pendingPosition != null,
+            submitBlock: failure.block,
           ),
         );
       }

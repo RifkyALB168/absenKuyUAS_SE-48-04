@@ -59,6 +59,7 @@ class _EventDetailPageState extends State<EventDetailPage> {
             check: check,
             locate: locate,
             attendanceRepository: widget.attendanceRepository,
+            onReauthenticate: widget.onReauthenticate,
           ),
         ),
       );

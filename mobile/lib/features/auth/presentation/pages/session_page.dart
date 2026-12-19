@@ -3,9 +3,12 @@ import 'package:flutter/material.dart';
 import '../../../../core/error/error.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/database/database_helper.dart';
+import '../../../attendance/data/datasources/attendance_api.dart';
 import '../../../event/presentation/pages/event_list_page.dart';
 import '../../../group/presentation/pages/manage_group_page.dart';
 import '../../../home/presentation/pages/main_page.dart';
+import '../../../notification/notifying_attendance_repository.dart';
+import '../../../notification/reminder_sync.dart';
 import '../../../profile/data/datasources/profile_remote_datasource.dart';
 import '../../domain/repositories/auth_repository.dart';
 import 'login_page.dart';
@@ -96,7 +99,14 @@ class _SessionPageState extends State<SessionPage> {
       );
     }
 
-    if (session['login_mode'] != LoginMode.ukm.name) return const MainPage();
+    final baseUrl = Uri.tryParse(_repository.baseUrl);
+    final attendance = baseUrl != null && AttendanceApi.supports(baseUrl)
+        ? AttendanceApi(baseUrl: baseUrl, accessToken: () async => token)
+        : null;
+
+    if (session['login_mode'] != LoginMode.ukm.name) {
+      return MainPage(attendanceRepository: attendance);
+    }
 
     final managedGroupId = profile.managedGroupId;
     if (managedGroupId == null) {
@@ -109,6 +119,13 @@ class _SessionPageState extends State<SessionPage> {
       );
     }
 
+    final notifyingAttendance = attendance == null
+        ? null
+        : NotifyingAttendanceRepository(
+            attendance,
+            ReminderSync.instance.gateway,
+          );
+
     return ManageGroupPage(
       initialGroupId: managedGroupId,
       onReauthenticate: _returnToLogin,
@@ -117,6 +134,7 @@ class _SessionPageState extends State<SessionPage> {
         MaterialPageRoute<void>(
           builder: (_) => EventListPage(
             group: group,
+            attendanceRepository: notifyingAttendance,
             showBackButton: true,
             onReauthenticate: _returnToLogin,
           ),
