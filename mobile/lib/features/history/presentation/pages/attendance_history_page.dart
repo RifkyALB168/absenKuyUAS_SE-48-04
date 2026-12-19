@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/error/error.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../data/datasources/history_remote_datasource.dart';
@@ -17,24 +16,34 @@ class AttendanceHistoryPage extends StatelessWidget {
   const AttendanceHistoryPage({
     super.key,
     this.repository,
+    this.cubit,
     this.authToken,
     this.onReauthenticate,
   });
 
   final HistoryRepository? repository;
+  final HistoryCubit? cubit;
   final String? authToken;
   final VoidCallback? onReauthenticate;
 
   @override
   Widget build(BuildContext context) {
+    final view = _AttendanceHistoryView(
+      authToken: authToken,
+      onReauthenticate: onReauthenticate,
+    );
+    final externalCubit = cubit;
+    if (externalCubit != null) {
+      return BlocProvider<HistoryCubit>.value(
+        value: externalCubit,
+        child: view,
+      );
+    }
     return BlocProvider<HistoryCubit>(
       create: (_) =>
           HistoryCubit(repository ?? const DummyHistoryRepository())
             ..loadHistory(),
-      child: _AttendanceHistoryView(
-        authToken: authToken,
-        onReauthenticate: onReauthenticate,
-      ),
+      child: view,
     );
   }
 }
@@ -125,8 +134,7 @@ class _AttendanceHistoryView extends StatelessWidget {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (showOfflineBanner)
-                  AppOfflineBanner(onRetry: cubit.refresh),
+                if (showOfflineBanner) AppOfflineBanner(onRetry: cubit.refresh),
                 SemesterOverviewCard(
                   hadirCount: state.hadirCount,
                   izinCount: state.izinCount,
@@ -183,4 +191,3 @@ class _AttendanceHistoryView extends StatelessWidget {
     );
   }
 }
-

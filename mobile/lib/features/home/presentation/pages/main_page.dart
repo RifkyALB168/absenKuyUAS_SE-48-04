@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/constants/api_config.dart';
 import '../../../../data/database/database_helper.dart';
 import '../../../attendance/domain/repositories/attendance_repository.dart';
 import '../../../auth/presentation/pages/login_page.dart';
@@ -10,6 +11,10 @@ import '../../../group/data/datasources/group_remote_datasource.dart';
 import '../../../group/domain/repositories/group_repository.dart';
 import '../../../group/presentation/bloc/groups_cubit.dart';
 import '../../../group/presentation/pages/my_groups_page.dart';
+import '../../../history/data/datasources/history_remote_datasource.dart';
+import '../../../history/domain/repositories/history_repository.dart';
+import '../../../history/presentation/bloc/history_cubit.dart';
+import '../../../history/presentation/bloc/history_state.dart';
 import '../../../history/presentation/pages/attendance_history_page.dart';
 import '../../../notification/notifying_attendance_repository.dart';
 import '../../../notification/reminder_sync.dart';
@@ -26,10 +31,12 @@ class MainPage extends StatefulWidget {
     this.attendanceRepository,
     this.groupRepository = const GroupRemoteDataSource(),
     this.reminders,
+    this.historyRepository,
   });
 
   final AttendanceRepository? attendanceRepository;
   final GroupRepository groupRepository;
+  final HistoryRepository? historyRepository;
 
   /// Bawaan: [ReminderSync.instance].
   final ReminderSync? reminders;
@@ -39,7 +46,49 @@ class MainPage extends StatefulWidget {
 }
 
 class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
+class _MainPageState extends State<MainPage> {
+  static const int _historyTabIndex = 2;
+
   int _currentIndex = 0;
+  String? _authToken;
+  late final HistoryRepository _historyRepository;
+  late final HistoryCubit _historyCubit;
+
+  static Future<String?> _sessionToken() async {
+    final session = await DatabaseHelper.instance.getSession();
+    return session?['token']?.toString();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _historyRepository =
+        widget.historyRepository ??
+        HistoryRemoteDataSource(
+          baseUrl: Uri.parse(apiBaseUrl),
+          accessToken: _sessionToken,
+        );
+    _historyCubit = HistoryCubit(_historyRepository)..loadHistory();
+    _loadAuthToken();
+  }
+
+  @override
+  void dispose() {
+    _historyCubit.close();
+    super.dispose();
+  }
+
+  Future<void> _loadAuthToken() async {
+    try {
+      final token = await _sessionToken();
+      if (!mounted) return;
+      if (token != _authToken) {
+        setState(() => _authToken = token);
+      }
+    } catch (_) {
+      // Abaikan jika penyimpanan sesi belum tersedia (mis. saat widget test).
+    }
+  }
 
   late final _groups = GroupsCubit(widget.groupRepository);
   late final _reminders = widget.reminders ?? ReminderSync.instance;
@@ -99,10 +148,15 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
       page: EventListPage(attendanceRepository: _attendance),
     ),
     // Riwayat kehadiran (Daniartha, M6)
-    const _TabItem(
+    _TabItem(
       label: 'Riwayat',
       icon: Icons.history_rounded,
-      page: AttendanceHistoryPage(),
+      page: AttendanceHistoryPage(
+        cubit: _historyCubit,
+        repository: _historyRepository,
+        authToken: _authToken,
+        onReauthenticate: _reauthenticate,
+      ),
     ),
     // Profil pengguna (Affan, M1)
     const _TabItem(
@@ -127,6 +181,18 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
 
   void _onTabTapped(int index) {
     setState(() => _currentIndex = index);
+    if (index == _historyTabIndex) {
+      if (_authToken == null || _authToken!.trim().isEmpty) {
+        _loadAuthToken();
+      }
+      if (_historyCubit.state.status != HistoryLoadStatus.loading) {
+        if (_historyCubit.state.items.isEmpty) {
+          _historyCubit.loadHistory();
+        } else {
+          _historyCubit.refresh();
+        }
+      }
+    }
   }
 
   @override

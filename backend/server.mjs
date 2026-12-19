@@ -1,8 +1,18 @@
 import 'dotenv/config';
 import express from 'express';
+
 import pool from './config/database.mjs';
 import { authenticate } from './src/auth/auth.middleware.mjs';
 import authRouter from './src/auth/auth.routes.mjs';
+import { authenticate } from './src/auth/auth.middleware.mjs';
+
+import {
+  photoStore,
+  upload as multer,
+} from './src/storage/index.mjs';
+
+import { registerAttendanceRoute } from './src/attendance/route.mjs';
+import { registerHistoryRoutes } from './src/history/route.mjs';
 import { createGroupsRouter } from './src/groups/route.mjs';
 import { sendInvitation } from './src/invitations/mailer.mjs';
 import { createInvitationsRouter } from './src/invitations/route.mjs';
@@ -19,6 +29,27 @@ app.use(express.json());
 // Route autentikasi.
 app.use('/auth', authRouter);
 
+// Router API utama.
+const apiRouter = express.Router();
+
+// Integrasi fitur attendance.
+registerAttendanceRoute(apiRouter, {
+  authenticate,
+  multer,
+  pool,
+  photoStore,
+});
+
+// Integrasi fitur history.
+registerHistoryRoutes(apiRouter, {
+  authenticate,
+  pool,
+  photoStore,
+  publicBaseUrl: process.env.PUBLIC_BASE_URL,
+});
+
+// Daftarkan seluruh endpoint API.
+app.use(apiRouter);
 // Route UKM dan keanggotaan.
 app.use('/groups', createGroupsRouter({ authenticate, pool }));
 app.use(createInvitationsRouter({ authenticate, pool, sendInvitation }));
