@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -21,6 +20,7 @@ import '../../../profile/data/datasources/profile_remote_datasource.dart';
 import '../../../profile/domain/repositories/profile_repository.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../notification/notifying_attendance_repository.dart';
+import '../../../notification/reminder_scope.dart';
 import '../../../notification/reminder_sync.dart';
 
 /// Halaman utama setelah login, berisi 4 tab dengan BottomNavigationBar
@@ -50,7 +50,7 @@ class MainPage extends StatefulWidget {
   State<MainPage> createState() => _MainPageState();
 }
 
-class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
+class _MainPageState extends State<MainPage> {
   static const int _historyTabIndex = 2;
 
   int _currentIndex = 0;
@@ -74,13 +74,11 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
         );
     _historyCubit = HistoryCubit(_historyRepository)..loadHistory();
     _loadAuthToken();
-    WidgetsBinding.instance.addObserver(this);
     _groups.load();
   }
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     _historyCubit.close();
     _groups.close();
     super.dispose();
@@ -109,20 +107,6 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
     ),
     null => null,
   };
-
-  /// Jadwal atau akses UKM bisa berubah selama aplikasi di latar belakang.
-  @override
-  Future<void> didChangeAppLifecycleState(AppLifecycleState state) async {
-    if (state != AppLifecycleState.resumed) return;
-    await _groups.refresh();
-    if (mounted) _syncReminders(_groups.state);
-  }
-
-  void _syncReminders(GroupsState state) {
-    // Daftar UKM lama setelah gagal memuat tidak boleh dipakai.
-    if (state.status != GroupLoadStatus.loaded) return;
-    _reminders.sync([for (final group in state.groups) group.id]);
-  }
 
   List<_TabItem> get _tabs => <_TabItem>[
     // Beranda: UKM aktif (Khalifa, M2), lalu kegiatan (Ibnu, M3) dan skor
@@ -226,11 +210,8 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
     // baru keluar aplikasi jika ditekan lagi di Beranda.
     return BlocProvider<GroupsCubit>.value(
       value: _groups,
-      child: BlocListener<GroupsCubit, GroupsState>(
-        listenWhen: (previous, current) =>
-            previous.status != current.status ||
-            !listEquals(previous.groups, current.groups),
-        listener: (_, state) => _syncReminders(state),
+      child: ReminderScope(
+        reminders: _reminders,
         child: PopScope(
           canPop: _currentIndex == 0,
           onPopInvokedWithResult: (didPop, _) {
