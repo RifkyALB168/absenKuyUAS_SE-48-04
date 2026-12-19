@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
@@ -29,24 +30,51 @@ class ApiClient {
     String method,
     String path, {
     Map<String, Object?>? body,
-  }) async {
-    final token = await accessToken();
-    if (token == null || token.isEmpty) throw const AppFailure.unauthorized();
-
-    final request = http.Request(method, Uri.parse('$baseUrl$path'))
-      ..headers['Authorization'] = 'Bearer $token';
+  }) {
+    final request = http.Request(method, Uri.parse('$baseUrl$path'));
     if (body != null) {
       request
         ..headers['Content-Type'] = 'application/json'
         ..body = jsonEncode(body);
     }
+    return _send(request, const Duration(seconds: 15));
+  }
+
+  /// Mengunggah satu file. [requestId] mencegah data ganda saat dikirim ulang.
+  Future<void> upload(
+    String path, {
+    required Map<String, String> fields,
+    required String fileField,
+    required File file,
+    required String requestId,
+  }) async {
+    final request = http.MultipartRequest('POST', Uri.parse('$baseUrl$path'))
+      ..headers['Idempotency-Key'] = requestId
+      ..fields.addAll(fields)
+      ..files.add(
+        http.MultipartFile.fromBytes(
+          fileField,
+          await file.readAsBytes(),
+          filename: 'bukti',
+        ),
+      );
+    await _send(request, const Duration(seconds: 30));
+  }
+
+  Future<http.Response> _send(
+    http.BaseRequest request,
+    Duration timeout,
+  ) async {
+    final token = await accessToken();
+    if (token == null || token.isEmpty) throw const AppFailure.unauthorized();
+    request.headers['Authorization'] = 'Bearer $token';
 
     final transport = client ?? http.Client();
     try {
       final response = await transport
           .send(request)
           .then(http.Response.fromStream)
-          .timeout(const Duration(seconds: 15));
+          .timeout(timeout);
       if (response.statusCode != 200 && response.statusCode != 201) {
         throw ErrorMapper.fromHttpResponse(response.statusCode, response.body);
       }

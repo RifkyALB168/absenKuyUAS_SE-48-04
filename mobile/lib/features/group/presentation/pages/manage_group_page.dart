@@ -4,6 +4,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/widgets.dart';
+import '../../../leave/data/leave_remote_datasource.dart';
+import '../../../leave/domain/leave.dart';
+import '../../../leave/presentation/leaves_page.dart';
 import '../../../recap/data/recap_remote_datasource.dart';
 import '../../../recap/domain/recap_repository.dart';
 import '../../../recap/presentation/pages/recap_events_page.dart';
@@ -24,20 +27,20 @@ class ManageGroupPage extends StatelessWidget {
     super.key,
     this.repository = const GroupRemoteDataSource(),
     this.recapRepository = const RecapRemoteDataSource(),
+    this.leaveRepository = const LeaveRemoteDataSource(),
     this.initialGroupId,
     this.onReauthenticate,
     this.onOpenEvents,
-    this.onOpenLeaves,
   });
 
   final GroupRepository repository;
   final RecapRepository recapRepository;
+  final LeaveRepository leaveRepository;
   final int? initialGroupId;
   final VoidCallback? onReauthenticate;
 
   /// Pintasan tampil nonaktif selama halaman tujuannya belum dipasang.
   final ValueChanged<Ukm>? onOpenEvents;
-  final ValueChanged<Ukm>? onOpenLeaves;
 
   void _openInvitations(BuildContext context, Ukm group) {
     Navigator.of(context).push<void>(
@@ -57,6 +60,18 @@ class ManageGroupPage extends StatelessWidget {
         builder: (_) => RecapEventsPage(
           group: group,
           repository: recapRepository,
+          onReauthenticate: onReauthenticate,
+        ),
+      ),
+    );
+  }
+
+  void _openLeaves(BuildContext context, Ukm group) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => LeavesPage(
+          group: group,
+          repository: leaveRepository,
           onReauthenticate: onReauthenticate,
         ),
       ),
@@ -113,7 +128,11 @@ class ManageGroupPage extends StatelessWidget {
                       (group) => _openInvitations(context, group),
                     ),
                     ('Kegiatan', Icons.event_outlined, onOpenEvents),
-                    ('Izin', Icons.assignment_outlined, onOpenLeaves),
+                    (
+                      'Izin',
+                      Icons.assignment_outlined,
+                      (group) => _openLeaves(context, group),
+                    ),
                     (
                       'Rekap',
                       Icons.bar_chart_rounded,

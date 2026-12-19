@@ -6,6 +6,8 @@ import '../../../attendance/domain/repositories/attendance_repository.dart';
 import '../../../attendance/presentation/pages/presensi_selfie_page.dart';
 import '../../../attendance/presentation/widgets/ajukan_izin_bottom_sheet.dart';
 import '../../../attendance/presentation/widgets/attendance_issue_dialog.dart';
+import '../../../leave/data/leave_remote_datasource.dart';
+import '../../../leave/domain/leave.dart';
 import 'kegiatan.dart';
 
 class EventDetailPage extends StatefulWidget {
@@ -14,11 +16,13 @@ class EventDetailPage extends StatefulWidget {
     required this.kegiatan,
     this.attendanceRepository,
     this.locate,
+    this.leaveRepository = const LeaveRemoteDataSource(),
   });
 
   final Kegiatan kegiatan;
   final AttendanceRepository? attendanceRepository;
   final Future<AttendancePosition> Function()? locate;
+  final LeaveRepository leaveRepository;
 
   @override
   State<EventDetailPage> createState() => _EventDetailPageState();
@@ -104,7 +108,10 @@ class _EventDetailPageState extends State<EventDetailPage> {
                         context: context,
                         isScrollControlled: true,
                         backgroundColor: Colors.transparent,
-                        builder: (_) => const AjukanIzinBottomSheet(),
+                        builder: (_) => AjukanIzinBottomSheet(
+                          event: event,
+                          repository: widget.leaveRepository,
+                        ),
                       ),
                 icon: const Icon(Icons.assignment_turned_in_outlined),
                 label: const Text('Ajukan Izin / Sakit'),

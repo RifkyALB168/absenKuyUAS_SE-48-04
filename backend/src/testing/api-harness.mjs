@@ -50,14 +50,17 @@ export async function startApi({ users, mount }) {
   });
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
 
-  const request = (name, path, { method = 'GET', body } = {}) =>
+  const request = (name, path, { method = 'GET', body, headers } = {}) =>
     fetch(`${baseUrl}${path}`, {
       method,
       headers: {
         ...(name && { Authorization: `Bearer ${tokens[name]}` }),
-        ...(body && { 'Content-Type': 'application/json' }),
+        ...(body && !(body instanceof FormData) && {
+          'Content-Type': 'application/json',
+        }),
+        ...headers,
       },
-      body: body && JSON.stringify(body),
+      body: body instanceof FormData ? body : body && JSON.stringify(body),
     });
 
   return {
@@ -126,6 +129,9 @@ function createSqlitePool() {
       user_id INTEGER, lat REAL, lng REAL, jarak_m REAL, accuracy_m REAL,
       photo_path TEXT, is_mocked INTEGER DEFAULT 0, status TEXT,
       request_id TEXT, created_at TEXT);
+    CREATE TABLE leave_requests (id INTEGER PRIMARY KEY, attendance_id INTEGER,
+      type TEXT, reason TEXT, evidence_path TEXT, created_at TEXT,
+      decided_by INTEGER, decided_at TEXT);
     CREATE TABLE group_invitations (id INTEGER PRIMARY KEY AUTOINCREMENT,
       group_id INTEGER, email TEXT, token_hash TEXT UNIQUE, expires_at TEXT,
       accepted_at TEXT, revoked_at TEXT, invited_by INTEGER, created_at TEXT);
