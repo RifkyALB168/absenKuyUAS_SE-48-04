@@ -9,12 +9,10 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
   final AuthRepository authRepository;
   final DatabaseHelper databaseHelper;
 
-  LoginBloc({
-    AuthRepository? repository,
-    DatabaseHelper? database,
-  })  : authRepository = repository ?? AuthRepository(),
-        databaseHelper = database ?? DatabaseHelper.instance,
-        super(const LoginState()) {
+  LoginBloc({AuthRepository? repository, DatabaseHelper? database})
+    : authRepository = repository ?? AuthRepository(),
+      databaseHelper = database ?? DatabaseHelper.instance,
+      super(const LoginState()) {
     // Ketika email berubah.
     on<LoginEmailChanged>((event, emit) {
       emit(
@@ -41,24 +39,17 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
 
     // Ketika tombol mata password ditekan.
     on<LoginPasswordVisibilityToggled>((event, emit) {
-      emit(
-        state.copyWith(
-          isPasswordVisible: !state.isPasswordVisible,
-        ),
-      );
+      emit(state.copyWith(isPasswordVisible: !state.isPasswordVisible));
     });
 
     // Ketika checkbox tetap masuk berubah.
     on<LoginRememberMeToggled>((event, emit) {
-      emit(
-        state.copyWith(
-          rememberMe: !state.rememberMe,
-        ),
-      );
+      emit(state.copyWith(rememberMe: !state.rememberMe));
     });
 
     // Ketika tombol Masuk ditekan.
     on<LoginSubmitted>((event, emit) async {
+      if (state.status == LoginStatus.loading) return;
       final currentState = state;
 
       String? emailError;
@@ -67,9 +58,8 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
       // Validasi email.
       if (currentState.email.trim().isEmpty) {
         emailError = 'Email tidak boleh kosong';
-      } else if (!RegExp(
-        r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
-      ).hasMatch(currentState.email.trim())) {
+      } else if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+          .hasMatch(currentState.email.trim())) {
         emailError = 'Format email tidak valid';
       }
 
@@ -108,6 +98,7 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
         final result = await authRepository.login(
           currentState.email.trim(),
           currentState.password,
+          mode: event.mode,
         );
 
         // Menyimpan token dan data pengguna ke SQLite.
@@ -116,6 +107,7 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
           userId: result.user.id,
           nama: result.user.nama,
           email: result.user.email,
+          loginMode: result.mode.name,
         );
 
         // Login berhasil.

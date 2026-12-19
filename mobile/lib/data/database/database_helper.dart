@@ -27,7 +27,14 @@ class DatabaseHelper {
 
     return openDatabase(
       path,
-      version: 1,
+      version: 2,
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await db.execute(
+            "ALTER TABLE sessions ADD COLUMN login_mode TEXT NOT NULL DEFAULT 'anggota'",
+          );
+        }
+      },
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE sessions (
@@ -36,6 +43,7 @@ class DatabaseHelper {
             user_id INTEGER NOT NULL,
             nama TEXT NOT NULL,
             email TEXT NOT NULL,
+            login_mode TEXT NOT NULL DEFAULT 'anggota',
             expires_at TEXT,
             created_at TEXT NOT NULL
           )
@@ -50,6 +58,7 @@ class DatabaseHelper {
     required int userId,
     required String nama,
     required String email,
+    String loginMode = 'anggota',
     String? expiresAt,
   }) async {
     final db = await database;
@@ -62,6 +71,7 @@ class DatabaseHelper {
         'user_id': userId,
         'nama': nama,
         'email': email,
+        'login_mode': loginMode,
         'expires_at': expiresAt,
         'created_at': DateTime.now().toIso8601String(),
       });
@@ -72,10 +82,7 @@ class DatabaseHelper {
   Future<Map<String, dynamic>?> getSession() async {
     final db = await database;
 
-    final result = await db.query(
-      'sessions',
-      limit: 1,
-    );
+    final result = await db.query('sessions', limit: 1);
 
     if (result.isEmpty) {
       return null;

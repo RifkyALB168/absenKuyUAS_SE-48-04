@@ -1,13 +1,13 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../domain/repositories/auth_repository.dart';
 import '../bloc/login_bloc.dart';
 import '../bloc/login_event.dart';
 import '../bloc/login_state.dart';
 import 'register_page.dart';
-import '../../../home/presentation/pages/main_page.dart';
+import 'session_page.dart';
 
 class LoginPage extends StatelessWidget {
   const LoginPage({super.key});
@@ -21,8 +21,15 @@ class LoginPage extends StatelessWidget {
   }
 }
 
-class LoginView extends StatelessWidget {
+class LoginView extends StatefulWidget {
   const LoginView({super.key});
+
+  @override
+  State<LoginView> createState() => _LoginViewState();
+}
+
+class _LoginViewState extends State<LoginView> {
+  LoginMode _mode = LoginMode.anggota;
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +41,7 @@ class LoginView extends StatelessWidget {
             if (state.status == LoginStatus.authenticated) {
               Navigator.pushReplacement(
                 context,
-                MaterialPageRoute(builder: (context) => MainPage()),
+                MaterialPageRoute(builder: (_) => const SessionPage()),
               );
             }
 
@@ -45,6 +52,7 @@ class LoginView extends StatelessWidget {
             }
           },
           builder: (context, state) {
+            final isLoading = state.status == LoginStatus.loading;
             return SingleChildScrollView(
               padding: EdgeInsets.symmetric(horizontal: 28, vertical: 24),
               child: Column(
@@ -122,14 +130,16 @@ class LoginView extends StatelessWidget {
                         Expanded(
                           child: InkWell(
                             borderRadius: BorderRadius.circular(9),
-                            onTap: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => RegisterPage(),
-                                ),
-                              );
-                            },
+                            onTap: isLoading
+                                ? null
+                                : () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) => RegisterPage(),
+                                      ),
+                                    );
+                                  },
                             child: Padding(
                               padding: EdgeInsets.symmetric(vertical: 12),
                               child: Text(
@@ -149,6 +159,23 @@ class LoginView extends StatelessWidget {
 
                   SizedBox(height: 28),
 
+                  SegmentedButton<LoginMode>(
+                    segments: const [
+                      ButtonSegment(
+                        value: LoginMode.anggota,
+                        label: Text('Anggota'),
+                      ),
+                      ButtonSegment(value: LoginMode.ukm, label: Text('UKM')),
+                    ],
+                    selected: {_mode},
+                    onSelectionChanged: isLoading
+                        ? null
+                        : (modes) {
+                            setState(() => _mode = modes.single);
+                          },
+                  ),
+                  const SizedBox(height: 20),
+
                   // Label email.
                   Text(
                     'Email Mahasiswa / Kampus',
@@ -163,6 +190,7 @@ class LoginView extends StatelessWidget {
 
                   // Input email.
                   TextField(
+                    enabled: !isLoading,
                     keyboardType: TextInputType.emailAddress,
                     onChanged: (value) {
                       context.read<LoginBloc>().add(LoginEmailChanged(value));
@@ -214,6 +242,7 @@ class LoginView extends StatelessWidget {
 
                   // Input password.
                   TextField(
+                    enabled: !isLoading,
                     obscureText: !state.isPasswordVisible,
                     onChanged: (value) {
                       context.read<LoginBloc>().add(
@@ -328,7 +357,9 @@ class LoginView extends StatelessWidget {
                       onPressed: state.status == LoginStatus.loading
                           ? null
                           : () {
-                              context.read<LoginBloc>().add(LoginSubmitted());
+                              context.read<LoginBloc>().add(
+                                LoginSubmitted(mode: _mode),
+                              );
                             },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,

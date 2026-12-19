@@ -30,6 +30,7 @@ class ManageGroupPage extends StatelessWidget {
     this.leaveRepository = const LeaveRemoteDataSource(),
     this.initialGroupId,
     this.onReauthenticate,
+    this.onSignOut,
     this.onOpenEvents,
   });
 
@@ -38,6 +39,7 @@ class ManageGroupPage extends StatelessWidget {
   final LeaveRepository leaveRepository;
   final int? initialGroupId;
   final VoidCallback? onReauthenticate;
+  final VoidCallback? onSignOut;
 
   /// Pintasan tampil nonaktif selama halaman tujuannya belum dipasang.
   final ValueChanged<Ukm>? onOpenEvents;
@@ -85,7 +87,17 @@ class ManageGroupPage extends StatelessWidget {
           GroupsCubit(repository, selectedId: initialGroupId)..load(),
       child: Scaffold(
         backgroundColor: AppColors.background,
-        appBar: AppBar(title: const Text('Kelola UKM')),
+        appBar: AppBar(
+          title: const Text('Kelola UKM'),
+          actions: [
+            if (onSignOut != null)
+              IconButton(
+                tooltip: 'Keluar dari akun',
+                onPressed: onSignOut,
+                icon: const Icon(Icons.logout_rounded),
+              ),
+          ],
+        ),
         body: SafeArea(
           child: BlocBuilder<GroupsCubit, GroupsState>(
             builder: (context, state) {
