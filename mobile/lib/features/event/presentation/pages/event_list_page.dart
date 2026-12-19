@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../attendance/domain/repositories/attendance_repository.dart';
+import '../../domain/repositories/event_repository.dart';
 import 'kegiatan.dart';
 import '../widgets/event_card.dart';
 import 'event_form_page.dart';
@@ -13,9 +14,15 @@ import 'event_detail_page.dart';
 /// Judul halaman mengikuti desain "Kegiatan: Kelola Kegiatan & Aktivitasmu".
 /// Kartu membuka detail; tombol Buat Kegiatan membuka form M3.
 class EventListPage extends StatelessWidget {
-  const EventListPage({super.key, this.attendanceRepository, this.activities});
+  const EventListPage({
+    super.key,
+    this.attendanceRepository,
+    this.eventRepository,
+    this.activities,
+  });
 
   final AttendanceRepository? attendanceRepository;
+  final EventRepository? eventRepository;
   final List<Kegiatan>? activities;
 
   @override
@@ -96,7 +103,9 @@ class EventListPage extends StatelessWidget {
 
   void _openForm(BuildContext context) {
     Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(builder: (_) => const EventFormPage()),
+      MaterialPageRoute<void>(
+        builder: (_) => EventFormPage(repository: eventRepository),
+      ),
     );
   }
 }
