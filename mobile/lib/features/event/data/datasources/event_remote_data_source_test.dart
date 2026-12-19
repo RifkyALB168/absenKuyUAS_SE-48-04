@@ -39,6 +39,7 @@ Event draftEvent() {
     windowClose: DateTime.utc(2026, 12, 18, 9),
     latitude: -6.973210,
     longitude: 107.638400,
+    address: 'Gedung TULT Lt. 3',
     radiusMeters: 50,
     status: EventStatus.published,
     creatorId: '3',
@@ -211,9 +212,11 @@ void main() {
         'window_close',
         'lat',
         'lng',
+        'address',
         'radius_m',
         'status',
       });
+      expect(body['address'], 'Gedung TULT Lt. 3');
       expect(body['window_open'], '2026-12-18T07:30:00.000Z');
       expect(body['window_close'], '2026-12-18T09:00:00.000Z');
       expect(created.id, '41');
@@ -239,6 +242,7 @@ void main() {
       expect(captured.method, 'PATCH');
       expect(captured.url.path, '/events/41');
       final body = jsonDecode(captured.body) as Map<String, dynamic>;
+      expect(body['address'], 'Gedung TULT Lt. 3');
       expect(body['window_open'], '2026-12-18T07:30:00.000Z');
       expect(body['window_close'], '2026-12-18T09:00:00.000Z');
       expect(body.containsKey('version'), isFalse);

@@ -102,6 +102,7 @@ class EventRemoteDataSource {
       'window_close': event.windowClose.toUtc().toIso8601String(),
       'lat': event.latitude,
       'lng': event.longitude,
+      'address': event.address,
       'radius_m': event.radiusMeters,
       if (event.status != EventStatus.unknown) 'status': event.status.name,
     };
