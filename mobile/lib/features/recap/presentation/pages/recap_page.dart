@@ -193,6 +193,7 @@ class _RecapViewState extends State<_RecapView> {
                         eventId: recap.event.id,
                         participant: participants[index],
                         repository: widget.repository,
+                        event: recap.event,
                       ),
               ),
             ),
