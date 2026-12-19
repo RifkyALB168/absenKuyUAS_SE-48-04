@@ -96,7 +96,7 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
     final cubit = context.read<AccountDeletionCubit>();
     if (!cubit.state.canSubmit) return;
 
-    final controller = TextEditingController(text: _lastReason ?? '');
+    var draftReason = _lastReason ?? '';
     final confirmedReason = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -117,8 +117,9 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
                 ),
               ),
               const SizedBox(height: 14),
-              TextField(
-                controller: controller,
+              TextFormField(
+                initialValue: draftReason,
+                onChanged: (value) => draftReason = value,
                 maxLines: 3,
                 maxLength: 200,
                 textInputAction: TextInputAction.done,
@@ -144,13 +145,12 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
               foregroundColor: AppColors.surface,
             ),
             onPressed: () =>
-                Navigator.of(dialogContext).pop(controller.text.trim()),
+                Navigator.of(dialogContext).pop(draftReason.trim()),
             child: const Text('Ya, Ajukan'),
           ),
         ],
       ),
     );
-    controller.dispose();
 
     if (confirmedReason == null || !mounted) return;
     _lastReason = confirmedReason.isEmpty ? null : confirmedReason;
@@ -282,32 +282,37 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
         state.status == AccountDeletionStatus.error &&
         (failure?.isOffline ?? false);
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (showOfflineBanner) ...[
-            AppOfflineBanner(
-              onRetry: () => cubit.submit(reason: _lastReason),
-            ),
-            const SizedBox(height: 12),
-          ],
-          if (state.isAlreadyRequested && failure != null) ...[
-            _buildAlreadyRequestedBanner(failure.message),
-            const SizedBox(height: 12),
-          ],
-          _buildRetentionCard(context),
-          const SizedBox(height: 16),
-          _buildImpactCard(),
-          const SizedBox(height: 16),
-          _buildConsentCard(
-            checked: state.consentChecked,
-            enabled: !state.isSubmitting && !state.isAlreadyRequested,
-            onToggle: () => cubit.setConsent(!state.consentChecked),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (showOfflineBanner)
+          AppOfflineBanner(
+            onRetry: () => cubit.submit(reason: _lastReason),
           ),
-        ],
-      ),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (state.isAlreadyRequested && failure != null) ...[
+                  _buildAlreadyRequestedBanner(failure.message),
+                  const SizedBox(height: 12),
+                ],
+                _buildRetentionCard(context),
+                const SizedBox(height: 16),
+                _buildImpactCard(),
+                const SizedBox(height: 16),
+                _buildConsentCard(
+                  checked: state.consentChecked,
+                  enabled: !state.isSubmitting && !state.isAlreadyRequested,
+                  onToggle: () => cubit.setConsent(!state.consentChecked),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -657,6 +662,7 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
   }) {
     const label = 'Saya memahami dampak penghapusan akun ini secara permanen';
     return Semantics(
+      container: true,
       checked: checked,
       enabled: enabled,
       label: label,
