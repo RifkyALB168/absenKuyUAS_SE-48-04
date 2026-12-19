@@ -10,6 +10,7 @@ import '../../domain/repositories/group_repository.dart';
 import '../bloc/groups_cubit.dart';
 import '../bloc/members_cubit.dart';
 import '../widgets/group_card.dart';
+import 'invitations_page.dart';
 
 /// Kelola UKM untuk Pengurus (M2).
 ///
@@ -21,7 +22,6 @@ class ManageGroupPage extends StatelessWidget {
     this.repository = const GroupRemoteDataSource(),
     this.initialGroupId,
     this.onReauthenticate,
-    this.onOpenInvitations,
     this.onOpenEvents,
     this.onOpenLeaves,
     this.onOpenRecap,
@@ -32,10 +32,21 @@ class ManageGroupPage extends StatelessWidget {
   final VoidCallback? onReauthenticate;
 
   /// Pintasan tampil nonaktif selama halaman tujuannya belum dipasang.
-  final ValueChanged<Ukm>? onOpenInvitations;
   final ValueChanged<Ukm>? onOpenEvents;
   final ValueChanged<Ukm>? onOpenLeaves;
   final ValueChanged<Ukm>? onOpenRecap;
+
+  void _openInvitations(BuildContext context, Ukm group) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => InvitationsPage(
+          group: group,
+          repository: repository,
+          onReauthenticate: onReauthenticate,
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -81,7 +92,11 @@ class ManageGroupPage extends StatelessWidget {
                   managed: state.managed,
                   onReauthenticate: onReauthenticate,
                   shortcuts: [
-                    ('Undangan', Icons.mail_outline_rounded, onOpenInvitations),
+                    (
+                      'Undangan',
+                      Icons.mail_outline_rounded,
+                      (group) => _openInvitations(context, group),
+                    ),
                     ('Kegiatan', Icons.event_outlined, onOpenEvents),
                     ('Izin', Icons.assignment_outlined, onOpenLeaves),
                     ('Rekap', Icons.bar_chart_rounded, onOpenRecap),
