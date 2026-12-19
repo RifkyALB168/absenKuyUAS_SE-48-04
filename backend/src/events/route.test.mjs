@@ -174,7 +174,7 @@ const validCreateBody = {
 const groupOf = (userId, pathId) => ({ user: { id: userId }, params: { id: pathId } });
 
 test('K1 list: member aktif pada grup tanpa event mendapat { data: [] }', async () => {
-  const pool = makePool({ membership: { role: 'anggota' } });
+  const pool = makePool({ membership: { role: 'user' } });
   const res = makeRes();
 
   await createListEventsHandler({ pool })(groupOf(10, '7'), res, passthroughNext);
@@ -185,7 +185,7 @@ test('K1 list: member aktif pada grup tanpa event mendapat { data: [] }', async 
 
 test('K1 list: status cancelled dikecualikan dari daftar', async () => {
   const pool = makePool({
-    membership: { role: 'anggota' },
+    membership: { role: 'user' },
     rows: [publishedRow, cancelledRow],
   });
   const res = makeRes();
@@ -210,7 +210,7 @@ test('K1/K6 list: read lintas UKM menghasilkan 403 FORBIDDEN', async () => {
 });
 
 test('K2 create: radius_m tepat 30 diterima, event published dengan id dan timestamps', async () => {
-  const pool = makePool({ membership: { role: 'pengurus' }, rows: [publishedRow] });
+  const pool = makePool({ membership: { role: 'pengurus_ukm' }, rows: [publishedRow] });
   const res = makeRes();
 
   await createCreateEventHandler({ pool })(
@@ -233,7 +233,7 @@ test('K2 create: radius_m tepat 30 diterima, event published dengan id dan times
 });
 
 test('K2/K6 create: radius_m 29 ditolak RADIUS_TOO_SMALL tanpa INSERT', async () => {
-  const pool = makePool({ membership: { role: 'pengurus' }, rows: [publishedRow] });
+  const pool = makePool({ membership: { role: 'pengurus_ukm' }, rows: [publishedRow] });
   const res = makeRes();
 
   await createCreateEventHandler({ pool })(
@@ -248,7 +248,7 @@ test('K2/K6 create: radius_m 29 ditolak RADIUS_TOO_SMALL tanpa INSERT', async ()
 });
 
 test('K2/K6 create: window_close sama dengan window_open ditolak INVALID_SCHEDULE', async () => {
-  const pool = makePool({ membership: { role: 'pengurus' }, rows: [publishedRow] });
+  const pool = makePool({ membership: { role: 'pengurus_ukm' }, rows: [publishedRow] });
   const res = makeRes();
 
   await createCreateEventHandler({ pool })(
@@ -266,7 +266,7 @@ test('K2/K6 create: window_close sama dengan window_open ditolak INVALID_SCHEDUL
 });
 
 test('K2/K6 create: lat di luar rentang ditolak INVALID_LOCATION', async () => {
-  const pool = makePool({ membership: { role: 'pengurus' }, rows: [publishedRow] });
+  const pool = makePool({ membership: { role: 'pengurus_ukm' }, rows: [publishedRow] });
   const res = makeRes();
 
   await createCreateEventHandler({ pool })(
@@ -280,7 +280,7 @@ test('K2/K6 create: lat di luar rentang ditolak INVALID_LOCATION', async () => {
 });
 
 test('K2 create: address null diterima, never rejected', async () => {
-  const pool = makePool({ membership: { role: 'pengurus' }, rows: [publishedRow] });
+  const pool = makePool({ membership: { role: 'pengurus_ukm' }, rows: [publishedRow] });
   const res = makeRes();
 
   await createCreateEventHandler({ pool })(
@@ -293,7 +293,7 @@ test('K2 create: address null diterima, never rejected', async () => {
 });
 
 test('K2/K6 create: anggota biasa (non-Pengurus) ditolak 403 tanpa INSERT', async () => {
-  const pool = makePool({ membership: { role: 'anggota' }, rows: [publishedRow] });
+  const pool = makePool({ membership: { role: 'user' }, rows: [publishedRow] });
   const res = makeRes();
 
   await createCreateEventHandler({ pool })(
@@ -322,7 +322,7 @@ test('K2/K6 create: tulis lintas UKM ditolak 403 FORBIDDEN', async () => {
 });
 
 test('K3 detail: member aktif mendapat event lengkap dengan window timestamps', async () => {
-  const pool = makePool({ membership: { role: 'anggota' }, rows: [publishedRow] });
+  const pool = makePool({ membership: { role: 'user' }, rows: [publishedRow] });
   const res = makeRes();
 
   await createGetEventHandler({ pool })(groupOf(10, '101'), res, passthroughNext);
@@ -335,7 +335,7 @@ test('K3 detail: member aktif mendapat event lengkap dengan window timestamps', 
 });
 
 test('K3 detail: id tidak dikenal menghasilkan 404 NOT_FOUND', async () => {
-  const pool = makePool({ membership: { role: 'anggota' }, rows: [publishedRow] });
+  const pool = makePool({ membership: { role: 'user' }, rows: [publishedRow] });
   const res = makeRes();
 
   await createGetEventHandler({ pool })(
@@ -349,7 +349,7 @@ test('K3 detail: id tidak dikenal menghasilkan 404 NOT_FOUND', async () => {
 });
 
 test('K3 detail: event cancelled tetap 200 (hanya daftar yang mengecualikan)', async () => {
-  const pool = makePool({ membership: { role: 'anggota' }, rows: [cancelledRow] });
+  const pool = makePool({ membership: { role: 'user' }, rows: [cancelledRow] });
   const res = makeRes();
 
   await createGetEventHandler({ pool })(
@@ -377,7 +377,7 @@ test('K3/K6 detail: read event milik UKM lain menghasilkan 403 FORBIDDEN', async
 });
 
 test('K4 patch: respons memuat window_open/window_close yang sudah diperbarui', async () => {
-  const pool = makePool({ membership: { role: 'pengurus' }, rows: [publishedRow] });
+  const pool = makePool({ membership: { role: 'pengurus_ukm' }, rows: [publishedRow] });
   const res = makeRes();
 
   await createPatchEventHandler({ pool })(
@@ -397,7 +397,7 @@ test('K4 patch: respons memuat window_open/window_close yang sudah diperbarui', 
 });
 
 test('K4 patch: status cancelled boleh dipasang dan terekam', async () => {
-  const pool = makePool({ membership: { role: 'pengurus' }, rows: [publishedRow] });
+  const pool = makePool({ membership: { role: 'pengurus_ukm' }, rows: [publishedRow] });
   const res = makeRes();
 
   await createPatchEventHandler({ pool })(
@@ -412,7 +412,7 @@ test('K4 patch: status cancelled boleh dipasang dan terekam', async () => {
 });
 
 test('K4/K6 patch: non-Pengurus ditolak 403 tanpa UPDATE', async () => {
-  const pool = makePool({ membership: { role: 'anggota' }, rows: [publishedRow] });
+  const pool = makePool({ membership: { role: 'user' }, rows: [publishedRow] });
   const res = makeRes();
 
   await createPatchEventHandler({ pool })(
@@ -442,7 +442,7 @@ test('K4/K6 patch: tulis lintas UKM ditolak 403 tanpa UPDATE', async () => {
 });
 
 test('K4 patch: dua PATCH konkuren last-write-wins, tanpa lock dan tanpa versi', async () => {
-  const pool = makePool({ membership: { role: 'pengurus' }, rows: [publishedRow] });
+  const pool = makePool({ membership: { role: 'pengurus_ukm' }, rows: [publishedRow] });
   const handler = createPatchEventHandler({ pool });
   const resA = makeRes();
   const resB = makeRes();
@@ -483,10 +483,10 @@ test('K4 patch: dua PATCH konkuren last-write-wins, tanpa lock dan tanpa versi',
 
 test('K5: id path yang tidak cocok /^[1-9]\\d{0,19}$/ menghasilkan 400 INVALID_REQUEST', async () => {
   const handlers = [
-    createListEventsHandler({ pool: makePool({ membership: { role: 'pengurus' } }) }),
-    createCreateEventHandler({ pool: makePool({ membership: { role: 'pengurus' } }) }),
-    createGetEventHandler({ pool: makePool({ membership: { role: 'pengurus' } }) }),
-    createPatchEventHandler({ pool: makePool({ membership: { role: 'pengurus' } }) }),
+    createListEventsHandler({ pool: makePool({ membership: { role: 'pengurus_ukm' } }) }),
+    createCreateEventHandler({ pool: makePool({ membership: { role: 'pengurus_ukm' } }) }),
+    createGetEventHandler({ pool: makePool({ membership: { role: 'pengurus_ukm' } }) }),
+    createPatchEventHandler({ pool: makePool({ membership: { role: 'pengurus_ukm' } }) }),
   ];
 
   for (const handler of handlers) {
@@ -505,10 +505,10 @@ test('K5: id path yang tidak cocok /^[1-9]\\d{0,19}$/ menghasilkan 400 INVALID_R
 
 test('K6: permintaan tanpa req.user menghasilkan 401 UNAUTHENTICATED', async () => {
   const handlers = [
-    createListEventsHandler({ pool: makePool({ membership: { role: 'pengurus' } }) }),
-    createCreateEventHandler({ pool: makePool({ membership: { role: 'pengurus' } }) }),
-    createGetEventHandler({ pool: makePool({ membership: { role: 'pengurus' } }) }),
-    createPatchEventHandler({ pool: makePool({ membership: { role: 'pengurus' } }) }),
+    createListEventsHandler({ pool: makePool({ membership: { role: 'pengurus_ukm' } }) }),
+    createCreateEventHandler({ pool: makePool({ membership: { role: 'pengurus_ukm' } }) }),
+    createGetEventHandler({ pool: makePool({ membership: { role: 'pengurus_ukm' } }) }),
+    createPatchEventHandler({ pool: makePool({ membership: { role: 'pengurus_ukm' } }) }),
   ];
 
   for (const handler of handlers) {
@@ -527,7 +527,7 @@ test('registerEventsRoutes memasang keempat endpoint pada router', () => {
     patch: (path, ...handlers) => registered.push(['PATCH', path, handlers.length]),
   };
   const authenticate = (req, res, next) => next();
-  const pool = makePool({ membership: { role: 'pengurus' } });
+  const pool = makePool({ membership: { role: 'pengurus_ukm' } });
 
   registerEventsRoutes(router, { authenticate, pool });
 

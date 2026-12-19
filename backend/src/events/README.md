@@ -1,11 +1,11 @@
 # Integrasi API Event (M3)
 
-Daftarkan `registerEventsRoutes(router, { authenticate, pool })` pada router API HTTPS utama setelah setup Express + MySQL tersedia. Modul memakai penamaan tabel PRD sebagai kontrak awal; `backend/migrations/0001_events.sql` membuat tabel `events` saja, sedangkan `users`, `user_groups`, dan `memberships` berasal dari migrasi setup backend yang harus dijalankan lebih dulu.
+Daftarkan `registerEventsRoutes(router, { authenticate, pool })` pada router API HTTPS utama setelah setup Express + MySQL tersedia. Modul memakai penamaan tabel PRD sebagai kontrak awal; `backend/migrations/003_create_events_and_attendances.sql` membuat tabel `events` dan `attendances`, lalu `backend/migrations/004_events_schedule_and_creator.sql` menambahkan kolom `description`, `schedule`, dan `creator_id` pada `events`; `users`, `user_groups`, dan `memberships` berasal dari migrasi setup backend yang harus dijalankan lebih dulu.
 
 - `authenticate` memverifikasi sesi Bearer token dan mengisi `req.user.id`.
-- `pool` merupakan pool MySQL2 dengan API Promise. Modul membaca `events`, `user_groups g` (status `active`), `memberships m` (`status = 'active'`, role `anggota` atau `pengurus`), dan `users u` (`status = 'active'`, `email_verified_at IS NOT NULL`).
+- `pool` merupakan pool MySQL2 dengan API Promise. Modul membaca `events`, `user_groups g` (status `active`), `memberships m` (`status = 'active'`, role `user` atau `pengurus_ukm`), dan `users u` (`status = 'active'`, `email_verified_at IS NOT NULL`).
 - Semua endpoint mensyaratkan path `id` angka positif (`/^[1-9]\d{0,19}$/`) dan sesi login.
-- List dan detail hanya melayani member aktif UKM pemilik event (access join). Cross-UKM menjadi `403 FORBIDDEN`. Create dan patch hanya untuk role `pengurus`.
+- List dan detail hanya melayani member aktif UKM pemilik event (access join). Cross-UKM menjadi `403 FORBIDDEN`. Create dan patch hanya untuk role `pengurus_ukm`.
 - Update memakai last-write-wins: tanpa lock dan tanpa kolom versi.
 - `address` nullable: nilai apa pun diterima, tidak pernah ditolak.
 
@@ -14,9 +14,9 @@ Daftarkan `registerEventsRoutes(router, { authenticate, pool })` pada router API
 | Method & Path | Keterangan | Respons |
 | --- | --- | --- |
 | `GET /groups/:id/events` | Daftar event UKM `:id` terurut `window_open ASC, id ASC`; status `cancelled` dikecualikan. | `200 { "data": [...] }`, `400 INVALID_REQUEST`, `401 UNAUTHENTICATED`, `403 FORBIDDEN` |
-| `POST /groups/:id/events` | Membuat event published pada UKM `:id`. Hanya `pengurus`. Semua field wajib kecuali `address`. | `201 { "data": {...} }`, `400 INVALID_REQUEST` / `INVALID_SCHEDULE` / `INVALID_LOCATION` / `RADIUS_TOO_SMALL`, `401`, `403 FORBIDDEN` |
+| `POST /groups/:id/events` | Membuat event published pada UKM `:id`. Hanya `pengurus_ukm`. Semua field wajib kecuali `address`. | `201 { "data": {...} }`, `400 INVALID_REQUEST` / `INVALID_SCHEDULE` / `INVALID_LOCATION` / `RADIUS_TOO_SMALL`, `401`, `403 FORBIDDEN` |
 | `GET /events/:id` | Detail satu event, termasuk event `cancelled` (hanya daftar yang mengecualikan). | `200 { "data": {...} }`, `400 INVALID_REQUEST`, `401`, `403 FORBIDDEN`, `404 NOT_FOUND` |
-| `PATCH /events/:id` | Perubahan sebagian; field yang tidak dikirim memakai nilai lama. Hanya `pengurus`. | `200 { "data": {...} }`, `400 INVALID_REQUEST` / `INVALID_SCHEDULE` / `INVALID_LOCATION` / `RADIUS_TOO_SMALL`, `401`, `403 FORBIDDEN`, `404 NOT_FOUND` |
+| `PATCH /events/:id` | Perubahan sebagian; field yang tidak dikirim memakai nilai lama. Hanya `pengurus_ukm`. | `200 { "data": {...} }`, `400 INVALID_REQUEST` / `INVALID_SCHEDULE` / `INVALID_LOCATION` / `RADIUS_TOO_SMALL`, `401`, `403 FORBIDDEN`, `404 NOT_FOUND` |
 
 ## Satuan dan format
 
@@ -30,7 +30,7 @@ Daftarkan `registerEventsRoutes(router, { authenticate, pool })` pada router API
 | HTTP | `code` | Sebab |
 | --- | --- | --- |
 | 401 | `UNAUTHENTICATED` | Tidak ada `req.user` (sesi tidak valid). |
-| 403 | `FORBIDDEN` | Bukan member aktif UKM pemilik event; atau create/patch tanpa role `pengurus`. |
+| 403 | `FORBIDDEN` | Bukan member aktif UKM pemilik event; atau create/patch tanpa role `pengurus_ukm`. |
 | 404 | `NOT_FOUND` | `events/:id` tidak dikenal (sebelum cek keanggotaan). |
 | 400 | `INVALID_REQUEST` | Path `id` bukan angka positif, atau field wajib POST tidak lengkap/kosong. |
 | 400 | `INVALID_SCHEDULE` | `window_close` tidak setelah `window_open`, atau timestamp window tidak valid. |

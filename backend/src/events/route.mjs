@@ -76,7 +76,7 @@ export function createCreateEventHandler({ pool }) {
 
     try {
       const membership = await findMembership({ pool, userId, groupId });
-      if (!membership || membership.role !== 'pengurus') {
+      if (!membership || membership.role !== 'pengurus_ukm') {
         return res.status(403).json({
           code: 'FORBIDDEN',
           message: 'Hanya pengurus UKM yang dapat membuat event.',
@@ -170,7 +170,7 @@ export function createPatchEventHandler({ pool }) {
           WHERE e.id = ? LIMIT 1`,
         [userId, eventId],
       );
-      if (!current || current.role !== 'pengurus') {
+      if (!current || current.role !== 'pengurus_ukm') {
         return res.status(403).json({
           code: 'FORBIDDEN',
           message: 'Hanya pengurus UKM yang dapat mengubah event.',
