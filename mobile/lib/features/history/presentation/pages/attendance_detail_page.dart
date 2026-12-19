@@ -63,8 +63,7 @@ class AttendanceDetailPage extends StatelessWidget {
           ? AppStateView.empty(
               icon: Icons.search_off_rounded,
               title: 'Data Riwayat Tidak Ditemukan',
-              message:
-                  'Catatan presensi ini sudah tidak tersedia atau telah dihapus.',
+              message: 'Catatan presensi ini sudah tidak tersedia atau telah dihapus.',
               actionLabel: 'Kembali',
               onAction: () => Navigator.of(context).maybePop(),
             )
