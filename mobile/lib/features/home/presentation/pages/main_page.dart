@@ -15,24 +15,28 @@ import '../../../history/domain/repositories/history_repository.dart';
 import '../../../history/presentation/bloc/history_cubit.dart';
 import '../../../history/presentation/bloc/history_state.dart';
 import '../../../history/presentation/pages/attendance_history_page.dart';
+import '../../../profile/data/datasources/profile_remote_datasource.dart';
+import '../../../profile/domain/repositories/profile_repository.dart';
+import '../../../profile/presentation/pages/profile_page.dart';
 
 /// Halaman utama setelah login, berisi 4 tab dengan BottomNavigationBar
 /// sesuai desain Figma (frame "Nav - Destination count: 4").
 ///
-/// Beranda sementara menampilkan daftar UKM (M2) dan Profil masih
-/// placeholder. UKM aktif tersedia untuk semua tab lewat [GroupsCubit].
-/// Presensi dibuka dari Detail Kegiatan.
+/// Beranda sementara menampilkan daftar UKM (M2). UKM aktif tersedia untuk
+/// semua tab lewat [GroupsCubit]. Presensi dibuka dari Detail Kegiatan.
 class MainPage extends StatefulWidget {
   const MainPage({
     super.key,
     this.attendanceRepository,
     this.groupRepository = const GroupRemoteDataSource(),
     this.historyRepository,
+    this.profileRepository = const ProfileRemoteDataSource(),
   });
 
   final AttendanceRepository? attendanceRepository;
   final GroupRepository groupRepository;
   final HistoryRepository? historyRepository;
+  final ProfileRepository profileRepository;
 
   @override
   State<MainPage> createState() => _MainPageState();
@@ -110,13 +114,13 @@ class _MainPageState extends State<MainPage> {
         onReauthenticate: _reauthenticate,
       ),
     ),
-    // Profil pengguna (Affan, M1)
-    const _TabItem(
+    // Profil pengguna (Affan M1 & Daniartha DAN-05)
+    _TabItem(
       label: 'Profil',
       icon: Icons.person_outline_rounded,
-      page: _TabPlaceholder(
-        title: 'Profil',
-        icon: Icons.person_outline_rounded,
+      page: ProfilePage(
+        repository: widget.profileRepository,
+        onReauthenticate: _reauthenticate,
       ),
     ),
   ];
@@ -205,37 +209,6 @@ class _TabItem {
   final String label;
   final IconData icon;
   final Widget page;
-}
-
-/// Isi sementara sebuah tab sampai halaman aslinya dibuat.
-class _TabPlaceholder extends StatelessWidget {
-  const _TabPlaceholder({required this.title, required this.icon});
-
-  final String title;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
-    return SafeArea(
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 56, color: _navInactive.withValues(alpha: 0.4)),
-            const SizedBox(height: 12),
-            Text(
-              title,
-              style: textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 // Warna dari desain Figma; dipindah ke core/theme saat tema bersama tersedia.
