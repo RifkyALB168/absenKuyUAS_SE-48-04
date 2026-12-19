@@ -4,7 +4,6 @@ import express from 'express';
 import pool from './config/database.mjs';
 import { authenticate } from './src/auth/auth.middleware.mjs';
 import authRouter from './src/auth/auth.routes.mjs';
-import { authenticate } from './src/auth/auth.middleware.mjs';
 
 import {
   photoStore,
