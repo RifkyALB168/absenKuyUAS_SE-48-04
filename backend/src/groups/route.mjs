@@ -1,5 +1,6 @@
 import express from 'express';
 
+import { jsonErrorHandler } from '../common/error-handler.mjs';
 import { createRequirePengurus, isValidId } from './access.mjs';
 
 /** Dipasang pada `/groups`. */
@@ -21,14 +22,7 @@ export function createGroupsRouter({ authenticate, pool }) {
     createRevokeMemberHandler({ pool }),
   );
 
-  router.use((error, req, res, next) => {
-    if (res.headersSent) return next(error);
-    console.error('Groups error:', error.message);
-    return res.status(500).json({
-      code: 'SERVER_ERROR',
-      message: 'Terjadi kesalahan pada server.',
-    });
-  });
+  router.use(jsonErrorHandler);
 
   return router;
 }
