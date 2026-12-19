@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/error/error.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../attendance/data/datasources/attendance_location.dart';
 import '../../../attendance/domain/attendance_check.dart';
@@ -11,23 +12,36 @@ import '../../../attendance/presentation/widgets/attendance_issue_dialog.dart';
 import '../../../leave/data/leave_remote_datasource.dart';
 import '../../../leave/domain/leave.dart';
 import '../../data/datasources/event_remote_data_source.dart';
+import '../../domain/entities/event.dart';
+import '../../domain/repositories/event_repository.dart';
+import 'event_form_page.dart';
 import 'kegiatan.dart';
 
 class EventDetailPage extends StatefulWidget {
   const EventDetailPage({
     super.key,
     required this.kegiatan,
+    this.initialEvent,
+    this.eventRepository,
+    this.groupName,
+    this.isManaged = false,
     this.attendanceRepository,
     this.locate,
     this.loadDetail,
+    this.loadEvent,
     this.onReauthenticate,
     this.leaveRepository = const LeaveRemoteDataSource(),
   });
 
   final Kegiatan kegiatan;
+  final Event? initialEvent;
+  final EventRepository? eventRepository;
+  final String? groupName;
+  final bool isManaged;
   final AttendanceRepository? attendanceRepository;
   final Future<AttendancePosition> Function()? locate;
   final Future<Kegiatan> Function()? loadDetail;
+  final Future<Event> Function()? loadEvent;
   final VoidCallback? onReauthenticate;
   final LeaveRepository leaveRepository;
 
@@ -37,12 +51,93 @@ class EventDetailPage extends StatefulWidget {
 
 class _EventDetailPageState extends State<EventDetailPage> {
   bool _checking = false;
-  late Future<Kegiatan>? _detail = widget.loadDetail?.call();
+  bool _cancelling = false;
+  late Event? _event = widget.initialEvent;
+  late Future<Kegiatan>? _detail = _loadDetail();
+
+  Future<Kegiatan>? _loadDetail() {
+    final loadEvent = widget.loadEvent;
+    if (loadEvent != null) return _loadEventDetail(loadEvent);
+    return widget.loadDetail?.call();
+  }
+
+  Future<Kegiatan> _loadEventDetail(Future<Event> Function() loadEvent) async {
+    final event = await loadEvent();
+    _event = event;
+    return Kegiatan.fromEvent(
+      event,
+      widget.groupName ?? widget.kegiatan.kelompok,
+    );
+  }
 
   void _retryDetail() {
     setState(() {
-      _detail = widget.loadDetail?.call();
+      _detail = _loadDetail();
     });
+  }
+
+  void _applyEvent(Event event) {
+    setState(() {
+      _event = event;
+      _detail = Future<Kegiatan>.value(
+        Kegiatan.fromEvent(event, widget.groupName ?? widget.kegiatan.kelompok),
+      );
+    });
+  }
+
+  Future<void> _ubah(Event event, EventRepository repository) async {
+    final updated = await Navigator.of(context).push<Event>(
+      MaterialPageRoute<Event>(
+        builder: (_) => EventFormPage(
+          repository: repository,
+          initialEvent: event,
+          groupId: event.groupId,
+        ),
+      ),
+    );
+    if (!mounted || updated == null) return;
+    _applyEvent(updated);
+  }
+
+  Future<void> _batalkan(Event event, EventRepository repository) async {
+    if (_cancelling) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: const Text('Batalkan kegiatan ini?'),
+        content: const Text(
+          'Presensi tidak tersedia setelah kegiatan dibatalkan.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Tidak'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.errorText),
+            child: const Text('Batalkan'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _cancelling = true);
+    try {
+      final updated = await repository.updateEvent(
+        event.copyWith(status: EventStatus.cancelled),
+      );
+      if (!mounted) return;
+      _applyEvent(updated);
+      Navigator.of(context).pop(true);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _cancelling = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('$error')),
+      );
+    }
   }
 
   Future<void> _attend(AttendanceEvent event) async {
@@ -112,6 +207,8 @@ class _EventDetailPageState extends State<EventDetailPage> {
   Widget _buildDetails(BuildContext context, Kegiatan kegiatan) {
     final event = kegiatan.presensi;
     final theme = Theme.of(context);
+    final managedEvent = _event;
+    final repository = widget.eventRepository;
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
@@ -164,6 +261,30 @@ class _EventDetailPageState extends State<EventDetailPage> {
             icon: const Icon(Icons.assignment_turned_in_outlined),
             label: const Text('Ajukan Izin / Sakit'),
           ),
+        if (widget.isManaged &&
+            repository != null &&
+            managedEvent != null &&
+            managedEvent.status == EventStatus.published) ...[
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: _cancelling
+                ? null
+                : () => _ubah(managedEvent, repository),
+            icon: const Icon(Icons.edit_outlined),
+            label: const Text('Ubah Kegiatan'),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: _cancelling
+                ? null
+                : () => _batalkan(managedEvent, repository),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.errorText,
+            ),
+            icon: const Icon(Icons.event_busy_outlined),
+            label: const Text('Batalkan Kegiatan'),
+          ),
+        ],
       ],
     );
   }
