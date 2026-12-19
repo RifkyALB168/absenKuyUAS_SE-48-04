@@ -15,6 +15,7 @@ import '../../../history/domain/repositories/history_repository.dart';
 import '../../../history/presentation/bloc/history_cubit.dart';
 import '../../../history/presentation/bloc/history_state.dart';
 import '../../../history/presentation/pages/attendance_history_page.dart';
+import '../../../auth/presentation/pages/profile_page.dart';
 
 /// Halaman utama setelah login, berisi 4 tab dengan BottomNavigationBar
 /// sesuai desain Figma (frame "Nav - Destination count: 4").
@@ -114,10 +115,7 @@ class _MainPageState extends State<MainPage> {
     const _TabItem(
       label: 'Profil',
       icon: Icons.person_outline_rounded,
-      page: _TabPlaceholder(
-        title: 'Profil',
-        icon: Icons.person_outline_rounded,
-      ),
+      page: const ProfilePage(),
     ),
   ];
 
