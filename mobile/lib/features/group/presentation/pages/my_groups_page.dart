@@ -3,10 +3,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/widgets.dart';
+import '../../domain/entities/invitation.dart';
 import '../../domain/entities/ukm.dart';
 import '../../domain/repositories/group_repository.dart';
 import '../bloc/groups_cubit.dart';
 import '../widgets/group_card.dart';
+import 'accept_invitation_page.dart';
 import 'manage_group_page.dart';
 
 /// Daftar UKM yang diikuti dan pemilihan UKM aktif (M2).
@@ -38,12 +40,46 @@ class MyGroupsPage extends StatelessWidget {
     if (!cubit.isClosed) await cubit.refresh();
   }
 
+  // Sementara tautan ditempel manual sampai tautan email membuka aplikasi.
+  Future<void> _openInvitation(BuildContext context) async {
+    final cubit = context.read<GroupsCubit>();
+    final navigator = Navigator.of(context);
+    final token = await showDialog<String>(
+      context: context,
+      builder: (_) => const _InvitationLinkDialog(),
+    );
+    if (token == null || !navigator.mounted) return;
+    final groupId = await navigator.push<int>(
+      MaterialPageRoute<int>(
+        builder: (_) => AcceptInvitationPage(
+          token: token,
+          repository: repository,
+          onReauthenticate: onReauthenticate,
+        ),
+      ),
+    );
+    if (cubit.isClosed) return;
+    if (groupId != null) cubit.select(groupId);
+    // Penerimaan yang terputus bisa saja sudah tercatat di server.
+    await cubit.refresh();
+  }
+
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<GroupsCubit>();
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('UKM Saya')),
+      appBar: AppBar(
+        title: const Text('UKM Saya'),
+        actions: [
+          IconButton(
+            onPressed: () => _openInvitation(context),
+            tooltip: 'Buka undangan',
+            icon: const Icon(Icons.mail_outline_rounded),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
       body: SafeArea(
         child: BlocBuilder<GroupsCubit, GroupsState>(
           builder: (context, state) {
@@ -76,7 +112,8 @@ class MyGroupsPage extends StatelessWidget {
                             title: 'Belum Bergabung ke UKM',
                             message:
                                 'Minta Pengurus UKM mengirim undangan ke email '
-                                'akun Anda, lalu buka tautannya.',
+                                'akun Anda. Salin tautannya, lalu ketuk ikon '
+                                'amplop di kanan atas.',
                             actionLabel: 'Periksa Lagi',
                             onAction: cubit.load,
                           )
@@ -104,6 +141,64 @@ class MyGroupsPage extends StatelessWidget {
       ),
     );
   }
+}
+
+class _InvitationLinkDialog extends StatefulWidget {
+  const _InvitationLinkDialog();
+
+  @override
+  State<_InvitationLinkDialog> createState() => _InvitationLinkDialogState();
+}
+
+class _InvitationLinkDialogState extends State<_InvitationLinkDialog> {
+  final _controller = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final token = invitationTokenFrom(_controller.text);
+    if (token == null) {
+      setState(() => _error = 'Tautan undangan tidak dikenali.');
+      return;
+    }
+    Navigator.of(context).pop(token);
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    backgroundColor: AppColors.surface,
+    scrollable: true,
+    title: const Text('Buka Undangan'),
+    content: TextField(
+      controller: _controller,
+      autofocus: true,
+      autocorrect: false,
+      onChanged: (_) {
+        if (_error != null) setState(() => _error = null);
+      },
+      onSubmitted: (_) => _submit(),
+      decoration: InputDecoration(
+        labelText: 'Tautan undangan',
+        helperText: 'Tempel tautan dari email undangan.',
+        helperMaxLines: 2,
+        errorText: _error,
+        errorMaxLines: 2,
+        border: const OutlineInputBorder(),
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('Batal'),
+      ),
+      TextButton(onPressed: _submit, child: const Text('Buka')),
+    ],
+  );
 }
 
 class _GroupItem extends StatelessWidget {
