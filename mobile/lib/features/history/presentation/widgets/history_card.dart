@@ -13,24 +13,27 @@ class HistoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (badgeTextColor, badgeBgColor, borderColor) =
-        switch (data.thumbnailType) {
-          ThumbnailType.selfie => (
-            AppColors.successText,
-            AppColors.successTint,
-            AppColors.border,
-          ),
-          ThumbnailType.document => (
-            AppColors.warningText,
-            AppColors.warningTint,
-            AppColors.border,
-          ),
-          ThumbnailType.alert => (
-            AppColors.errorText,
-            AppColors.errorTint,
-            AppColors.errorBorder,
-          ),
-        };
+    final (
+      badgeTextColor,
+      badgeBgColor,
+      borderColor,
+    ) = switch (data.thumbnailType) {
+      ThumbnailType.selfie => (
+        AppColors.successText,
+        AppColors.successTint,
+        AppColors.border,
+      ),
+      ThumbnailType.document => (
+        AppColors.warningText,
+        AppColors.warningTint,
+        AppColors.border,
+      ),
+      ThumbnailType.alert => (
+        AppColors.errorText,
+        AppColors.errorTint,
+        AppColors.errorBorder,
+      ),
+    };
 
     return Container(
       decoration: BoxDecoration(
