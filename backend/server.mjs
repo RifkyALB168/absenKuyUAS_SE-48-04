@@ -15,6 +15,7 @@ import { registerHistoryRoutes } from './src/history/route.mjs';
 import { createGroupsRouter } from './src/groups/route.mjs';
 import { sendInvitation } from './src/invitations/mailer.mjs';
 import { createInvitationsRouter } from './src/invitations/route.mjs';
+import { createLeavesRouter } from './src/leaves/route.mjs';
 import { createRecapRouter } from './src/recap/route.mjs';
 
 const app = express();
@@ -53,8 +54,11 @@ app.use(apiRouter);
 app.use('/groups', createGroupsRouter({ authenticate, pool }));
 app.use(createInvitationsRouter({ authenticate, pool, sendInvitation }));
 
-// Rekap kegiatan. Tambahkan photoStore setelah penyimpanan foto tersedia.
-app.use(createRecapRouter({ authenticate, pool }));
+// Rekap kegiatan.
+app.use(createRecapRouter({ authenticate, pool, photoStore }));
+
+// Pengajuan izin dan sakit.
+app.use(createLeavesRouter({ authenticate, multer, pool, photoStore }));
 
 // Pemeriksaan server.
 app.get('/health', (req, res) => {

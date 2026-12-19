@@ -276,83 +276,86 @@ class _ProfilePageState extends State<ProfilePage> {
         borderRadius: BorderRadius.circular(AppTheme.cardRadius),
         side: const BorderSide(color: AppColors.border),
       ),
-      child: Column(
-        children: [
-          ListTile(
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 4,
-            ),
-            leading: Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: AppColors.primaryTint,
-                borderRadius: BorderRadius.circular(10),
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(
+          children: [
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 4,
               ),
-              child: const Icon(
-                Icons.verified_user_outlined,
-                color: AppColors.primary,
-                size: 20,
+              leading: Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: AppColors.primaryTint,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.verified_user_outlined,
+                  color: AppColors.primary,
+                  size: 20,
+                ),
               ),
-            ),
-            title: const Text(
-              'Privasi & Penghapusan Akun',
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
+              title: const Text(
+                'Privasi & Penghapusan Akun',
+                style: TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-            ),
-            subtitle: const Text(
-              'Retensi data & ajukan penghapusan akun',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
-            ),
-            trailing: const Icon(
-              Icons.chevron_right_rounded,
-              color: AppColors.textSecondary,
-            ),
-            onTap: _openPrivacyDeletion,
-          ),
-          const Divider(height: 1, thickness: 1, color: AppColors.border),
-          ListTile(
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 4,
-            ),
-            leading: Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: AppColors.background,
-                borderRadius: BorderRadius.circular(10),
+              subtitle: const Text(
+                'Retensi data & ajukan penghapusan akun',
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
               ),
-              child: const Icon(
-                Icons.description_outlined,
+              trailing: const Icon(
+                Icons.chevron_right_rounded,
                 color: AppColors.textSecondary,
-                size: 20,
               ),
+              onTap: _openPrivacyDeletion,
             ),
-            title: const Text(
-              'Kebijakan Privasi',
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
+            const Divider(height: 1, thickness: 1, color: AppColors.border),
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 4,
               ),
+              leading: Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: AppColors.background,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.description_outlined,
+                  color: AppColors.textSecondary,
+                  size: 20,
+                ),
+              ),
+              title: const Text(
+                'Kebijakan Privasi',
+                style: TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              subtitle: const Text(
+                'Penggunaan foto selfie & koordinat lokasi',
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+              ),
+              trailing: const Icon(
+                Icons.open_in_new_rounded,
+                size: 18,
+                color: AppColors.textSecondary,
+              ),
+              onTap: _showPrivacyPolicyDialog,
             ),
-            subtitle: const Text(
-              'Penggunaan foto selfie & koordinat lokasi',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
-            ),
-            trailing: const Icon(
-              Icons.open_in_new_rounded,
-              size: 18,
-              color: AppColors.textSecondary,
-            ),
-            onTap: _showPrivacyPolicyDialog,
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

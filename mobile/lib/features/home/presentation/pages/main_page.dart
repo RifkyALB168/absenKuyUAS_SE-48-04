@@ -80,8 +80,8 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _groups.close();
     _historyCubit.close();
+    _groups.close();
     super.dispose();
   }
 
