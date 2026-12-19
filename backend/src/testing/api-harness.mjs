@@ -50,17 +50,22 @@ export async function startApi({ users, mount }) {
   });
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
 
+  const request = (name, path, { method = 'GET', body } = {}) =>
+    fetch(`${baseUrl}${path}`, {
+      method,
+      headers: {
+        ...(name && { Authorization: `Bearer ${tokens[name]}` }),
+        ...(body && { 'Content-Type': 'application/json' }),
+      },
+      body: body && JSON.stringify(body),
+    });
+
   return {
     pool,
-    async call(name, path, { method = 'GET', body } = {}) {
-      const res = await fetch(`${baseUrl}${path}`, {
-        method,
-        headers: {
-          ...(name && { Authorization: `Bearer ${tokens[name]}` }),
-          ...(body && { 'Content-Type': 'application/json' }),
-        },
-        body: body && JSON.stringify(body),
-      });
+    /** Respons mentah untuk jawaban yang bukan JSON. */
+    fetch: request,
+    async call(...args) {
+      const res = await request(...args);
       return { status: res.status, body: await res.json() };
     },
     async stop() {
@@ -112,16 +117,32 @@ function createSqlitePool() {
     CREATE TABLE user_groups (id INTEGER PRIMARY KEY, name TEXT,
       description TEXT, status TEXT);
     CREATE TABLE memberships (user_id INTEGER, group_id INTEGER, role TEXT,
-      status TEXT, joined_at TEXT, UNIQUE (user_id, group_id));
+      status TEXT, joined_at TEXT, left_at TEXT,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP, UNIQUE (user_id, group_id));
+    CREATE TABLE events (id INTEGER PRIMARY KEY, group_id INTEGER, title TEXT,
+      address TEXT, schedule TEXT, window_open TEXT, window_close TEXT,
+      lat REAL, lng REAL, radius_m INTEGER, status TEXT, creator_id INTEGER);
+    CREATE TABLE attendances (id INTEGER PRIMARY KEY, event_id INTEGER,
+      user_id INTEGER, lat REAL, lng REAL, jarak_m REAL, accuracy_m REAL,
+      photo_path TEXT, is_mocked INTEGER DEFAULT 0, status TEXT,
+      request_id TEXT, created_at TEXT);
     CREATE TABLE group_invitations (id INTEGER PRIMARY KEY AUTOINCREMENT,
       group_id INTEGER, email TEXT, token_hash TEXT UNIQUE, expires_at TEXT,
       accepted_at TEXT, revoked_at TEXT, invited_by INTEGER, created_at TEXT);
   `);
 
+  // mysql2 mengembalikan kolom DATETIME sebagai Date.
+  const withDates = (row) => {
+    for (const key of ['joined_at', 'left_at', 'member_since']) {
+      if (row[key]) row[key] = new Date(`${row[key].replace(' ', 'T')}Z`);
+    }
+    return row;
+  };
+
   const execute = async (sql, params = []) => {
     const statement = db.prepare(sql.replace('FOR UPDATE', ''));
     const values = params.map((v) => (v instanceof Date ? toSql(v) : v));
-    if (/^\s*SELECT/i.test(sql)) return [statement.all(...values)];
+    if (/^\s*SELECT/i.test(sql)) return [statement.all(...values).map(withDates)];
     const { changes, lastInsertRowid } = statement.run(...values);
     return [
       { affectedRows: Number(changes), insertId: Number(lastInsertRowid) },

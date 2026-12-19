@@ -6,6 +6,7 @@ import authRouter from './src/auth/auth.routes.mjs';
 import { createGroupsRouter } from './src/groups/route.mjs';
 import { sendInvitation } from './src/invitations/mailer.mjs';
 import { createInvitationsRouter } from './src/invitations/route.mjs';
+import { createRecapRouter } from './src/recap/route.mjs';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -21,6 +22,9 @@ app.use('/auth', authRouter);
 // Route UKM dan keanggotaan.
 app.use('/groups', createGroupsRouter({ authenticate, pool }));
 app.use(createInvitationsRouter({ authenticate, pool, sendInvitation }));
+
+// Rekap kegiatan. Tambahkan photoStore setelah penyimpanan foto tersedia.
+app.use(createRecapRouter({ authenticate, pool }));
 
 // Pemeriksaan server.
 app.get('/health', (req, res) => {

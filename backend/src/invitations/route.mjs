@@ -237,7 +237,8 @@ function acceptInvitation({ pool }) {
         // Undangan hanya memberi akses Anggota, termasuk untuk mantan Pengurus.
         await connection.execute(
           `UPDATE memberships
-              SET role = 'user', status = 'active', joined_at = ?
+              SET role = 'user', status = 'active', joined_at = ?,
+                  left_at = NULL
             WHERE group_id = ? AND user_id = ?`,
           [now, ...ids],
         );
