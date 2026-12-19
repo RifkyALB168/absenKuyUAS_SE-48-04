@@ -8,6 +8,9 @@ class DatabaseHelper {
 
   static Database? _database;
 
+  /// Dipanggil setiap kali sesi dihapus, mis. untuk membatalkan pengingat.
+  void Function()? onSessionCleared;
+
   Future<Database> get database async {
     if (_database != null) {
       return _database!;
@@ -85,5 +88,6 @@ class DatabaseHelper {
   Future<void> clearSession() async {
     final db = await database;
     await db.delete('sessions');
+    onSessionCleared?.call();
   }
 }
