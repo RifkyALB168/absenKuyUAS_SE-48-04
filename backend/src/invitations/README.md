@@ -1,6 +1,6 @@
 # Undangan anggota per email (M2, KHA-02)
 
-Butuh migrasi `004_create_group_invitations.sql`. Semua endpoint memerlukan sesi Bearer token.
+Butuh migrasi `008_create_group_invitations.sql`. Semua endpoint memerlukan sesi Bearer token.
 
 | Method & Path | Akses | Keterangan |
 | --- | --- | --- |

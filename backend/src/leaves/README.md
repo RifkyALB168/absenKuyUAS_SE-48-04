@@ -1,6 +1,6 @@
 # Pengajuan izin dan sakit (S1, KHA-05)
 
-Butuh migrasi `006_create_leave_requests.sql`. Semua endpoint memerlukan sesi Bearer token.
+Butuh migrasi `009_create_leave_requests.sql`. Semua endpoint memerlukan sesi Bearer token.
 
 | Method & Path | Akses | Respons |
 | --- | --- | --- |
