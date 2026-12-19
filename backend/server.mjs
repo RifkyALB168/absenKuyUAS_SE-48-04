@@ -11,6 +11,7 @@ import {
 } from './src/storage/index.mjs';
 
 import { registerAttendanceRoute } from './src/attendance/route.mjs';
+import { registerEventsRoutes } from './src/events/route.mjs';
 import { registerHistoryRoutes } from './src/history/route.mjs';
 import { createGroupsRouter } from './src/groups/route.mjs';
 import { sendInvitation } from './src/invitations/mailer.mjs';
@@ -31,6 +32,8 @@ app.use('/auth', authRouter);
 
 // Router API utama.
 const apiRouter = express.Router();
+
+registerEventsRoutes(apiRouter, { authenticate, pool });
 
 // Integrasi fitur attendance.
 registerAttendanceRoute(apiRouter, {

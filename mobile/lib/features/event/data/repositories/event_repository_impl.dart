@@ -1,3 +1,5 @@
+import '../../../../core/constants/api_config.dart';
+import '../../../../data/database/database_helper.dart';
 import '../../domain/entities/event.dart';
 import '../../domain/repositories/event_repository.dart';
 import '../datasources/event_remote_data_source.dart';
@@ -5,6 +7,16 @@ import '../models/event_model.dart';
 
 class EventRepositoryImpl implements EventRepository {
   const EventRepositoryImpl(this.remote);
+
+  factory EventRepositoryImpl.forSession() => EventRepositoryImpl(
+    EventRemoteDataSource(
+      baseUrl: Uri.parse(apiBaseUrl),
+      accessToken: () async {
+        final session = await DatabaseHelper.instance.getSession();
+        return session?['token']?.toString();
+      },
+    ),
+  );
 
   final EventRemoteDataSource remote;
 
