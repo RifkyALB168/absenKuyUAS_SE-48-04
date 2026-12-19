@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import '../../domain/repositories/auth_repository.dart';
+
 abstract class LoginEvent extends Equatable {
   const LoginEvent();
 
@@ -39,5 +41,10 @@ class LoginRememberMeToggled extends LoginEvent {
 
 // Dipanggil ketika tombol Masuk ditekan.
 class LoginSubmitted extends LoginEvent {
-  const LoginSubmitted();
+  const LoginSubmitted({this.mode = LoginMode.anggota});
+
+  final LoginMode mode;
+
+  @override
+  List<Object?> get props => [mode];
 }

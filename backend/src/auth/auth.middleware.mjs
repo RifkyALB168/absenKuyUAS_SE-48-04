@@ -51,7 +51,6 @@ export async function authenticate(req, res, next) {
          AND s.token_hash = ?
          AND s.revoked_at IS NULL
          AND s.expires_at > NOW()
-         AND u.status = 'active'
        LIMIT 1`,
       [Number(payload.sub), hashToken(token)]
     );
@@ -64,6 +63,12 @@ export async function authenticate(req, res, next) {
     }
 
     const row = rows[0];
+    if (row.status !== 'active') {
+      return sendError(
+        res, 403, 'ACCOUNT_INACTIVE',
+        'Akun tidak aktif. Hubungi pengelola UKM atau dukungan absenKuy.'
+      );
+    }
 
     req.user = {
       id: row.id,

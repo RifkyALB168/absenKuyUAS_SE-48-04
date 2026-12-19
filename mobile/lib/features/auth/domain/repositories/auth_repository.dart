@@ -1,4 +1,3 @@
-
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -9,30 +8,39 @@ import '../../../../core/constants/api_config.dart';
 import '../../data/models/user_model.dart';
 
 class AuthApiException implements Exception {
-  const AuthApiException(this.message, {this.statusCode});
+  const AuthApiException(this.message, {this.statusCode, this.code});
 
   final String message;
   final int? statusCode;
+  final String? code;
 
   @override
   String toString() => message;
 }
 
+enum LoginMode { anggota, ukm }
+
 class AuthLoginResult {
   const AuthLoginResult({
     required this.token,
     required this.user,
+    this.mode = LoginMode.anggota,
   });
 
   final String token;
   final UserModel user;
+  final LoginMode mode;
+}
+
+class AuthProfile {
+  const AuthProfile({required this.user, required this.managedGroupId});
+
+  final UserModel user;
+  final int? managedGroupId;
 }
 
 class AuthRepository {
-  AuthRepository({
-    this.baseUrl = apiBaseUrl,
-    this.client,
-  });
+  AuthRepository({this.baseUrl = apiBaseUrl, this.client});
 
   final String baseUrl;
   final http.Client? client;
@@ -43,20 +51,14 @@ class AuthRepository {
     required String email,
     required String password,
   }) async {
-    final payload = await _postJson(
-      '/auth/register',
-      {
-        'nama': nama.trim(),
-        'email': email.trim(),
-        'password': password,
-      },
-      expectedStatusCode: 201,
-    );
+    final payload = await _postJson('/auth/register', {
+      'nama': nama.trim(),
+      'email': email.trim(),
+      'password': password,
+    }, expectedStatusCode: 201);
 
     if (payload['data'] is! Map) {
-      throw const AuthApiException(
-        'Format respons registrasi tidak valid.',
-      );
+      throw const AuthApiException('Format respons registrasi tidak valid.');
     }
 
     return UserModel.fromJson(
@@ -67,37 +69,30 @@ class AuthRepository {
   // Login menggunakan email dan password.
   Future<AuthLoginResult> login(
     String email,
-    String password,
-  ) async {
-    final payload = await _postJson(
-      '/auth/login',
-      {
-        'email': email.trim(),
-        'password': password,
-      },
-      expectedStatusCode: 200,
-    );
+    String password, {
+    LoginMode mode = LoginMode.anggota,
+  }) async {
+    final payload = await _postJson('/auth/login', {
+      'email': email.trim(),
+      'password': password,
+      'loginAs': mode.name,
+    }, expectedStatusCode: 200);
 
     final data = payload['data'];
 
-    if (data is! Map ||
-        data['token'] is! String ||
-        data['user'] is! Map) {
-      throw const AuthApiException(
-        'Format respons login tidak valid.',
-      );
+    if (data is! Map || data['token'] is! String || data['user'] is! Map) {
+      throw const AuthApiException('Format respons login tidak valid.');
     }
 
     return AuthLoginResult(
       token: data['token'] as String,
-      user: UserModel.fromJson(
-        Map<String, dynamic>.from(data['user'] as Map),
-      ),
+      user: UserModel.fromJson(Map<String, dynamic>.from(data['user'] as Map)),
+      mode: data['loginAs'] == 'ukm' ? LoginMode.ukm : LoginMode.anggota,
     );
   }
 
   // Memvalidasi token dan mengambil profil pengguna.
-  Future<UserModel> getCurrentUser(String token) async {
+  Future<AuthProfile> getProfile(String token) async {
     final payload = await _getJson(
       '/auth/me',
       token: token,
@@ -112,9 +107,35 @@ class AuthRepository {
       );
     }
 
-    return UserModel.fromJson(
-      Map<String, dynamic>.from(data['user'] as Map),
+    int? managedGroupId;
+    final memberships = data['memberships'];
+    if (data['canManage'] == true && memberships is List) {
+      for (final membership in memberships) {
+        if (membership is Map && membership['role'] == 'pengurus') {
+          final id = int.tryParse(membership['groupId'].toString());
+          if (id != null && id > 0) {
+            managedGroupId = id;
+            break;
+          }
+        }
+      }
+    }
+    return AuthProfile(
+      user: UserModel.fromJson(Map<String, dynamic>.from(data['user'] as Map)),
+      managedGroupId: managedGroupId,
     );
+  }
+
+  Future<void> verifyEmail(String token) async {
+    await _postJson('/auth/verify-email', {
+      'token': token,
+    }, expectedStatusCode: 200);
+  }
+
+  Future<void> resendVerification(String email) async {
+    await _postJson('/auth/resend-verification', {
+      'email': email,
+    }, expectedStatusCode: 200);
   }
 
   // Mengirim request POST ke backend.
@@ -145,9 +166,7 @@ class AuthRepository {
           return decoded;
         }
 
-        throw const AuthApiException(
-          'Format respons server tidak valid.',
-        );
+        throw const AuthApiException('Format respons server tidak valid.');
       }
 
       throw _failure(response.statusCode, decoded);
@@ -160,9 +179,7 @@ class AuthRepository {
         'Server tidak merespons. Silakan coba lagi.',
       );
     } on http.ClientException {
-      throw const AuthApiException(
-        'Koneksi ke server terputus.',
-      );
+      throw const AuthApiException('Koneksi ke server terputus.');
     } finally {
       if (client == null) {
         transport.close();
@@ -197,9 +214,7 @@ class AuthRepository {
           return decoded;
         }
 
-        throw const AuthApiException(
-          'Format respons server tidak valid.',
-        );
+        throw const AuthApiException('Format respons server tidak valid.');
       }
 
       throw _failure(response.statusCode, decoded);
@@ -212,9 +227,7 @@ class AuthRepository {
         'Server tidak merespons. Silakan coba lagi.',
       );
     } on http.ClientException {
-      throw const AuthApiException(
-        'Koneksi ke server terputus.',
-      );
+      throw const AuthApiException('Koneksi ke server terputus.');
     } finally {
       if (client == null) {
         transport.close();
@@ -244,6 +257,9 @@ class AuthRepository {
           ? serverMessage!
           : 'Permintaan gagal. Silakan coba lagi.',
       statusCode: statusCode,
+      code: decoded is Map<String, dynamic>
+          ? decoded['code']?.toString()
+          : null,
     );
   }
 }
