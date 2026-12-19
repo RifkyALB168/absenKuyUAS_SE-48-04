@@ -110,6 +110,7 @@ function createSqlitePool() {
   const toSql = (date) => date.toISOString().slice(0, 19).replace('T', ' ');
   const db = new DatabaseSync(':memory:');
   db.function('NOW', () => toSql(new Date()));
+  db.function('UTC_TIMESTAMP', () => toSql(new Date()));
   // Semua pemanggil memakai format ISO UTC yang sama.
   db.function('DATE_FORMAT', (value, _format) => value && `${value.replace(' ', 'T')}Z`);
   db.exec(`
@@ -123,8 +124,10 @@ function createSqlitePool() {
       status TEXT, joined_at TEXT, left_at TEXT,
       created_at TEXT DEFAULT CURRENT_TIMESTAMP, UNIQUE (user_id, group_id));
     CREATE TABLE events (id INTEGER PRIMARY KEY, group_id INTEGER, title TEXT,
-      address TEXT, schedule TEXT, window_open TEXT, window_close TEXT,
-      lat REAL, lng REAL, radius_m INTEGER, status TEXT, creator_id INTEGER);
+      description TEXT, address TEXT, schedule TEXT, window_open TEXT,
+      window_close TEXT, lat REAL, lng REAL, radius_m INTEGER, status TEXT,
+      creator_id INTEGER, created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+      updated_at TEXT DEFAULT CURRENT_TIMESTAMP);
     CREATE TABLE attendances (id INTEGER PRIMARY KEY, event_id INTEGER,
       user_id INTEGER, lat REAL, lng REAL, jarak_m REAL, accuracy_m REAL,
       photo_path TEXT, is_mocked INTEGER DEFAULT 0, status TEXT,
