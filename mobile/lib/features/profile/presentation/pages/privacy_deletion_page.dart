@@ -698,13 +698,15 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
                 ),
                 const SizedBox(width: 14),
                 const Expanded(
-                  child: Text(
-                    label,
-                    style: TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w500,
-                      height: 1.4,
+                  child: ExcludeSemantics(
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w500,
+                        height: 1.4,
+                      ),
                     ),
                   ),
                 ),
