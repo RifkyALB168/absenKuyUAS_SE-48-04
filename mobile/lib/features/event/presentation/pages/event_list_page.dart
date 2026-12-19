@@ -190,17 +190,20 @@ class _EventListPageState extends State<EventListPage> {
     ],
   );
 
-  void _openDetail(BuildContext context, Kegiatan kegiatan) {
+  Future<void> _openDetail(BuildContext context, Kegiatan kegiatan) async {
     final group = widget.group;
     final id = kegiatan.id;
     final repository = _repository;
-    Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
+    final closed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
         builder: (_) => EventDetailPage(
           kegiatan: kegiatan,
+          eventRepository: group == null ? null : repository,
+          groupName: group?.name,
+          isManaged: group?.isManaged ?? false,
           attendanceRepository: widget.attendanceRepository,
           onReauthenticate: widget.onReauthenticate,
-          loadDetail: id == null || group == null
+          loadEvent: id == null || group == null
               ? null
               : () async {
                   final event = await repository.getEventById(id);
@@ -209,11 +212,12 @@ class _EventListPageState extends State<EventListPage> {
                       message: 'Detail kegiatan tidak sesuai dengan UKM aktif.',
                     );
                   }
-                  return Kegiatan.fromEvent(event, group.name);
+                  return event;
                 },
         ),
       ),
     );
+    if (closed == true && mounted) await _refresh();
   }
 
   Future<void> _openForm(BuildContext context) async {
