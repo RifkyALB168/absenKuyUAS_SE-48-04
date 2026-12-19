@@ -28,6 +28,10 @@ class RecapRemoteDataSource implements RecapRepository {
             title: event.title,
             windowOpen: event.windowOpen,
             windowClose: event.windowClose,
+            latitude: event.latitude,
+            longitude: event.longitude,
+            radiusMeters: event.radiusMeters,
+            address: event.address,
           ),
       ]..sort((a, b) => b.windowOpen.compareTo(a.windowOpen));
     } on EventRemoteFailure catch (error) {
@@ -54,6 +58,10 @@ class RecapRemoteDataSource implements RecapRepository {
             title: event['title'] as String,
             windowOpen: DateTime.parse(event['window_open'] as String),
             windowClose: DateTime.parse(event['window_close'] as String),
+            latitude: (event['lat'] as num?)?.toDouble(),
+            longitude: (event['lng'] as num?)?.toDouble(),
+            radiusMeters: (event['radius_m'] as num?)?.toInt(),
+            address: event['address'] as String?,
           ),
           counts: {
             for (final status in RecapStatus.values)
