@@ -8,7 +8,7 @@ Ekspor PNG 2x dari area "INI YG BARU" di [Figma absenKuy](https://www.figma.com/
 | --- | --- | --- |
 | [01-login.png](01-login.png) | Login | 01-login |
 | [31-signup.png](31-signup.png) | Daftar akun | 31-signup |
-| [02-verifikasi-email.png](02-verifikasi-email.png) | Verifikasi email | Verifikasi Email |
+| [02-verifikasi-email.png](02-verifikasi-email.png) | Verifikasi email | 02-Verifikasi Email |
 | [03-toast-verifikasi-terkirim.png](03-toast-verifikasi-terkirim.png) | Pemberitahuan email verifikasi terkirim | Toast/State Banner Notification:margin |
 | [04-lupa-kata-sandi.png](04-lupa-kata-sandi.png) | Atur ulang kata sandi | lupa sandi |
 | [05-toast-reset-terkirim.png](05-toast-reset-terkirim.png) | Pemberitahuan tautan reset terkirim | toast lupa pw |
@@ -22,6 +22,16 @@ Ekspor PNG 2x dari area "INI YG BARU" di [Figma absenKuy](https://www.figma.com/
 | [08-beranda.png](08-beranda.png) | Beranda | Beranda Kegiatan - absenKuy |
 | [10-kegiatan.png](10-kegiatan.png) | Tab Kegiatan | 10-kegiatan |
 | [11-kelola-ukm.png](11-kelola-ukm.png) | Kelola UKM | 11-Kelola UKM |
+
+## Undangan
+
+| File | Isi | Nama frame di Figma |
+| --- | --- | --- |
+| [32-buka-undangan.png](32-buka-undangan.png) | Dialog Buka Undangan | Dialog Buka Undangan - absenKuy |
+| [33-memeriksa-undangan.png](33-memeriksa-undangan.png) | Memeriksa undangan | Memeriksa Undangan - absenKuy |
+| [34-konfirmasi-undangan.png](34-konfirmasi-undangan.png) | Konfirmasi bergabung | Konfirmasi Undangan - absenKuy |
+| [35-undangan-berhasil.png](35-undangan-berhasil.png) | Berhasil bergabung | Undangan Berhasil - absenKuy |
+| [36-undangan-ditolak.png](36-undangan-ditolak.png) | Undangan tidak dapat dipakai | Undangan Tidak Dapat Dipakai - absenKuy |
 
 ## Kegiatan
 
