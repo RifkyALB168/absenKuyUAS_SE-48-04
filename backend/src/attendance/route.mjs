@@ -54,7 +54,7 @@ export function createAttendanceHandler({ pool, photoStore }) {
       // Peserta yang akhirnya datang tetap bisa presensi walau pernah mengajukan izin.
       const leaveId = previous?.status?.startsWith('izin_') ? previous.id : null;
       if (previous && !leaveId) {
-        return requestId === previous.request_id
+        return previous.status === 'hadir' && requestId === previous.request_id
           ? res.status(200).json({ id: previous.id, status: 'hadir' })
           : res.status(409).json({ code: 'ALREADY_ATTENDED' });
       }

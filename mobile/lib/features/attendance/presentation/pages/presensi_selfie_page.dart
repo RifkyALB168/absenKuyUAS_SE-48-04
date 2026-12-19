@@ -19,6 +19,7 @@ class PresensiSelfiePage extends StatelessWidget {
     required this.check,
     required this.locate,
     this.attendanceRepository,
+    this.onReauthenticate,
     this.camera,
   });
 
@@ -26,6 +27,7 @@ class PresensiSelfiePage extends StatelessWidget {
   final AttendanceCheck check;
   final Future<AttendancePosition> Function() locate;
   final AttendanceRepository? attendanceRepository;
+  final VoidCallback? onReauthenticate;
   final SelfieRepository? camera;
 
   @override
@@ -45,7 +47,7 @@ class PresensiSelfiePage extends StatelessWidget {
           if (context.mounted) Navigator.of(context).maybePop();
           return;
         }
-        if (state.error != null) {
+        if (state.error != null && state.submitBlock == null) {
           ScaffoldMessenger.of(context)
               .showSnackBar(SnackBar(content: Text(state.error!)));
         }
@@ -112,6 +114,7 @@ class PresensiSelfiePage extends StatelessWidget {
                   _ValidationCard(event: event, check: check),
                   _PhotoControls(
                     state: state,
+                    onReauthenticate: onReauthenticate,
                     onSubmit: repository == null || event.isDemo
                         ? null
                         : () => context.read<SelfieCubit>().submit(
@@ -121,7 +124,7 @@ class PresensiSelfiePage extends StatelessWidget {
                           ),
                     unavailableMessage: event.isDemo
                         ? 'Kegiatan demo. Selfie hanya digunakan untuk pratinjau.'
-                        : 'Pengiriman presensi belum tersedia.',
+                        : 'Pengiriman presensi memerlukan server HTTPS.',
                   ),
                 ],
               ),
@@ -288,11 +291,13 @@ class _PhotoControls extends StatelessWidget {
   const _PhotoControls({
     required this.state,
     required this.onSubmit,
+    required this.onReauthenticate,
     required this.unavailableMessage,
   });
 
   final SelfieState state;
   final VoidCallback? onSubmit;
+  final VoidCallback? onReauthenticate;
   final String unavailableMessage;
 
   @override
@@ -313,7 +318,7 @@ class _PhotoControls extends StatelessWidget {
                         state.photo == null ||
                             state.isBusy ||
                             state.retrying ||
-                            state.submitted
+                            state.isFinished
                         ? null
                         : () => context.read<SelfieCubit>().takePhoto(),
                     icon: const Icon(Icons.restart_alt_rounded),
@@ -338,7 +343,7 @@ class _PhotoControls extends StatelessWidget {
                   foregroundColor: Colors.white,
                   fixedSize: const Size(56, 56),
                 ),
-                onPressed: state.isBusy || state.retrying || state.submitted
+                onPressed: state.isBusy || state.retrying || state.isFinished
                     ? null
                     : () => context.read<SelfieCubit>().takePhoto(),
                 icon: const Icon(Icons.photo_camera_outlined, size: 28),
@@ -357,21 +362,29 @@ class _PhotoControls extends StatelessWidget {
               borderRadius: BorderRadius.circular(10),
             ),
           ),
-          onPressed: state.photo == null || state.isBusy || state.submitted
-              ? null
-              : onSubmit,
-          child: Text(
-            state.isSubmitting
-                ? 'Mengirim presensi…'
-                : state.retrying
-                ? 'Coba Kirim Lagi'
-                : 'Kirim Presensi Sekarang',
-          ),
+          onPressed: switch (state.submitBlock) {
+            AttendanceSubmitBlock.sessionExpired => onReauthenticate,
+            AttendanceSubmitBlock.alreadyRecorded => () => Navigator.of(
+              context,
+            ).maybePop(),
+            null when state.photo == null || state.isBusy || state.submitted =>
+              null,
+            null => onSubmit,
+          },
+          child: Text(switch (state.submitBlock) {
+            AttendanceSubmitBlock.sessionExpired => 'Masuk Ulang',
+            AttendanceSubmitBlock.alreadyRecorded => 'Kembali ke Kegiatan',
+            null when state.isSubmitting => 'Mengirim presensi…',
+            null when state.retrying => 'Coba Kirim Lagi',
+            null => 'Kirim Presensi Sekarang',
+          }),
         ),
-        if (onSubmit == null) ...[
+        if (state.submitBlock != null || onSubmit == null) ...[
           const SizedBox(height: 8),
           Text(
-            unavailableMessage,
+            state.submitBlock != null
+                ? state.error ?? unavailableMessage
+                : unavailableMessage,
             textAlign: TextAlign.center,
             style: const TextStyle(color: _muted),
           ),

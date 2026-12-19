@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:equatable/equatable.dart';
 
 import '../../domain/attendance_check.dart';
+import '../../domain/repositories/attendance_repository.dart';
 
 class SelfieState extends Equatable {
   const SelfieState({
@@ -13,6 +14,7 @@ class SelfieState extends Equatable {
     this.isSubmitting = false,
     this.retrying = false,
     this.submitted = false,
+    this.submitBlock,
   });
 
   final File? photo;
@@ -22,6 +24,9 @@ class SelfieState extends Equatable {
   final bool isSubmitting;
   final bool retrying;
   final bool submitted;
+  final AttendanceSubmitBlock? submitBlock;
+
+  bool get isFinished => submitted || submitBlock != null;
 
   @override
   List<Object?> get props => [
@@ -32,5 +37,6 @@ class SelfieState extends Equatable {
     isSubmitting,
     retrying,
     submitted,
+    submitBlock,
   ];
 }

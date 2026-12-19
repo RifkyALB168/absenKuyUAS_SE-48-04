@@ -12,4 +12,6 @@ Klien mengirim `Authorization: Bearer <token>` dan `Idempotency-Key`, dengan fie
 
 Respons pertama `201 {"id": ..., "status": "hadir"}`. Pengulangan kunci yang sama mengembalikan `200` dengan catatan yang sama. Kunci lain untuk peserta dan kegiatan yang sudah tercatat menghasilkan `409 ALREADY_ATTENDED`. Keputusan ditolak menggunakan field `code`.
 
-Flutter memakai `AttendanceApi` yang menerima base URL dan pembaca token sesi. Setelah M1 tersedia, berikan repository itu ke `MainPage` dan sediakan data kegiatan API ke `EventListPage`. Alur demo menguji GPS serta kamera lokal, sementara pengiriman tersedia bagi kegiatan server yang sah.
+Flutter memakai `AttendanceApi` dengan token sesi dan `API_BASE_URL` HTTPS. Aplikasi menyambungkan repository ke detail kegiatan dari tab Anggota dan Kelola UKM. Saat koneksi putus atau hasil kiriman belum dapat dipastikan, tombol **Coba Kirim Lagi** memakai selfie, koordinat, dan `Idempotency-Key` yang sama selama halaman selfie masih terbuka. Respons `401` menampilkan aksi **Masuk Ulang**. Respons `409 ALREADY_ATTENDED` menampilkan bahwa presensi sudah tercatat.
+
+Daniartha dapat memverifikasi catatan pada `GET /attendances/me` dan `GET /attendances/:id`. Khalifa dapat memeriksa peserta pada `GET /events/:id/attendances` sebagai Pengurus UKM. Notifikasi konfirmasi dipicu setelah aplikasi menerima respons `201` atau pemulihan kiriman `200` dengan `status: hadir`.
