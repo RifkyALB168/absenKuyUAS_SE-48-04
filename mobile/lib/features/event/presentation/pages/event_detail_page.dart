@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 
 import '../../../../core/error/error.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -16,6 +17,7 @@ import '../../domain/entities/event.dart';
 import '../../domain/repositories/event_repository.dart';
 import 'event_form_page.dart';
 import 'kegiatan.dart';
+import '../widgets/geofence_map_preview.dart';
 
 class EventDetailPage extends StatefulWidget {
   const EventDetailPage({
@@ -31,6 +33,7 @@ class EventDetailPage extends StatefulWidget {
     this.loadEvent,
     this.onReauthenticate,
     this.leaveRepository = const LeaveRemoteDataSource(),
+    this.mapTileProvider,
   });
 
   final Kegiatan kegiatan;
@@ -44,6 +47,9 @@ class EventDetailPage extends StatefulWidget {
   final Future<Event> Function()? loadEvent;
   final VoidCallback? onReauthenticate;
   final LeaveRepository leaveRepository;
+
+  /// Penyedia tile peta untuk test (tanpa jaringan).
+  final TileProvider? mapTileProvider;
 
   @override
   State<EventDetailPage> createState() => _EventDetailPageState();
@@ -223,6 +229,23 @@ class _EventDetailPageState extends State<EventDetailPage> {
         ],
         Text(kegiatan.lokasi),
         const SizedBox(height: 8),
+        if (event != null || managedEvent != null) ...[
+          SizedBox(
+            height: 200,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: GeofenceMapPreview(
+                latitude: event?.latitude ?? managedEvent!.latitude,
+                longitude: event?.longitude ?? managedEvent!.longitude,
+                radiusMeter: event?.radiusMeters ?? managedEvent!.radiusMeters,
+                centerLabel: kegiatan.lokasi,
+                showTooltip: false,
+                tileProvider: widget.mapTileProvider,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
         if (event == null) ...[
           Text('${kegiatan.tanggal} · ${kegiatan.jam}'),
           const SizedBox(height: 8),
