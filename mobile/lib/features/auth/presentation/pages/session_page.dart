@@ -128,6 +128,7 @@ class _SessionPageState extends State<SessionPage> {
 
     return ManageGroupPage(
       initialGroupId: managedGroupId,
+      reminders: ReminderSync.instance,
       onReauthenticate: _returnToLogin,
       onSignOut: () => _returnToLogin(revoke: true),
       onOpenEvents: (group) => Navigator.of(context).push<void>(
