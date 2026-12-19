@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/api_config.dart';
+import '../../../../core/widgets/widgets.dart';
 import '../../../../data/database/database_helper.dart';
 import '../../../attendance/domain/repositories/attendance_repository.dart';
 import '../../../auth/presentation/pages/login_page.dart';
@@ -138,7 +139,38 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
     _TabItem(
       label: 'Kegiatan',
       icon: Icons.groups_rounded,
-      page: EventListPage(attendanceRepository: _attendance),
+      page: BlocBuilder<GroupsCubit, GroupsState>(
+        builder: (context, state) {
+          if (state.failure case final failure?) {
+            return Scaffold(
+              appBar: AppBar(title: const Text('Kegiatan')),
+              body: AppErrorView(
+                failure: failure,
+                onRetry: _groups.load,
+                onReauthenticate: _reauthenticate,
+              ),
+            );
+          }
+          final group = state.active;
+          if (group == null) {
+            return Scaffold(
+              appBar: AppBar(title: const Text('Kegiatan')),
+              body: state.status == GroupLoadStatus.loading
+                  ? const AppLoadingView(message: 'Memuat UKM...')
+                  : const AppStateView.empty(
+                      title: 'Belum ada UKM aktif',
+                      message:
+                          'Gabung ke UKM dari Beranda untuk melihat kegiatan.',
+                    ),
+            );
+          }
+          return EventListPage(
+            group: group,
+            attendanceRepository: _attendance,
+            onReauthenticate: _reauthenticate,
+          );
+        },
+      ),
     ),
     // Riwayat kehadiran (Daniartha, M6)
     _TabItem(

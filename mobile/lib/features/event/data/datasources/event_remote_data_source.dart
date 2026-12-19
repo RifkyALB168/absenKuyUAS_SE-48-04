@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../../../../core/error/error.dart';
 import '../../domain/entities/event.dart';
 import '../models/event_model.dart';
 
@@ -22,6 +23,17 @@ class EventRemoteFailure implements Exception {
   final String message;
   final int? statusCode;
   final String? code;
+
+  AppFailure toAppFailure() {
+    final status = statusCode;
+    if (status == null) {
+      return ErrorMapper.fromException(this, fallbackMessage: message);
+    }
+    return ErrorMapper.fromHttpResponse(status, {
+      'code': code,
+      'message': message,
+    });
+  }
 
   @override
   String toString() => message;

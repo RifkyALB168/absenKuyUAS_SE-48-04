@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/error/error.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/database/database_helper.dart';
+import '../../../event/presentation/pages/event_list_page.dart';
 import '../../../group/presentation/pages/manage_group_page.dart';
 import '../../../home/presentation/pages/main_page.dart';
 import '../../../profile/data/datasources/profile_remote_datasource.dart';
@@ -112,6 +113,15 @@ class _SessionPageState extends State<SessionPage> {
       initialGroupId: managedGroupId,
       onReauthenticate: _returnToLogin,
       onSignOut: () => _returnToLogin(revoke: true),
+      onOpenEvents: (group) => Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => EventListPage(
+            group: group,
+            showBackButton: true,
+            onReauthenticate: _returnToLogin,
+          ),
+        ),
+      ),
     );
   }
 
