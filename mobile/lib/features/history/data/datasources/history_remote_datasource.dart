@@ -4,19 +4,10 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
+import '../../../../core/error/error.dart';
 import '../../domain/entities/attendance_history_item.dart';
 import '../../domain/repositories/history_repository.dart';
 import '../models/attendance_history_model.dart';
-
-class HistoryApiException implements Exception {
-  const HistoryApiException(this.message, {this.statusCode});
-
-  final String message;
-  final int? statusCode;
-
-  @override
-  String toString() => message;
-}
 
 class HistoryRemoteDataSource implements HistoryRepository {
   HistoryRemoteDataSource({
@@ -43,7 +34,11 @@ class HistoryRemoteDataSource implements HistoryRepository {
         ? payload['data'] as List
         : null;
     if (rawList == null) {
-      throw const HistoryApiException('Format data riwayat tidak valid.');
+      throw const AppFailure(
+        code: AppErrorCode.invalidResponse,
+        title: 'Format Data Tidak Sesuai',
+        message: 'Format data riwayat tidak valid.',
+      );
     }
     return rawList
         .whereType<Map<String, dynamic>>()
@@ -55,7 +50,13 @@ class HistoryRemoteDataSource implements HistoryRepository {
   Future<AttendanceHistoryItem> getHistoryDetail(String id) async {
     final trimmed = id.trim();
     if (trimmed.isEmpty) {
-      throw const HistoryApiException('ID riwayat tidak valid.');
+      throw const AppFailure(
+        code: AppErrorCode.validation,
+        title: 'Periksa Kembali Data',
+        message: 'ID riwayat tidak valid.',
+        statusCode: 400,
+        canRetry: false,
+      );
     }
     final payload = await _getJson(['attendances', trimmed]);
     final rawMap = payload is Map<String, dynamic> && payload['data'] is Map
@@ -64,7 +65,11 @@ class HistoryRemoteDataSource implements HistoryRepository {
         ? payload
         : null;
     if (rawMap == null) {
-      throw const HistoryApiException('Format detail riwayat tidak valid.');
+      throw const AppFailure(
+        code: AppErrorCode.invalidResponse,
+        title: 'Format Data Tidak Sesuai',
+        message: 'Format detail riwayat tidak valid.',
+      );
     }
     return AttendanceHistoryModel.fromJson(rawMap);
   }
@@ -75,14 +80,15 @@ class HistoryRemoteDataSource implements HistoryRepository {
   }) async {
     final token = await accessToken();
     if (token == null || token.trim().isEmpty) {
-      throw const HistoryApiException(
-        'Sesi berakhir. Silakan masuk kembali.',
-        statusCode: 401,
-      );
+      throw const AppFailure.unauthorized();
     }
     final validScheme = baseUrl.scheme == 'https' || baseUrl.scheme == 'http';
     if (!validScheme || baseUrl.host.isEmpty) {
-      throw const HistoryApiException('Koneksi riwayat belum tersedia.');
+      throw const AppFailure(
+        code: AppErrorCode.unknown,
+        title: 'Terjadi Kesalahan',
+        message: 'Koneksi riwayat belum tersedia.',
+      );
     }
 
     final uri = Uri(
@@ -110,18 +116,19 @@ class HistoryRemoteDataSource implements HistoryRepository {
 
       final decoded = _decode(response.body);
       if (response.statusCode == 200) return decoded;
-      throw _failure(response.statusCode, decoded);
+      throw ErrorMapper.fromHttpResponse(
+        response.statusCode,
+        decoded,
+        fallbackMessage: 'Gagal memuat riwayat kehadiran. Silakan coba lagi.',
+      );
     } on SocketException {
-      throw const HistoryApiException(
-        'Tidak ada koneksi internet. Periksa jaringan Anda lalu coba lagi.',
-      );
+      throw const AppFailure.offline();
     } on TimeoutException {
-      throw const HistoryApiException(
-        'Server tidak merespons. Silakan coba lagi.',
-      );
+      throw const AppFailure.timeout();
     } on http.ClientException {
-      throw const HistoryApiException(
-        'Koneksi ke server terputus. Silakan coba lagi.',
+      throw const AppFailure.offline(
+        message:
+            'Koneksi ke server terputus. Periksa jaringan Anda lalu coba lagi.',
       );
     } finally {
       if (client == null) transport.close();
@@ -135,23 +142,6 @@ class HistoryRemoteDataSource implements HistoryRepository {
     } on FormatException {
       return null;
     }
-  }
-
-  HistoryApiException _failure(int statusCode, Object? decoded) {
-    final serverMessage = decoded is Map<String, dynamic>
-        ? decoded['message']?.toString().trim()
-        : null;
-    final message = switch (statusCode) {
-      401 => 'Sesi berakhir. Silakan masuk kembali.',
-      403 => 'Anda tidak memiliki akses untuk melihat riwayat ini.',
-      404 => 'Data riwayat kehadiran tidak ditemukan.',
-      >= 500 => 'Server sedang bermasalah. Silakan coba lagi nanti.',
-      _ =>
-        (serverMessage != null && serverMessage.isNotEmpty)
-            ? serverMessage
-            : 'Gagal memuat riwayat kehadiran. Silakan coba lagi.',
-    };
-    return HistoryApiException(message, statusCode: statusCode);
   }
 }
 
@@ -173,9 +163,8 @@ class DummyHistoryRepository implements HistoryRepository {
   Future<AttendanceHistoryItem> getHistoryDetail(String id) async {
     return dummyHistoryItems.firstWhere(
       (item) => item.id == id,
-      orElse: () => throw const HistoryApiException(
-        'Data riwayat kehadiran tidak ditemukan.',
-        statusCode: 404,
+      orElse: () => throw const AppFailure.notFound(
+        message: 'Data riwayat kehadiran tidak ditemukan.',
       ),
     );
   }

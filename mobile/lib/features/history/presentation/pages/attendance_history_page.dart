@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/error/error.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/widgets.dart';
 import '../../data/datasources/history_remote_datasource.dart';
 import '../../domain/entities/attendance_history_item.dart';
 import '../../domain/repositories/history_repository.dart';
@@ -17,10 +18,12 @@ class AttendanceHistoryPage extends StatelessWidget {
     super.key,
     this.repository,
     this.authToken,
+    this.onReauthenticate,
   });
 
   final HistoryRepository? repository;
   final String? authToken;
+  final VoidCallback? onReauthenticate;
 
   @override
   Widget build(BuildContext context) {
@@ -28,15 +31,19 @@ class AttendanceHistoryPage extends StatelessWidget {
       create: (_) =>
           HistoryCubit(repository ?? const DummyHistoryRepository())
             ..loadHistory(),
-      child: _AttendanceHistoryView(authToken: authToken),
+      child: _AttendanceHistoryView(
+        authToken: authToken,
+        onReauthenticate: onReauthenticate,
+      ),
     );
   }
 }
 
 class _AttendanceHistoryView extends StatelessWidget {
-  const _AttendanceHistoryView({this.authToken});
+  const _AttendanceHistoryView({this.authToken, this.onReauthenticate});
 
   final String? authToken;
+  final VoidCallback? onReauthenticate;
 
   @override
   Widget build(BuildContext context) {
@@ -76,12 +83,16 @@ class _AttendanceHistoryView extends StatelessWidget {
           listenWhen: (previous, current) =>
               current.status == HistoryLoadStatus.error &&
               current.items.isNotEmpty &&
-              current.errorMessage != previous.errorMessage,
+              current.failure != null &&
+              !current.failure!.isOffline &&
+              !current.failure!.isUnauthorized &&
+              current.failure != previous.failure,
           listener: (context, state) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(
-                  state.errorMessage ?? 'Gagal menyegarkan riwayat kehadiran.',
+                  state.failure?.message ??
+                      'Gagal menyegarkan riwayat kehadiran.',
                 ),
               ),
             );
@@ -89,27 +100,33 @@ class _AttendanceHistoryView extends StatelessWidget {
           builder: (context, state) {
             if (state.status == HistoryLoadStatus.initial ||
                 state.status == HistoryLoadStatus.loading) {
-              return const Center(
-                child: CircularProgressIndicator(color: AppColors.primary),
+              return const AppLoadingView(
+                message: 'Memuat riwayat kehadiran...',
               );
             }
 
+            final failure = state.failure;
             if (state.status == HistoryLoadStatus.error &&
-                state.items.isEmpty) {
-              return _ErrorView(
-                message:
-                    state.errorMessage ??
-                    'Gagal memuat riwayat kehadiran. Silakan coba lagi.',
+                failure != null &&
+                (state.items.isEmpty || failure.isUnauthorized)) {
+              return AppErrorView(
+                failure: failure,
                 onRetry: () => context.read<HistoryCubit>().loadHistory(),
+                onReauthenticate: onReauthenticate,
               );
             }
 
             final cubit = context.read<HistoryCubit>();
             final filteredItems = state.filteredItems;
+            final showOfflineBanner =
+                state.status == HistoryLoadStatus.error &&
+                (failure?.isOffline ?? false);
 
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (showOfflineBanner)
+                  AppOfflineBanner(onRetry: cubit.refresh),
                 SemesterOverviewCard(
                   hadirCount: state.hadirCount,
                   izinCount: state.izinCount,
@@ -130,10 +147,20 @@ class _AttendanceHistoryView extends StatelessWidget {
                     color: AppColors.primary,
                     onRefresh: cubit.refresh,
                     child: filteredItems.isEmpty
-                        ? _EmptyView(
-                            isFiltered: state.items.isNotEmpty,
-                            onResetFilter: () =>
-                                cubit.selectFilter(HistoryFilter.semua),
+                        ? AppStateView.empty(
+                            icon: Icons.history_toggle_off_rounded,
+                            title: state.items.isNotEmpty
+                                ? 'Tidak ada riwayat pada kategori ini'
+                                : 'Belum ada riwayat kehadiran',
+                            message: state.items.isNotEmpty
+                                ? 'Coba pilih kategori lain atau tampilkan semua riwayat.'
+                                : 'Catatan presensi dan pengajuan izin Anda akan tampil di sini.',
+                            actionLabel: state.items.isNotEmpty
+                                ? 'Tampilkan Semua'
+                                : null,
+                            onAction: state.items.isNotEmpty
+                                ? () => cubit.selectFilter(HistoryFilter.semua)
+                                : null,
                           )
                         : ListView.separated(
                             physics: const AlwaysScrollableScrollPhysics(),
@@ -151,129 +178,6 @@ class _AttendanceHistoryView extends StatelessWidget {
               ],
             );
           },
-        ),
-      ),
-    );
-  }
-}
-
-class _EmptyView extends StatelessWidget {
-  const _EmptyView({required this.isFiltered, required this.onResetFilter});
-
-  final bool isFiltered;
-  final VoidCallback onResetFilter;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 48),
-      children: [
-        const Icon(
-          Icons.history_toggle_off_rounded,
-          size: 56,
-          color: AppColors.textSecondary,
-        ),
-        const SizedBox(height: 12),
-        Text(
-          isFiltered
-              ? 'Tidak ada riwayat pada kategori ini'
-              : 'Belum ada riwayat kehadiran',
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          isFiltered
-              ? 'Coba pilih kategori lain atau tampilkan semua riwayat.'
-              : 'Catatan presensi dan pengajuan izin Anda akan tampil di sini.',
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            color: AppColors.textSecondary,
-            fontSize: 13,
-            height: 1.4,
-          ),
-        ),
-        if (isFiltered) ...[
-          const SizedBox(height: 16),
-          Center(
-            child: OutlinedButton(
-              onPressed: onResetFilter,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.primary,
-                side: const BorderSide(color: AppColors.primary),
-                minimumSize: const Size(160, AppTheme.minTouchTarget),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppTheme.controlRadius),
-                ),
-              ),
-              child: const Text('Tampilkan Semua'),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class _ErrorView extends StatelessWidget {
-  const _ErrorView({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.error_outline_rounded,
-              size: 56,
-              color: AppColors.error,
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'Gagal Memuat Riwayat',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 13,
-                height: 1.4,
-              ),
-            ),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              onPressed: onRetry,
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: AppColors.surface,
-                minimumSize: const Size(160, AppTheme.minTouchTarget),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppTheme.controlRadius),
-                ),
-              ),
-              icon: const Icon(Icons.refresh_rounded, size: 18),
-              label: const Text('Coba Lagi'),
-            ),
-          ],
         ),
       ),
     );

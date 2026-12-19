@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/widgets.dart';
 import '../../../event/presentation/widgets/geofence_map_preview.dart';
 import '../../domain/entities/attendance_history_item.dart';
 
@@ -59,11 +60,13 @@ class AttendanceDetailPage extends StatelessWidget {
         ),
       ),
       body: record == null
-          ? const Center(
-              child: Text(
-                'Data tidak ditemukan',
-                style: TextStyle(color: AppColors.textSecondary, fontSize: 16),
-              ),
+          ? AppStateView.empty(
+              icon: Icons.search_off_rounded,
+              title: 'Data Riwayat Tidak Ditemukan',
+              message:
+                  'Catatan presensi ini sudah tidak tersedia atau telah dihapus.',
+              actionLabel: 'Kembali',
+              onAction: () => Navigator.of(context).maybePop(),
             )
           : SingleChildScrollView(
               padding: const EdgeInsets.all(16),
@@ -325,7 +328,7 @@ class AttendanceDetailPage extends StatelessWidget {
             height: 300,
             color: AppColors.background,
             alignment: Alignment.center,
-            child: const CircularProgressIndicator(color: AppColors.primary),
+            child: const AppLoadingView(compact: true),
           );
         },
         errorBuilder: (context, error, stackTrace) =>
