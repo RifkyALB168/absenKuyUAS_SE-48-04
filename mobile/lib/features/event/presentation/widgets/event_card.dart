@@ -32,8 +32,13 @@ class EventCard extends StatelessWidget {
           children: <Widget>[
             Row(
               children: <Widget>[
-                _Chip(text: kegiatan.kelompok, tinted: true),
-                const Spacer(),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: _Chip(text: kegiatan.kelompok, tinted: true),
+                  ),
+                ),
+                const SizedBox(width: 8),
                 _StatusChip(status: kegiatan.status),
               ],
             ),
@@ -59,19 +64,21 @@ class EventCard extends StatelessWidget {
             const Divider(height: 22, color: AppColors.border),
             Row(
               children: <Widget>[
-                const Icon(
-                  Icons.groups_outlined,
-                  size: 15,
-                  color: AppColors.textSecondary,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  '${kegiatan.hadir}/${kegiatan.total} anggota hadir',
-                  style: const TextStyle(
-                    fontSize: 11,
+                if (kegiatan.hadir != null && kegiatan.total != null) ...[
+                  const Icon(
+                    Icons.groups_outlined,
+                    size: 15,
                     color: AppColors.textSecondary,
                   ),
-                ),
+                  const SizedBox(width: 6),
+                  Text(
+                    '${kegiatan.hadir}/${kegiatan.total} anggota hadir',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
                 const Spacer(),
                 const Icon(
                   Icons.chevron_right,
@@ -126,6 +133,8 @@ class _Chip extends StatelessWidget {
     ),
     child: Text(
       text,
+      overflow: TextOverflow.ellipsis,
+      maxLines: 1,
       style: TextStyle(
         fontSize: 10,
         fontWeight: FontWeight.w700,
@@ -158,6 +167,11 @@ class _StatusChip extends StatelessWidget {
         'Ditutup',
         AppColors.textSecondary,
         AppColors.background,
+      ),
+      StatusKegiatan.dibatalkan => (
+        'Dibatalkan',
+        AppColors.errorText,
+        AppColors.errorTint,
       ),
     };
 

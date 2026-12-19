@@ -7,9 +7,8 @@ import '../bloc/login_event.dart';
 import '../bloc/login_state.dart';
 import '../widgets/login_mode_selector.dart';
 import 'forgot_password_page.dart';
-import 'verify_email_page.dart';
+import 'session_page.dart';
 import 'register_page.dart';
-import '../../../home/presentation/pages/main_page.dart';
 
 class LoginPage extends StatelessWidget {
   const LoginPage({super.key});
@@ -36,11 +35,7 @@ class LoginView extends StatelessWidget {
             if (state.status == LoginStatus.authenticated) {
               Navigator.pushReplacement(
                 context,
-                MaterialPageRoute(
-                  builder: (context) => state.emailVerified
-                      ? const MainPage()
-                      : const VerifyEmailPage(),
-                ),
+                MaterialPageRoute(builder: (_) => const SessionPage()),
               );
             }
 

@@ -24,7 +24,7 @@ Penerima harus masuk dengan email yang diundang dan email itu sudah terverifikas
 
 ## Layanan email
 
-`mailer.mjs` masih sementara dan selalu gagal (`503`) sampai diganti layanan email sungguhan. Fungsinya menerima `{ to, groupName, inviterName, token, expiresAt }`. Untuk pengembangan lokal, isi `INVITATION_DEV_LOG=true` di `.env` supaya token tercetak di konsol server.
+`mailer.mjs` mengirim lewat `src/email/email.service.mjs`, jadi butuh `SMTP_*` dan `APP_URL` di `.env`. Jika belum lengkap, undangan dijawab `503` dan tidak dibuat. Penerima menempelkan tautan dari email di aplikasi, karena tautan belum membuka aplikasi langsung. Untuk pengembangan lokal, isi `INVITATION_DEV_LOG=true` supaya token tercetak di konsol server tanpa mengirim email.
 
 ## Uji
 

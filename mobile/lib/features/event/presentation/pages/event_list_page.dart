@@ -1,8 +1,15 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/error/error.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/widgets.dart';
 import '../../../attendance/domain/repositories/attendance_repository.dart';
+import '../../../group/domain/entities/ukm.dart';
+import '../../data/datasources/event_remote_data_source.dart';
+import '../../data/repositories/event_repository_impl.dart';
+import '../../domain/entities/event.dart';
+import '../../domain/repositories/event_repository.dart';
 import 'kegiatan.dart';
 import '../widgets/event_card.dart';
 import 'event_form_page.dart';
@@ -12,25 +19,82 @@ import 'event_detail_page.dart';
 ///
 /// Judul halaman mengikuti desain "Kegiatan: Kelola Kegiatan & Aktivitasmu".
 /// Kartu membuka detail; tombol Buat Kegiatan membuka form M3.
-class EventListPage extends StatelessWidget {
-  const EventListPage({super.key, this.attendanceRepository, this.activities});
+class EventListPage extends StatefulWidget {
+  const EventListPage({
+    super.key,
+    this.attendanceRepository,
+    this.eventRepository,
+    this.activities,
+    this.group,
+    this.onReauthenticate,
+    this.showBackButton = false,
+  });
 
   final AttendanceRepository? attendanceRepository;
+  final EventRepository? eventRepository;
   final List<Kegiatan>? activities;
+  final Ukm? group;
+  final VoidCallback? onReauthenticate;
+  final bool showBackButton;
+
+  @override
+  State<EventListPage> createState() => _EventListPageState();
+}
+
+class _EventListPageState extends State<EventListPage> {
+  late final _sessionRepository = EventRepositoryImpl.forSession();
+  late Future<List<Event>>? _events;
+
+  EventRepository get _repository =>
+      widget.eventRepository ?? _sessionRepository;
+
+  Future<List<Event>>? _loadEvents() {
+    final group = widget.group;
+    return group == null
+        ? null
+        : _repository.getGroupEvents(group.id.toString());
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _events = _loadEvents();
+  }
+
+  @override
+  void didUpdateWidget(covariant EventListPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.group?.id != widget.group?.id ||
+        oldWidget.eventRepository != widget.eventRepository) {
+      _events = _loadEvents();
+    }
+  }
+
+  Future<void> _refresh() async {
+    final events = _loadEvents();
+    setState(() {
+      _events = events;
+    });
+    try {
+      await events;
+    } catch (_) {
+      // FutureBuilder menampilkan kegagalan, termasuk saat menarik untuk refresh.
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final items = activities ?? daftarKegiatan;
+    final group = widget.group;
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         toolbarHeight: 66,
-        automaticallyImplyLeading: false,
-        title: const Column(
+        automaticallyImplyLeading: widget.showBackButton,
+        title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            Text(
+            const Text(
               'Kegiatan',
               style: TextStyle(
                 fontSize: 18,
@@ -38,10 +102,12 @@ class EventListPage extends StatelessWidget {
                 color: AppColors.textPrimary,
               ),
             ),
-            SizedBox(height: 2),
+            const SizedBox(height: 2),
             Text(
-              'Kelola Kegiatan & Aktivitasmu',
-              style: TextStyle(
+              group?.name ?? 'Kelola Kegiatan & Aktivitasmu',
+              overflow: TextOverflow.ellipsis,
+              maxLines: 1,
+              style: const TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w500,
                 color: AppColors.textSecondary,
@@ -50,54 +116,117 @@ class EventListPage extends StatelessWidget {
           ],
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
-        children: <Widget>[
-          SizedBox(
-            width: double.infinity,
-            height: 46,
-            child: FilledButton.icon(
-              onPressed: () => _openForm(context),
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: AppColors.surface,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppTheme.controlRadius),
-                ),
+      body: group == null
+          ? _buildList(context, widget.activities ?? daftarKegiatan)
+          : FutureBuilder<List<Event>>(
+              future: _events,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState != ConnectionState.done) {
+                  return const AppLoadingView(message: 'Memuat kegiatan...');
+                }
+                if (snapshot.hasError) {
+                  final error = snapshot.error!;
+                  final failure = error is EventRemoteFailure
+                      ? error.toAppFailure()
+                      : ErrorMapper.fromException(error);
+                  return AppErrorView(
+                    failure: failure,
+                    onRetry: _refresh,
+                    onReauthenticate: widget.onReauthenticate,
+                  );
+                }
+                return RefreshIndicator(
+                  onRefresh: _refresh,
+                  child: _buildList(context, [
+                    for (final event in snapshot.data!)
+                      Kegiatan.fromEvent(event, group.name),
+                  ]),
+                );
+              },
+            ),
+    );
+  }
+
+  Widget _buildList(BuildContext context, List<Kegiatan> items) => ListView(
+    physics: const AlwaysScrollableScrollPhysics(),
+    padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+    children: <Widget>[
+      if (widget.group?.isManaged ?? true) ...[
+        SizedBox(
+          width: double.infinity,
+          height: 46,
+          child: FilledButton.icon(
+            onPressed: () => _openForm(context),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: AppColors.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppTheme.controlRadius),
               ),
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text(
-                'Buat Kegiatan',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-              ),
+            ),
+            icon: const Icon(Icons.add, size: 18),
+            label: const Text(
+              'Buat Kegiatan',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
             ),
           ),
-          const SizedBox(height: 16),
-          _FilterRow(count: items.length),
-          const SizedBox(height: 14),
-          for (final Kegiatan kegiatan in items) ...<Widget>[
-            EventCard(
-              kegiatan: kegiatan,
-              onTap: () => Navigator.of(context).push<void>(
-                MaterialPageRoute<void>(
-                  builder: (_) => EventDetailPage(
-                    kegiatan: kegiatan,
-                    attendanceRepository: attendanceRepository,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-          ],
-        ],
+        ),
+        const SizedBox(height: 16),
+      ],
+      _FilterRow(count: items.length),
+      const SizedBox(height: 14),
+      if (items.isEmpty)
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: 28),
+          child: Center(child: Text('Belum ada kegiatan di UKM ini.')),
+        ),
+      for (final Kegiatan kegiatan in items) ...<Widget>[
+        EventCard(
+          kegiatan: kegiatan,
+          onTap: () => _openDetail(context, kegiatan),
+        ),
+        const SizedBox(height: 12),
+      ],
+    ],
+  );
+
+  void _openDetail(BuildContext context, Kegiatan kegiatan) {
+    final group = widget.group;
+    final id = kegiatan.id;
+    final repository = _repository;
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => EventDetailPage(
+          kegiatan: kegiatan,
+          attendanceRepository: widget.attendanceRepository,
+          onReauthenticate: widget.onReauthenticate,
+          loadDetail: id == null || group == null
+              ? null
+              : () async {
+                  final event = await repository.getEventById(id);
+                  if (event.id != id || event.groupId != group.id.toString()) {
+                    throw const EventRemoteFailure(
+                      message: 'Detail kegiatan tidak sesuai dengan UKM aktif.',
+                    );
+                  }
+                  return Kegiatan.fromEvent(event, group.name);
+                },
+        ),
       ),
     );
   }
 
-  void _openForm(BuildContext context) {
-    Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(builder: (_) => const EventFormPage()),
+  Future<void> _openForm(BuildContext context) async {
+    final group = widget.group;
+    final created = await Navigator.of(context).push<Event>(
+      MaterialPageRoute<Event>(
+        builder: (_) => EventFormPage(
+          repository: group == null ? widget.eventRepository : _repository,
+          groupId: group?.id.toString(),
+        ),
+      ),
     );
+    if (mounted && group != null && created != null) await _refresh();
   }
 }
 

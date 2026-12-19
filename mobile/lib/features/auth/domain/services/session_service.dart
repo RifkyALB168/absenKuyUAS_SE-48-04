@@ -1,4 +1,3 @@
-
 import '../../data/models/user_model.dart';
 import '../repositories/auth_repository.dart';
 
@@ -28,28 +27,24 @@ enum SessionStatus {
   // Sesi dicabut, kedaluwarsa, atau akun tidak aktif. Sesi lokal sudah dihapus.
   invalid,
 
-  // Server tidak terjangkau. Sesi lokal dipertahankan dan data cache dipakai.
+  // Server tidak terjangkau. Sesi lokal dipertahankan untuk percobaan berikutnya.
   unreachable,
 }
 
 class SessionCheck {
   const SessionCheck({
     required this.status,
-    this.emailVerified = false,
     this.loginMode = LoginMode.anggota,
     this.profile,
+    this.error,
   });
 
   final SessionStatus status;
-  final bool emailVerified;
   final LoginMode loginMode;
 
   // Hanya terisi jika status == valid.
   final AuthProfile? profile;
-
-  // True jika pengguna boleh masuk ke aplikasi dengan sesi ini.
-  bool get canEnter =>
-      status == SessionStatus.valid || status == SessionStatus.unreachable;
+  final AuthApiException? error;
 }
 
 // Memulihkan sesi saat aplikasi dibuka: memvalidasi ke server, memperbarui
@@ -77,7 +72,6 @@ class SessionService {
     }
 
     final token = session['token']?.toString() ?? '';
-    final cachedVerified = _asBool(session['email_verified']);
     final cachedMode = _modeFrom(session['login_mode']);
 
     if (token.isEmpty) {
@@ -86,7 +80,9 @@ class SessionService {
     }
 
     // Sesi yang sudah lewat masa berlaku tidak perlu bertanya ke server.
-    final expiresAt = DateTime.tryParse(session['expires_at']?.toString() ?? '');
+    final expiresAt = DateTime.tryParse(
+      session['expires_at']?.toString() ?? '',
+    );
     if (expiresAt != null && !expiresAt.isAfter(_now())) {
       await storage.clearSession();
       return const SessionCheck(status: SessionStatus.invalid);
@@ -105,23 +101,18 @@ class SessionService {
 
       return SessionCheck(
         status: SessionStatus.valid,
-        emailVerified: profile.user.emailVerified,
         loginMode: cachedMode,
         profile: profile,
       );
     } on AuthApiException catch (error) {
       if (_isSessionRejected(error)) {
         await storage.clearSession();
-        return const SessionCheck(status: SessionStatus.invalid);
+        return SessionCheck(status: SessionStatus.invalid, error: error);
       }
 
       // Jaringan putus, timeout, 5xx, 429, atau respons tak dikenal: sesi
       // belum terbukti salah, jadi tidak dihapus.
-      return SessionCheck(
-        status: SessionStatus.unreachable,
-        emailVerified: cachedVerified,
-        loginMode: cachedMode,
-      );
+      return SessionCheck(status: SessionStatus.unreachable, error: error);
     }
   }
 
@@ -163,10 +154,8 @@ class SessionService {
     await storage.clearSession();
   }
 
-  static bool _asBool(Object? value) => value == 1 || value == true;
-
   static LoginMode _modeFrom(Object? value) =>
       value?.toString() == LoginMode.ukm.apiValue
-          ? LoginMode.ukm
-          : LoginMode.anggota;
+      ? LoginMode.ukm
+      : LoginMode.anggota;
 }

@@ -4,6 +4,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/widgets.dart';
+import '../../../leave/data/leave_remote_datasource.dart';
+import '../../../leave/domain/leave.dart';
+import '../../../leave/presentation/leaves_page.dart';
+import '../../../notification/reminder_scope.dart';
+import '../../../notification/reminder_sync.dart';
 import '../../../recap/data/recap_remote_datasource.dart';
 import '../../../recap/domain/recap_repository.dart';
 import '../../../recap/presentation/pages/recap_events_page.dart';
@@ -24,20 +29,27 @@ class ManageGroupPage extends StatelessWidget {
     super.key,
     this.repository = const GroupRemoteDataSource(),
     this.recapRepository = const RecapRemoteDataSource(),
+    this.leaveRepository = const LeaveRemoteDataSource(),
     this.initialGroupId,
     this.onReauthenticate,
+    this.onSignOut,
     this.onOpenEvents,
-    this.onOpenLeaves,
+    this.reminders,
   });
 
   final GroupRepository repository;
   final RecapRepository recapRepository;
+  final LeaveRepository leaveRepository;
   final int? initialGroupId;
   final VoidCallback? onReauthenticate;
+  final VoidCallback? onSignOut;
 
   /// Pintasan tampil nonaktif selama halaman tujuannya belum dipasang.
   final ValueChanged<Ukm>? onOpenEvents;
-  final ValueChanged<Ukm>? onOpenLeaves;
+
+  /// Diisi saat halaman ini menjadi awal sesi (login UKM). Jika dibuka dari
+  /// halaman utama, pengingat sudah disinkronkan di sana.
+  final ReminderSync? reminders;
 
   void _openInvitations(BuildContext context, Ukm group) {
     Navigator.of(context).push<void>(
@@ -63,6 +75,23 @@ class ManageGroupPage extends StatelessWidget {
     );
   }
 
+  void _openLeaves(BuildContext context, Ukm group) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => LeavesPage(
+          group: group,
+          repository: leaveRepository,
+          onReauthenticate: onReauthenticate,
+        ),
+      ),
+    );
+  }
+
+  Widget _withReminders(Widget child) => switch (reminders) {
+    final reminders? => ReminderScope(reminders: reminders, child: child),
+    null => child,
+  };
+
   @override
   Widget build(BuildContext context) {
     return BlocProvider<GroupsCubit>(
@@ -70,59 +99,74 @@ class ManageGroupPage extends StatelessWidget {
           GroupsCubit(repository, selectedId: initialGroupId)..load(),
       child: Scaffold(
         backgroundColor: AppColors.background,
-        appBar: AppBar(title: const Text('Kelola UKM')),
+        appBar: AppBar(
+          title: const Text('Kelola UKM'),
+          actions: [
+            if (onSignOut != null)
+              IconButton(
+                tooltip: 'Keluar dari akun',
+                onPressed: onSignOut,
+                icon: const Icon(Icons.logout_rounded),
+              ),
+          ],
+        ),
         body: SafeArea(
-          child: BlocBuilder<GroupsCubit, GroupsState>(
-            builder: (context, state) {
-              final cubit = context.read<GroupsCubit>();
-              if (state.status == GroupLoadStatus.loading) {
-                return const AppLoadingView(message: 'Memuat UKM...');
-              }
-              final failure = state.failure;
-              final group = state.activeManaged;
-              if (failure != null &&
-                  (group == null || failure.isUnauthorized)) {
-                return AppErrorView(
-                  failure: failure,
-                  onRetry: cubit.load,
-                  onReauthenticate: onReauthenticate,
-                );
-              }
-              if (group == null) {
-                return AppErrorView.accessDenied(
-                  message:
-                      'Akun ini tidak memiliki akses Pengurus di UKM mana pun.',
-                  onAction: Navigator.of(context).canPop()
-                      ? () => Navigator.of(context).pop()
-                      : null,
-                );
-              }
+          child: _withReminders(
+            BlocBuilder<GroupsCubit, GroupsState>(
+              builder: (context, state) {
+                final cubit = context.read<GroupsCubit>();
+                if (state.status == GroupLoadStatus.loading) {
+                  return const AppLoadingView(message: 'Memuat UKM...');
+                }
+                final failure = state.failure;
+                final group = state.activeManaged;
+                if (failure != null &&
+                    (group == null || failure.isUnauthorized)) {
+                  return AppErrorView(
+                    failure: failure,
+                    onRetry: cubit.load,
+                    onReauthenticate: onReauthenticate,
+                  );
+                }
+                if (group == null) {
+                  return AppErrorView.accessDenied(
+                    message: 'Akun ini tidak memiliki akses Pengurus di UKM mana pun.',
+                    onAction: Navigator.of(context).canPop()
+                        ? () => Navigator.of(context).pop()
+                        : null,
+                  );
+                }
 
-              return BlocProvider<MembersCubit>(
-                // Cubit baru per UKM, jadi data UKM lain tidak ikut tampil.
-                key: ValueKey(group.id),
-                create: (_) => MembersCubit(repository, group.id)..load(),
-                child: _ManageGroupView(
-                  group: group,
-                  managed: state.managed,
-                  onReauthenticate: onReauthenticate,
-                  shortcuts: [
-                    (
-                      'Undangan',
-                      Icons.mail_outline_rounded,
-                      (group) => _openInvitations(context, group),
-                    ),
-                    ('Kegiatan', Icons.event_outlined, onOpenEvents),
-                    ('Izin', Icons.assignment_outlined, onOpenLeaves),
-                    (
-                      'Rekap',
-                      Icons.bar_chart_rounded,
-                      (group) => _openRecap(context, group),
-                    ),
-                  ],
-                ),
-              );
-            },
+                return BlocProvider<MembersCubit>(
+                  // Cubit baru per UKM, jadi data UKM lain tidak ikut tampil.
+                  key: ValueKey(group.id),
+                  create: (_) => MembersCubit(repository, group.id)..load(),
+                  child: _ManageGroupView(
+                    group: group,
+                    managed: state.managed,
+                    onReauthenticate: onReauthenticate,
+                    shortcuts: [
+                      (
+                        'Undangan',
+                        Icons.mail_outline_rounded,
+                        (group) => _openInvitations(context, group),
+                      ),
+                      ('Kegiatan', Icons.event_outlined, onOpenEvents),
+                      (
+                        'Izin',
+                        Icons.assignment_outlined,
+                        (group) => _openLeaves(context, group),
+                      ),
+                      (
+                        'Rekap',
+                        Icons.bar_chart_rounded,
+                        (group) => _openRecap(context, group),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
           ),
         ),
       ),

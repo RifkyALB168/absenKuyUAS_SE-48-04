@@ -15,9 +15,12 @@ class DatabaseHelper implements SessionStorage {
   // Bisa diganti pada pengujian.
   static TokenStore tokenStore = SecureTokenStore();
 
-  static const int _schemaVersion = 2;
+  static const int _schemaVersion = 3;
 
   static Database? _database;
+
+  /// Dipanggil setiap kali sesi dihapus, mis. untuk membatalkan pengingat.
+  void Function()? onSessionCleared;
 
   Future<Database> get database async {
     if (_database != null) {
@@ -53,8 +56,8 @@ class DatabaseHelper implements SessionStorage {
         ''');
       },
       onUpgrade: (db, oldVersion, newVersion) async {
-        if (oldVersion < 2) {
-          await _upgradeToV2(db);
+        if (oldVersion < 3) {
+          await _upgradeSessionSchema(db);
         }
       },
     );
@@ -63,26 +66,34 @@ class DatabaseHelper implements SessionStorage {
   // Build lama menyimpan token polos di kolom `token`. Pindahkan ke
   // penyimpanan aman lalu kosongkan kolomnya. Jika pemindahan gagal, sesi
   // dihapus supaya token tidak tertinggal polos; pengguna cukup login ulang.
-  Future<void> _upgradeToV2(Database db) async {
-    await db.execute(
-      "ALTER TABLE sessions ADD COLUMN login_mode TEXT NOT NULL DEFAULT 'anggota'",
-    );
-    await db.execute(
-      'ALTER TABLE sessions ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 0',
-    );
-    await db.execute('ALTER TABLE sessions ADD COLUMN last_validated_at TEXT');
+  Future<void> _upgradeSessionSchema(Database db) async {
+    final columns = (await db.rawQuery('PRAGMA table_info(sessions)'))
+        .map((column) => column['name'])
+        .toSet();
+    if (!columns.contains('login_mode')) {
+      await db.execute(
+        "ALTER TABLE sessions ADD COLUMN login_mode TEXT NOT NULL DEFAULT 'anggota'",
+      );
+    }
+    if (!columns.contains('email_verified')) {
+      await db.execute(
+        'ALTER TABLE sessions ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 0',
+      );
+    }
+    if (!columns.contains('last_validated_at')) {
+      await db.execute(
+        'ALTER TABLE sessions ADD COLUMN last_validated_at TEXT',
+      );
+    }
 
     final rows = await db.query('sessions', limit: 1);
     if (rows.isEmpty) return;
 
     final legacyToken = rows.first['token']?.toString() ?? '';
 
-    try {
-      if (legacyToken.isEmpty) {
-        await db.delete('sessions');
-        return;
-      }
+    if (legacyToken.isEmpty) return;
 
+    try {
       await tokenStore.write(legacyToken);
       await db.update('sessions', {'token': ''});
     } catch (_) {
@@ -168,10 +179,7 @@ class DatabaseHelper implements SessionStorage {
 
   // Mengganti token setelah pembaruan sesi di server.
   @override
-  Future<void> replaceToken({
-    required String token,
-    String? expiresAt,
-  }) async {
+  Future<void> replaceToken({required String token, String? expiresAt}) async {
     final db = await database;
 
     await tokenStore.write(token);
@@ -189,5 +197,6 @@ class DatabaseHelper implements SessionStorage {
     } catch (_) {
       // Token sudah tidak terhubung ke sesi mana pun.
     }
+    onSessionCleared?.call();
   }
 }

@@ -11,10 +11,12 @@ import {
 } from './src/storage/index.mjs';
 
 import { registerAttendanceRoute } from './src/attendance/route.mjs';
+import { registerEventsRoutes } from './src/events/route.mjs';
 import { registerHistoryRoutes } from './src/history/route.mjs';
 import { createGroupsRouter } from './src/groups/route.mjs';
 import { sendInvitation } from './src/invitations/mailer.mjs';
 import { createInvitationsRouter } from './src/invitations/route.mjs';
+import { createLeavesRouter } from './src/leaves/route.mjs';
 import { createRecapRouter } from './src/recap/route.mjs';
 import { deletionApiRouter, deletionPagesRouter } from './src/privacy/deletion.routes.mjs';
 
@@ -34,6 +36,8 @@ app.use('/me', deletionApiRouter);
 app.use(deletionPagesRouter);
 // Router API utama.
 const apiRouter = express.Router();
+
+registerEventsRoutes(apiRouter, { authenticate, pool });
 
 // Integrasi fitur attendance.
 registerAttendanceRoute(apiRouter, {
@@ -57,8 +61,11 @@ app.use(apiRouter);
 app.use('/groups', createGroupsRouter({ authenticate, pool }));
 app.use(createInvitationsRouter({ authenticate, pool, sendInvitation }));
 
-// Rekap kegiatan. Tambahkan photoStore setelah penyimpanan foto tersedia.
-app.use(createRecapRouter({ authenticate, pool }));
+// Rekap kegiatan.
+app.use(createRecapRouter({ authenticate, pool, photoStore }));
+
+// Pengajuan izin dan sakit.
+app.use(createLeavesRouter({ authenticate, multer, pool, photoStore }));
 
 // Pemeriksaan server.
 app.get('/health', (req, res) => {

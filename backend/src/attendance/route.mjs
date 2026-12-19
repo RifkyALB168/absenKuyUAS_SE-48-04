@@ -1,4 +1,4 @@
-const maxPhotoBytes = 2 * 1024 * 1024;
+export const maxPhotoBytes = 2 * 1024 * 1024;
 
 export function registerAttendanceRoute(router, { authenticate, multer, pool, photoStore }) {
   const upload = multer({
@@ -48,11 +48,15 @@ export function createAttendanceHandler({ pool, photoStore }) {
       if (!event) return res.status(403).json({ code: 'ATTENDANCE_FORBIDDEN' });
 
       const [[previous]] = await connection.execute(
-        'SELECT id, request_id FROM attendances WHERE event_id = ? AND user_id = ?',
+        'SELECT id, request_id, status FROM attendances WHERE event_id = ? AND user_id = ?',
         [eventId, userId],
       );
-      if (previous) {
-        return requestId === previous.request_id
+      // Peserta yang akhirnya datang tetap bisa presensi walau pernah mengajukan izin.
+      const leaveId = previous?.status?.startsWith('izin_') ? previous.id : null;
+      if (previous && !leaveId) {
+        const code = locationSourceError(req.body);
+        if (code) return res.status(422).json({ code });
+        return previous.status === 'hadir' && requestId === previous.request_id
           ? res.status(200).json({ id: previous.id, status: 'hadir' })
           : res.status(409).json({ code: 'ALREADY_ATTENDED' });
       }
@@ -64,16 +68,30 @@ export function createAttendanceHandler({ pool, photoStore }) {
 
       photoKey = await photoStore.put(req.file.buffer, photoType);
       const recordedAt = receivedAt.toISOString().slice(0, 23).replace('T', ' ');
-      const [insert] = await connection.execute(
-        `INSERT INTO attendances
-          (event_id, user_id, lat, lng, jarak_m, accuracy_m, photo_path, is_mocked, status, request_id, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, FALSE, 'hadir', ?, ?)`,
-        [eventId, userId, result.latitude, result.longitude, result.distance_m,
-          result.accuracy, photoKey, requestId, recordedAt],
-      );
+      const values = [result.latitude, result.longitude, result.distance_m,
+        result.accuracy, photoKey, requestId, recordedAt];
+      let attendanceId = leaveId;
+      if (leaveId) {
+        await connection.execute(
+          `UPDATE attendances
+              SET lat = ?, lng = ?, jarak_m = ?, accuracy_m = ?, photo_path = ?,
+                  request_id = ?, created_at = ?, is_mocked = FALSE, status = 'hadir'
+            WHERE id = ?`,
+          [...values, leaveId],
+        );
+      } else {
+        const [insert] = await connection.execute(
+          `INSERT INTO attendances
+            (lat, lng, jarak_m, accuracy_m, photo_path, request_id, created_at,
+             event_id, user_id, is_mocked, status)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, FALSE, 'hadir')`,
+          [...values, eventId, userId],
+        );
+        attendanceId = insert.insertId;
+      }
       committing = true;
       await connection.commit();
-      return res.status(201).json({ id: insert.insertId, status: 'hadir' });
+      return res.status(201).json({ id: attendanceId, status: 'hadir' });
     } catch (error) {
       if (photoKey && !committing) {
         try {
@@ -107,8 +125,8 @@ export function validateAttendance(event, fields, now) {
     return { code: 'EVENT_UNAVAILABLE' };
   }
   if (+now < open || +now >= close) return { code: 'WINDOW_CLOSED' };
-  if (fields?.is_mocked === 'true') return { code: 'MOCKED_LOCATION' };
-  if (fields?.is_mocked !== 'false') return { code: 'INVALID_LOCATION' };
+  const code = locationSourceError(fields);
+  if (code) return { code };
 
   const latitude = numberField(fields.latitude);
   const longitude = numberField(fields.longitude);
@@ -122,6 +140,11 @@ export function validateAttendance(event, fields, now) {
     return { code: 'OUT_OF_RANGE', distance_m: distance, radius_m: radius };
   }
   return { latitude, longitude, accuracy, distance_m: distance };
+}
+
+function locationSourceError(fields) {
+  if (fields?.is_mocked === 'true') return 'MOCKED_LOCATION';
+  return fields?.is_mocked === 'false' ? null : 'INVALID_LOCATION';
 }
 
 function numberField(value) {
@@ -140,7 +163,7 @@ function distanceInMeters(lat1, lng1, lat2, lng2) {
   return 6371000 * 2 * Math.asin(Math.sqrt(Math.min(1, Math.max(0, a))));
 }
 
-function imageType(bytes) {
+export function imageType(bytes) {
   if (!Buffer.isBuffer(bytes) || bytes.length < 12 || bytes.length > maxPhotoBytes) return null;
   if (bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255) return 'image/jpeg';
   if (bytes.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'))) return 'image/png';

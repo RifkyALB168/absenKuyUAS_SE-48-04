@@ -1,0 +1,726 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/widgets.dart';
+import '../../../../data/database/database_helper.dart';
+import '../../../auth/presentation/pages/login_page.dart';
+import '../../data/datasources/profile_remote_datasource.dart';
+import '../../domain/entities/deletion_request.dart';
+import '../../domain/repositories/profile_repository.dart';
+import '../bloc/account_deletion_cubit.dart';
+import '../bloc/account_deletion_state.dart';
+
+/// Layar Privasi & Penghapusan Akun (DAN-05).
+class PrivacyDeletionPage extends StatelessWidget {
+  const PrivacyDeletionPage({
+    super.key,
+    this.repository,
+    this.onReauthenticate,
+    this.onOpenPrivacyPolicy,
+  });
+
+  final ProfileRepository? repository;
+  final VoidCallback? onReauthenticate;
+  final VoidCallback? onOpenPrivacyPolicy;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider<AccountDeletionCubit>(
+      create: (_) =>
+          AccountDeletionCubit(repository ?? const ProfileRemoteDataSource()),
+      child: _PrivacyDeletionView(
+        onReauthenticate: onReauthenticate,
+        onOpenPrivacyPolicy: onOpenPrivacyPolicy,
+      ),
+    );
+  }
+}
+
+class _PrivacyDeletionView extends StatefulWidget {
+  const _PrivacyDeletionView({
+    this.onReauthenticate,
+    this.onOpenPrivacyPolicy,
+  });
+
+  final VoidCallback? onReauthenticate;
+  final VoidCallback? onOpenPrivacyPolicy;
+
+  @override
+  State<_PrivacyDeletionView> createState() => _PrivacyDeletionViewState();
+}
+
+class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
+  String? _lastReason;
+
+  static const _impacts = [
+    (
+      Icons.person_off_outlined,
+      '1. Profil dan akses ke seluruh UKM akan dicabut permanen',
+    ),
+    (
+      Icons.no_photography_outlined,
+      '2. Riwayat presensi dan bukti foto pribadi akan dihapus',
+    ),
+    (
+      Icons.fact_check_outlined,
+      '3. Data audit kepengurusan tertentu tetap disimpan sesuai ketentuan organisasi',
+    ),
+  ];
+
+  void _showPrivacyInfoDialog(BuildContext context) {
+    if (widget.onOpenPrivacyPolicy != null) {
+      widget.onOpenPrivacyPolicy!();
+      return;
+    }
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Kebijakan Privasi & Dukungan'),
+        content: const Text(
+          'Kebijakan privasi publik dan formulir penghapusan akun tersedia di '
+          'halaman resmi absenKuy. Hubungi dukungan tim UKM bila membutuhkan bantuan.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Tutup'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showConfirmDialog(BuildContext context) async {
+    final cubit = context.read<AccountDeletionCubit>();
+    if (!cubit.state.canSubmit) return;
+
+    var draftReason = _lastReason ?? '';
+    final confirmedReason = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Konfirmasi Penghapusan Akun'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Tindakan ini bersifat permanen dan tidak dapat dibatalkan. '
+                'Profil, akses UKM, dan bukti presensi pribadi Anda akan '
+                'dijadwalkan untuk dihapus.',
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 13.5,
+                  height: 1.45,
+                ),
+              ),
+              const SizedBox(height: 14),
+              TextFormField(
+                initialValue: draftReason,
+                onChanged: (value) => draftReason = value,
+                maxLines: 3,
+                maxLength: 200,
+                textInputAction: TextInputAction.done,
+                decoration: InputDecoration(
+                  labelText: 'Alasan penghapusan (opsional)',
+                  hintText: 'Contoh: Sudah lulus atau tidak aktif di UKM',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.errorText,
+              foregroundColor: AppColors.surface,
+            ),
+            onPressed: () =>
+                Navigator.of(dialogContext).pop(draftReason.trim()),
+            child: const Text('Ya, Ajukan'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmedReason == null || !mounted) return;
+    _lastReason = confirmedReason.isEmpty ? null : confirmedReason;
+    await cubit.submit(reason: _lastReason);
+  }
+
+  Future<void> _exitToLogin() async {
+    if (widget.onReauthenticate != null) {
+      widget.onReauthenticate!();
+      return;
+    }
+    final navigator = Navigator.of(context);
+    await DatabaseHelper.instance.clearSession();
+    if (!navigator.mounted) return;
+    await navigator.pushAndRemoveUntil<void>(
+      MaterialPageRoute<void>(builder: (_) => const LoginPage()),
+      (_) => false,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocConsumer<AccountDeletionCubit, AccountDeletionState>(
+      listenWhen: (previous, current) =>
+          current.status == AccountDeletionStatus.error &&
+          current.failure != null &&
+          !current.failure!.isOffline &&
+          !current.failure!.isUnauthorized &&
+          !current.isAlreadyRequested &&
+          current.failure != previous.failure,
+      listener: (context, state) {
+        final failure = state.failure!;
+        final cubit = context.read<AccountDeletionCubit>();
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(failure.message),
+              action: failure.canRetry
+                  ? SnackBarAction(
+                      label: 'Coba Lagi',
+                      onPressed: () => cubit.submit(reason: _lastReason),
+                    )
+                  : null,
+            ),
+          );
+      },
+      builder: (context, state) {
+        final cubit = context.read<AccountDeletionCubit>();
+        final failure = state.failure;
+        final isUnauthorized =
+            state.status == AccountDeletionStatus.error &&
+            (failure?.isUnauthorized ?? false);
+        final isSubmitted = state.status == AccountDeletionStatus.submitted;
+        final showBottomBar = !isUnauthorized && !isSubmitted;
+
+        return PopScope(
+          canPop: !state.isSubmitting,
+          child: Scaffold(
+            backgroundColor: AppColors.surface,
+            appBar: AppBar(
+              leading: const BackButton(color: AppColors.textPrimary),
+              titleSpacing: 0,
+              title: const Text(
+                'Privasi & Penghapusan Akun Absenkuy',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  height: 1.25,
+                ),
+              ),
+              actions: [
+                IconButton(
+                  onPressed: () => _showPrivacyInfoDialog(context),
+                  tooltip: 'Info kebijakan privasi & dukungan',
+                  icon: const Icon(
+                    Icons.help_outline_rounded,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(right: 16, left: 4),
+                  child: Semantics(
+                    label: 'Ikon profil pengguna',
+                    child: const CircleAvatar(
+                      radius: 18,
+                      backgroundColor: AppColors.primary,
+                      child: Icon(
+                        Icons.person_outline_rounded,
+                        size: 20,
+                        color: AppColors.surface,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+              bottom: const PreferredSize(
+                preferredSize: Size.fromHeight(1),
+                child: Divider(height: 1, thickness: 1, color: AppColors.border),
+              ),
+            ),
+            body: isUnauthorized
+                ? AppErrorView(
+                    failure: failure!,
+                    onReauthenticate: _exitToLogin,
+                  )
+                : isSubmitted
+                ? _buildSubmittedView(context, state.result)
+                : _buildFormBody(context, state, cubit),
+            bottomNavigationBar: showBottomBar
+                ? _buildBottomBar(context, state)
+                : null,
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildFormBody(
+    BuildContext context,
+    AccountDeletionState state,
+    AccountDeletionCubit cubit,
+  ) {
+    final failure = state.failure;
+    final showOfflineBanner =
+        state.status == AccountDeletionStatus.error &&
+        (failure?.isOffline ?? false);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (showOfflineBanner)
+          AppOfflineBanner(
+            onRetry: () => cubit.submit(reason: _lastReason),
+          ),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (state.isAlreadyRequested && failure != null) ...[
+                  _buildAlreadyRequestedBanner(failure.message),
+                  const SizedBox(height: 12),
+                ],
+                _buildRetentionCard(context),
+                const SizedBox(height: 16),
+                _buildImpactCard(),
+                const SizedBox(height: 16),
+                _buildConsentCard(
+                  checked: state.consentChecked,
+                  enabled: !state.isSubmitting && !state.isAlreadyRequested,
+                  onToggle: () => cubit.setConsent(!state.consentChecked),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAlreadyRequestedBanner(String message) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.warningTint,
+        borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+        border: Border.all(color: AppColors.warning.withValues(alpha: 0.4)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(
+            Icons.info_outline_rounded,
+            color: AppColors.warningText,
+            size: 20,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: const TextStyle(
+                color: AppColors.warningText,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                height: 1.4,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSubmittedView(
+    BuildContext context,
+    DeletionRequestResult? result,
+  ) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: 24),
+          Center(
+            child: Container(
+              width: 72,
+              height: 72,
+              decoration: const BoxDecoration(
+                color: AppColors.successTint,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.check_circle_rounded,
+                size: 40,
+                color: AppColors.success,
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          const Text(
+            'Permintaan Penghapusan Tercatat',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'Tim absenKuy akan memverifikasi akun Anda dan memproses '
+            'penghapusan data sesuai kebijakan retensi (estimasi maksimal 7 '
+            'hari kerja).'
+            '${result != null && result.id.isNotEmpty ? '\n\nNomor referensi: #${result.id}' : ''}',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 13.5,
+              height: 1.5,
+            ),
+          ),
+          const SizedBox(height: 28),
+          SizedBox(
+            height: AppTheme.minTouchTarget,
+            child: FilledButton(
+              onPressed: _exitToLogin,
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: AppColors.surface,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+                ),
+              ),
+              child: const Text(
+                'Keluar dari Akun',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: AppTheme.minTouchTarget,
+            child: OutlinedButton(
+              onPressed: () => Navigator.of(context).maybePop(),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.textPrimary,
+                side: const BorderSide(color: AppColors.border),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+                ),
+              ),
+              child: const Text(
+                'Kembali ke Profil',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBottomBar(BuildContext context, AccountDeletionState state) {
+    return SafeArea(
+      top: false,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+        decoration: const BoxDecoration(
+          color: AppColors.surface,
+          border: Border(top: BorderSide(color: AppColors.border)),
+        ),
+        child: SizedBox(
+          height: AppTheme.minTouchTarget,
+          child: FilledButton(
+            onPressed:
+                state.canSubmit ? () => _showConfirmDialog(context) : null,
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: AppColors.surface,
+              disabledBackgroundColor: AppColors.border,
+              disabledForegroundColor: AppColors.textSecondary,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+              ),
+            ),
+            child: state.isSubmitting
+                ? const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.2,
+                          color: AppColors.surface,
+                        ),
+                      ),
+                      SizedBox(width: 10),
+                      Text(
+                        'Mengirim permintaan...',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  )
+                : const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.delete_outline_rounded, size: 20),
+                      SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          'Ajukan Penghapusan Akun',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRetentionCard(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: AppColors.primaryTint,
+                  borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+                ),
+                child: const Icon(
+                  Icons.verified_user_rounded,
+                  color: AppColors.primary,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Text(
+                  'Ringkasan Privasi & Retensi',
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'Foto selfie dan koordinat presensi hanya diakses pengurus UKM '
+            'terkait dan dihapus otomatis setelah masa retensi berakhir.',
+            style: TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 13.5,
+              height: 1.45,
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextButton.icon(
+            onPressed: () => _showPrivacyInfoDialog(context),
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+              minimumSize: const Size(0, AppTheme.minTouchTarget),
+              foregroundColor: AppColors.primary,
+            ),
+            icon: const Icon(Icons.open_in_new_rounded, size: 16),
+            label: const Text(
+              'Baca Kebijakan Privasi Publik',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildImpactCard() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.errorTint,
+        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+        border: Border.all(color: AppColors.errorBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: AppColors.errorText,
+                  borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+                ),
+                child: const Icon(
+                  Icons.warning_rounded,
+                  color: AppColors.surface,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Text(
+                  'Dampak Penghapusan Akun',
+                  style: TextStyle(
+                    color: AppColors.errorText,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          for (var i = 0; i < _impacts.length; i++) ...[
+            if (i > 0) const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.surface.withValues(alpha: 0.78),
+                borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: Icon(
+                      _impacts[i].$1,
+                      size: 18,
+                      color: AppColors.errorText,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      _impacts[i].$2,
+                      style: const TextStyle(
+                        color: AppColors.errorText,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w500,
+                        height: 1.4,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildConsentCard({
+    required bool checked,
+    required bool enabled,
+    required VoidCallback onToggle,
+  }) {
+    const label = 'Saya memahami dampak penghapusan akun ini secara permanen';
+    return Semantics(
+      container: true,
+      checked: checked,
+      enabled: enabled,
+      label: label,
+      child: Material(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+        child: InkWell(
+          onTap: enabled ? onToggle : null,
+          borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+          child: Container(
+            constraints: const BoxConstraints(
+              minHeight: AppTheme.minTouchTarget,
+            ),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+              border: Border.all(
+                color: checked ? AppColors.primary : AppColors.border,
+              ),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  width: 24,
+                  height: 24,
+                  decoration: BoxDecoration(
+                    color: checked ? AppColors.primary : AppColors.border,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: checked
+                      ? const Icon(
+                          Icons.check_rounded,
+                          size: 16,
+                          color: AppColors.surface,
+                        )
+                      : null,
+                ),
+                const SizedBox(width: 14),
+                const Expanded(
+                  child: ExcludeSemantics(
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w500,
+                        height: 1.4,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

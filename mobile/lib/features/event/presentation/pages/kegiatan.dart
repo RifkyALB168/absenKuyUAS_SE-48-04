@@ -1,11 +1,10 @@
 import 'package:intl/intl.dart';
 
 import '../../../attendance/domain/attendance_check.dart';
+import '../../domain/entities/event.dart';
 
 /// Data kegiatan untuk layar M3 (manajemen kegiatan).
 ///
-/// Nilai di bawah ini tetap dan tidak lewat repository, bloc, atau jaringan,
-/// supaya layar bisa dilihat tanpa backend.
 class Kegiatan {
   const Kegiatan({
     required this.judul,
@@ -15,11 +14,43 @@ class Kegiatan {
     required this.lokasi,
     required this.radiusMeter,
     required this.status,
-    required this.hadir,
-    required this.total,
+    this.hadir,
+    this.total,
+    this.id,
+    this.deskripsi,
     this.presensi,
   });
 
+  factory Kegiatan.fromEvent(Event event, String groupName) {
+    final published = event.status == EventStatus.published;
+    final now = DateTime.now();
+    final status = switch (event.status) {
+      EventStatus.cancelled => StatusKegiatan.dibatalkan,
+      EventStatus.unknown => StatusKegiatan.ditutup,
+      EventStatus.published when !now.isBefore(event.windowClose) =>
+        StatusKegiatan.ditutup,
+      EventStatus.published when now.isBefore(event.windowOpen) =>
+        StatusKegiatan.dijadwalkan,
+      EventStatus.published => StatusKegiatan.berlangsung,
+    };
+    final scheduled = event.schedule.toLocal();
+    return Kegiatan(
+      id: event.id,
+      judul: event.title,
+      kelompok: groupName,
+      tanggal: DateFormat('dd/MM/yyyy').format(scheduled),
+      jam: DateFormat('HH:mm').format(scheduled),
+      lokasi: event.address?.trim().isNotEmpty == true
+          ? event.address!
+          : '${event.latitude.toStringAsFixed(5)}, ${event.longitude.toStringAsFixed(5)}',
+      radiusMeter: event.radiusMeters,
+      status: status,
+      deskripsi: event.description,
+      presensi: published ? event.toAttendanceEvent() : null,
+    );
+  }
+
+  final String? id;
   final String judul;
   final String kelompok;
   final String tanggal;
@@ -27,13 +58,14 @@ class Kegiatan {
   final String lokasi;
   final int radiusMeter;
   final StatusKegiatan status;
-  final int hadir;
-  final int total;
+  final int? hadir;
+  final int? total;
+  final String? deskripsi;
   final AttendanceEvent? presensi;
 }
 
 /// Status kegiatan pada daftar M3.
-enum StatusKegiatan { berlangsung, dijadwalkan, ditutup }
+enum StatusKegiatan { berlangsung, dijadwalkan, ditutup, dibatalkan }
 
 // Jendela kegiatan demo dimulai saat aplikasi memuat daftar contoh.
 final _waktuContoh = DateTime.now();

@@ -122,7 +122,9 @@ class AuthRepository {
       user: UserModel.fromJson(
         Map<String, dynamic>.from(data['user'] as Map),
       ),
-      loginAs: mode,
+      loginAs: data['loginAs'] == LoginMode.ukm.apiValue
+          ? LoginMode.ukm
+          : LoginMode.anggota,
       expiresAt: data['expiresAt'] is String ? data['expiresAt'] as String : null,
       memberships: parseMemberships(data['memberships']),
     );
@@ -165,6 +167,15 @@ class AuthRepository {
       'POST',
       '/auth/resend-verification',
       body: {'email': email.trim()},
+      expectedStatusCode: 200,
+    );
+  }
+
+  Future<void> verifyEmail(String token) async {
+    await _request(
+      'POST',
+      '/auth/verify-email',
+      body: {'token': token},
       expectedStatusCode: 200,
     );
   }

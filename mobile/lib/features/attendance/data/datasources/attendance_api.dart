@@ -18,6 +18,8 @@ class AttendanceApi implements AttendanceRepository {
   final Future<String?> Function() accessToken;
   final http.Client? client;
 
+  static bool supports(Uri url) => url.scheme == 'https' && url.host.isNotEmpty;
+
   @override
   Future<void> submit({
     required AttendanceEvent event,
@@ -25,14 +27,15 @@ class AttendanceApi implements AttendanceRepository {
     required File photo,
     required String requestId,
   }) async {
-    final token = await accessToken();
-    if (token == null || token.trim().isEmpty) {
+    if (!supports(baseUrl) || event.isDemo) {
+      throw const AttendanceSubmitFailure('Koneksi presensi belum tersedia.');
+    }
+    final token = (await accessToken())?.trim();
+    if (token == null || token.isEmpty) {
       throw const AttendanceSubmitFailure(
         'Sesi berakhir. Silakan masuk kembali.',
+        block: AttendanceSubmitBlock.sessionExpired,
       );
-    }
-    if (baseUrl.scheme != 'https' || baseUrl.host.isEmpty || event.isDemo) {
-      throw const AttendanceSubmitFailure('Koneksi presensi belum tersedia.');
     }
 
     final uri = Uri(
@@ -123,6 +126,10 @@ class AttendanceApi implements AttendanceRepository {
         'Lokasi kurang akurat. Coba lagi di tempat yang lebih terbuka.',
       'ALREADY_ATTENDED' => 'Presensi untuk kegiatan ini sudah tercatat.',
       'INVALID_PHOTO' => 'Selfie tidak dapat diterima. Silakan foto ulang.',
+      'EVENT_UNAVAILABLE' => 'Jadwal atau lokasi kegiatan belum tersedia.',
+      'INVALID_LOCATION' =>
+        'Lokasi tidak valid. Ambil ulang lokasi dan coba lagi.',
+      'ACCOUNT_INACTIVE' => 'Akun sudah tidak aktif. Hubungi pengelola UKM.',
       _ when status == 401 => 'Sesi berakhir. Silakan masuk kembali.',
       _ when status == 403 =>
         'Akun ini tidak memiliki akses presensi kegiatan.',
@@ -132,6 +139,15 @@ class AttendanceApi implements AttendanceRepository {
     return AttendanceSubmitFailure(
       message,
       retrySameRequest: status >= 500 || status < 400,
+      issue: status == 422 && code == 'MOCKED_LOCATION'
+          ? const AttendanceBlocked(AttendanceIssue.mockedLocation)
+          : null,
+      block: switch (status) {
+        401 => AttendanceSubmitBlock.sessionExpired,
+        409 when code == 'ALREADY_ATTENDED' =>
+          AttendanceSubmitBlock.alreadyRecorded,
+        _ => null,
+      },
     );
   }
 }

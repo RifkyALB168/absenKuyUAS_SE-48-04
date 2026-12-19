@@ -11,9 +11,18 @@ abstract class AttendanceRepository {
   });
 }
 
+enum AttendanceSubmitBlock { sessionExpired, alreadyRecorded }
+
 class AttendanceSubmitFailure implements Exception {
-  const AttendanceSubmitFailure(this.message, {this.retrySameRequest = false});
+  const AttendanceSubmitFailure(
+    this.message, {
+    this.retrySameRequest = false,
+    this.block,
+    this.issue,
+  });
 
   final String message;
   final bool retrySameRequest;
+  final AttendanceSubmitBlock? block;
+  final AttendanceBlocked? issue;
 }
