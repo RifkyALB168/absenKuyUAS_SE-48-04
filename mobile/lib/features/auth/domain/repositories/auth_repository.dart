@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
+import '../../../../core/constants/api_config.dart';
 import '../../data/models/user_model.dart';
 
 class AuthApiException implements Exception {
@@ -29,7 +30,7 @@ class AuthLoginResult {
 
 class AuthRepository {
   AuthRepository({
-    this.baseUrl = 'http://10.0.2.2:3000',
+    this.baseUrl = apiBaseUrl,
     this.client,
   });
 

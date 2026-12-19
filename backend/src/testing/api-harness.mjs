@@ -1,0 +1,148 @@
+import { createHash, randomUUID } from 'node:crypto';
+import { readdir, readFile } from 'node:fs/promises';
+import { DatabaseSync } from 'node:sqlite';
+
+import express from 'express';
+import jwt from 'jsonwebtoken';
+import mysql from 'mysql2/promise';
+
+/**
+ * Server dan database untuk tes API.
+ *
+ * Bawaan: SQLite di memori dengan skema ringkas, cukup untuk logika akses.
+ * Dengan TEST_DB_HOST: MySQL sungguhan dan migrasi asli, pada database khusus
+ * tes yang dihapus setelah selesai.
+ */
+export const useMysql = Boolean(process.env.TEST_DB_HOST);
+
+export async function startApi({ users, mount }) {
+  process.env.JWT_SECRET = 'rahasia-tes';
+  const { pool, dropDatabase } = useMysql
+    ? await createMysqlPool()
+    : createSqlitePool();
+
+  const tokens = {};
+  for (const [name, id] of Object.entries(users)) {
+    await pool.execute(
+      `INSERT INTO users (id, name, email, password_hash, email_verified_at)
+       VALUES (?, ?, ?, 'x', '2026-01-01 00:00:00')`,
+      [id, name, `${name}@contoh.test`],
+    );
+    tokens[name] = jwt.sign({ sub: String(id) }, process.env.JWT_SECRET);
+    await pool.execute(
+      `INSERT INTO sessions (user_id, token_hash, expires_at)
+       VALUES (?, ?, '2099-01-01 00:00:00')`,
+      [id, createHash('sha256').update(tokens[name]).digest('hex')],
+    );
+  }
+  await pool.query(
+    `INSERT INTO user_groups (id, name, status)
+     VALUES (1, 'UKM A', 'active'), (2, 'UKM B', 'active'),
+            (3, 'UKM Nonaktif', 'inactive')`,
+  );
+
+  const app = express();
+  app.locals.pool = pool;
+  app.use(express.json());
+  mount(app, pool);
+  const server = await new Promise((resolve) => {
+    const listening = app.listen(0, '127.0.0.1', () => resolve(listening));
+  });
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+
+  return {
+    pool,
+    async call(name, path, { method = 'GET', body } = {}) {
+      const res = await fetch(`${baseUrl}${path}`, {
+        method,
+        headers: {
+          ...(name && { Authorization: `Bearer ${tokens[name]}` }),
+          ...(body && { 'Content-Type': 'application/json' }),
+        },
+        body: body && JSON.stringify(body),
+      });
+      return { status: res.status, body: await res.json() };
+    },
+    async stop() {
+      server.closeAllConnections();
+      await new Promise((resolve) => server.close(resolve));
+      await dropDatabase();
+      await pool.end();
+    },
+  };
+}
+
+async function createMysqlPool() {
+  const database = `absenkuy_test_${randomUUID().replaceAll('-', '')}`;
+  const config = {
+    host: process.env.TEST_DB_HOST,
+    port: Number(process.env.TEST_DB_PORT) || 3306,
+    user: process.env.TEST_DB_USER || 'root',
+    password: process.env.TEST_DB_PASSWORD || '',
+  };
+  const setup = await mysql.createConnection({
+    ...config,
+    multipleStatements: true,
+  });
+  await setup.query(`CREATE DATABASE ${database}; USE ${database}`);
+  const migrations = new URL('../../migrations/', import.meta.url);
+  for (const file of (await readdir(migrations)).sort()) {
+    await setup.query(await readFile(new URL(file, migrations), 'utf8'));
+  }
+  await setup.end();
+
+  const pool = mysql.createPool({ ...config, database, timezone: '+07:00' });
+  return {
+    pool,
+    dropDatabase: () => pool.query(`DROP DATABASE IF EXISTS ${database}`),
+  };
+}
+
+function createSqlitePool() {
+  const toSql = (date) => date.toISOString().slice(0, 19).replace('T', ' ');
+  const db = new DatabaseSync(':memory:');
+  db.function('NOW', () => toSql(new Date()));
+  // Semua pemanggil memakai format ISO UTC yang sama.
+  db.function('DATE_FORMAT', (value, _format) => value && `${value.replace(' ', 'T')}Z`);
+  db.exec(`
+    CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, email TEXT,
+      password_hash TEXT, status TEXT DEFAULT 'active', email_verified_at TEXT);
+    CREATE TABLE sessions (user_id INTEGER, token_hash TEXT, expires_at TEXT,
+      revoked_at TEXT);
+    CREATE TABLE user_groups (id INTEGER PRIMARY KEY, name TEXT,
+      description TEXT, status TEXT);
+    CREATE TABLE memberships (user_id INTEGER, group_id INTEGER, role TEXT,
+      status TEXT, joined_at TEXT, UNIQUE (user_id, group_id));
+    CREATE TABLE group_invitations (id INTEGER PRIMARY KEY AUTOINCREMENT,
+      group_id INTEGER, email TEXT, token_hash TEXT UNIQUE, expires_at TEXT,
+      accepted_at TEXT, revoked_at TEXT, invited_by INTEGER, created_at TEXT);
+  `);
+
+  const execute = async (sql, params = []) => {
+    const statement = db.prepare(sql.replace('FOR UPDATE', ''));
+    const values = params.map((v) => (v instanceof Date ? toSql(v) : v));
+    if (/^\s*SELECT/i.test(sql)) return [statement.all(...values)];
+    const { changes, lastInsertRowid } = statement.run(...values);
+    return [
+      { affectedRows: Number(changes), insertId: Number(lastInsertRowid) },
+    ];
+  };
+  // SQLite hanya punya satu koneksi; transaksi serentak diuji di MySQL.
+  const connection = {
+    execute,
+    beginTransaction: async () => db.exec('BEGIN'),
+    commit: async () => db.exec('COMMIT'),
+    rollback: async () => db.isTransaction && db.exec('ROLLBACK'),
+    release() {},
+    destroy() {},
+  };
+  return {
+    pool: {
+      execute,
+      query: execute,
+      getConnection: async () => connection,
+      end: async () => db.close(),
+    },
+    dropDatabase: async () => {},
+  };
+}
