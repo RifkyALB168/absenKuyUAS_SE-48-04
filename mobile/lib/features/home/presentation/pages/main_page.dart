@@ -1,32 +1,97 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/constants/api_config.dart';
+import '../../../../data/database/database_helper.dart';
 import '../../../attendance/domain/repositories/attendance_repository.dart';
+import '../../../auth/presentation/pages/login_page.dart';
 import '../../../event/presentation/pages/event_list_page.dart';
+import '../../../group/data/datasources/group_remote_datasource.dart';
+import '../../../group/domain/repositories/group_repository.dart';
+import '../../../group/presentation/bloc/groups_cubit.dart';
+import '../../../group/presentation/pages/my_groups_page.dart';
+import '../../../history/data/datasources/history_remote_datasource.dart';
+import '../../../history/domain/repositories/history_repository.dart';
+import '../../../history/presentation/bloc/history_cubit.dart';
+import '../../../history/presentation/bloc/history_state.dart';
 import '../../../history/presentation/pages/attendance_history_page.dart';
 
 /// Halaman utama setelah login, berisi 4 tab dengan BottomNavigationBar
 /// sesuai desain Figma (frame "Nav - Destination count: 4").
 ///
-/// Kegiatan dan Riwayat memakai halaman fiturnya. Beranda dan Profil
-/// masih placeholder. Presensi dibuka dari Detail Kegiatan.
+/// Beranda sementara menampilkan daftar UKM (M2) dan Profil masih
+/// placeholder. UKM aktif tersedia untuk semua tab lewat [GroupsCubit].
+/// Presensi dibuka dari Detail Kegiatan.
 class MainPage extends StatefulWidget {
-  const MainPage({super.key, this.attendanceRepository});
+  const MainPage({
+    super.key,
+    this.attendanceRepository,
+    this.groupRepository = const GroupRemoteDataSource(),
+    this.historyRepository,
+  });
 
   final AttendanceRepository? attendanceRepository;
+  final GroupRepository groupRepository;
+  final HistoryRepository? historyRepository;
 
   @override
   State<MainPage> createState() => _MainPageState();
 }
 
 class _MainPageState extends State<MainPage> {
+  static const int _historyTabIndex = 2;
+
   int _currentIndex = 0;
+  String? _authToken;
+  late final HistoryRepository _historyRepository;
+  late final HistoryCubit _historyCubit;
+
+  static Future<String?> _sessionToken() async {
+    final session = await DatabaseHelper.instance.getSession();
+    return session?['token']?.toString();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _historyRepository =
+        widget.historyRepository ??
+        HistoryRemoteDataSource(
+          baseUrl: Uri.parse(apiBaseUrl),
+          accessToken: _sessionToken,
+        );
+    _historyCubit = HistoryCubit(_historyRepository)..loadHistory();
+    _loadAuthToken();
+  }
+
+  @override
+  void dispose() {
+    _historyCubit.close();
+    super.dispose();
+  }
+
+  Future<void> _loadAuthToken() async {
+    try {
+      final token = await _sessionToken();
+      if (!mounted) return;
+      if (token != _authToken) {
+        setState(() => _authToken = token);
+      }
+    } catch (_) {
+      // Abaikan jika penyimpanan sesi belum tersedia (mis. saat widget test).
+    }
+  }
 
   List<_TabItem> get _tabs => <_TabItem>[
-    // Beranda: kegiatan (Ibnu, M3) dan skor keaktifan (Daniartha, S3)
-    const _TabItem(
+    // Beranda: UKM aktif (Khalifa, M2), lalu kegiatan (Ibnu, M3) dan skor
+    // keaktifan (Daniartha, S3)
+    _TabItem(
       label: 'Beranda',
       icon: Icons.home_rounded,
-      page: _TabPlaceholder(title: 'Beranda', icon: Icons.home_rounded),
+      page: MyGroupsPage(
+        repository: widget.groupRepository,
+        onReauthenticate: _reauthenticate,
+      ),
     ),
     // Daftar kegiatan (Ibnu, M3)
     _TabItem(
@@ -35,10 +100,15 @@ class _MainPageState extends State<MainPage> {
       page: EventListPage(attendanceRepository: widget.attendanceRepository),
     ),
     // Riwayat kehadiran (Daniartha, M6)
-    const _TabItem(
+    _TabItem(
       label: 'Riwayat',
       icon: Icons.history_rounded,
-      page: AttendanceHistoryPage(),
+      page: AttendanceHistoryPage(
+        cubit: _historyCubit,
+        repository: _historyRepository,
+        authToken: _authToken,
+        onReauthenticate: _reauthenticate,
+      ),
     ),
     // Profil pengguna (Affan, M1)
     const _TabItem(
@@ -51,47 +121,77 @@ class _MainPageState extends State<MainPage> {
     ),
   ];
 
+  Future<void> _reauthenticate() async {
+    final navigator = Navigator.of(context);
+    await DatabaseHelper.instance.clearSession();
+    if (!navigator.mounted) return;
+    await navigator.pushAndRemoveUntil<void>(
+      MaterialPageRoute<void>(builder: (_) => const LoginPage()),
+      (_) => false,
+    );
+  }
+
   void _onTabTapped(int index) {
     setState(() => _currentIndex = index);
+    if (index == _historyTabIndex) {
+      if (_authToken == null || _authToken!.trim().isEmpty) {
+        _loadAuthToken();
+      }
+      if (_historyCubit.state.status != HistoryLoadStatus.loading) {
+        if (_historyCubit.state.items.isEmpty) {
+          _historyCubit.loadHistory();
+        } else {
+          _historyCubit.refresh();
+        }
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     // Tombol back di tab selain Beranda kembali ke Beranda dulu,
     // baru keluar aplikasi jika ditekan lagi di Beranda.
-    return PopScope(
-      canPop: _currentIndex == 0,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _onTabTapped(0);
-      },
-      child: Scaffold(
-        backgroundColor: _pageBackground,
-        // IndexedStack menjaga state tiap tab saat berpindah tab.
-        body: IndexedStack(
-          index: _currentIndex,
-          children: [for (final tab in _tabs) tab.page],
-        ),
-        bottomNavigationBar: DecoratedBox(
-          decoration: const BoxDecoration(
-            border: Border(top: BorderSide(color: _navBorder)),
+    return BlocProvider<GroupsCubit>(
+      create: (_) => GroupsCubit(widget.groupRepository)..load(),
+      child: PopScope(
+        canPop: _currentIndex == 0,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _onTabTapped(0);
+        },
+        child: Scaffold(
+          backgroundColor: _pageBackground,
+          // IndexedStack menjaga state tiap tab saat berpindah tab.
+          body: IndexedStack(
+            index: _currentIndex,
+            children: [for (final tab in _tabs) tab.page],
           ),
-          child: BottomNavigationBar(
-            currentIndex: _currentIndex,
-            onTap: _onTabTapped,
-            type: BottomNavigationBarType.fixed,
-            backgroundColor: Colors.white,
-            elevation: 0,
-            selectedItemColor: Theme.of(context).colorScheme.primary,
-            unselectedItemColor: _navInactive,
-            iconSize: 28,
-            selectedFontSize: 13,
-            unselectedFontSize: 13,
-            selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w700),
-            unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600),
-            items: [
-              for (final tab in _tabs)
-                BottomNavigationBarItem(icon: Icon(tab.icon), label: tab.label),
-            ],
+          bottomNavigationBar: DecoratedBox(
+            decoration: const BoxDecoration(
+              border: Border(top: BorderSide(color: _navBorder)),
+            ),
+            child: BottomNavigationBar(
+              currentIndex: _currentIndex,
+              onTap: _onTabTapped,
+              type: BottomNavigationBarType.fixed,
+              backgroundColor: Colors.white,
+              elevation: 0,
+              selectedItemColor: Theme.of(context).colorScheme.primary,
+              unselectedItemColor: _navInactive,
+              iconSize: 28,
+              selectedFontSize: 13,
+              unselectedFontSize: 13,
+              selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w700),
+              unselectedLabelStyle: const TextStyle(
+                fontWeight: FontWeight.w600,
+              ),
+              items: [
+                for (final tab in _tabs)
+                  BottomNavigationBarItem(
+                    icon: Icon(tab.icon),
+                    label: tab.label,
+                  ),
+              ],
+            ),
           ),
         ),
       ),

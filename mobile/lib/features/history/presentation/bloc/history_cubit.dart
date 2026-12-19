@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/error/error_mapper.dart';
 import '../../domain/entities/attendance_history_item.dart';
 import '../../domain/repositories/history_repository.dart';
 import 'history_state.dart';
@@ -37,16 +38,13 @@ class HistoryCubit extends Cubit<HistoryState> {
       emit(
         state.copyWith(
           status: HistoryLoadStatus.error,
-          errorMessage: _friendlyMessage(error),
+          failure: ErrorMapper.fromException(
+            error,
+            fallbackMessage:
+                'Gagal memuat riwayat kehadiran. Silakan coba lagi.',
+          ),
         ),
       );
     }
-  }
-
-  String _friendlyMessage(Object error) {
-    final text = error.toString().replaceFirst('Exception: ', '').trim();
-    return text.isEmpty
-        ? 'Gagal memuat riwayat kehadiran. Silakan coba lagi.'
-        : text;
   }
 }

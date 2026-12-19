@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../../core/error/app_failure.dart';
 import '../../domain/entities/attendance_history_item.dart';
 
 enum HistoryLoadStatus { initial, loading, loaded, error }
@@ -9,13 +10,13 @@ class HistoryState extends Equatable {
     this.status = HistoryLoadStatus.initial,
     this.items = const [],
     this.selectedFilter = HistoryFilter.semua,
-    this.errorMessage,
+    this.failure,
   });
 
   final HistoryLoadStatus status;
   final List<AttendanceHistoryItem> items;
   final HistoryFilter selectedFilter;
-  final String? errorMessage;
+  final AppFailure? failure;
 
   List<AttendanceHistoryItem> get filteredItems =>
       items.where((item) => selectedFilter.matches(item.status)).toList();
@@ -36,17 +37,17 @@ class HistoryState extends Equatable {
     HistoryLoadStatus? status,
     List<AttendanceHistoryItem>? items,
     HistoryFilter? selectedFilter,
-    String? errorMessage,
+    AppFailure? failure,
     bool clearError = false,
   }) {
     return HistoryState(
       status: status ?? this.status,
       items: items ?? this.items,
       selectedFilter: selectedFilter ?? this.selectedFilter,
-      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+      failure: clearError ? null : (failure ?? this.failure),
     );
   }
 
   @override
-  List<Object?> get props => [status, items, selectedFilter, errorMessage];
+  List<Object?> get props => [status, items, selectedFilter, failure];
 }

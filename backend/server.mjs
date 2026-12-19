@@ -2,6 +2,7 @@ import 'dotenv/config';
 import express from 'express';
 
 import pool from './config/database.mjs';
+import { authenticate } from './src/auth/auth.middleware.mjs';
 import authRouter from './src/auth/auth.routes.mjs';
 import { authenticate } from './src/auth/auth.middleware.mjs';
 
@@ -12,6 +13,10 @@ import {
 
 import { registerAttendanceRoute } from './src/attendance/route.mjs';
 import { registerHistoryRoutes } from './src/history/route.mjs';
+import { createGroupsRouter } from './src/groups/route.mjs';
+import { sendInvitation } from './src/invitations/mailer.mjs';
+import { createInvitationsRouter } from './src/invitations/route.mjs';
+import { createRecapRouter } from './src/recap/route.mjs';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -45,6 +50,12 @@ registerHistoryRoutes(apiRouter, {
 
 // Daftarkan seluruh endpoint API.
 app.use(apiRouter);
+// Route UKM dan keanggotaan.
+app.use('/groups', createGroupsRouter({ authenticate, pool }));
+app.use(createInvitationsRouter({ authenticate, pool, sendInvitation }));
+
+// Rekap kegiatan. Tambahkan photoStore setelah penyimpanan foto tersedia.
+app.use(createRecapRouter({ authenticate, pool }));
 
 // Pemeriksaan server.
 app.get('/health', (req, res) => {
