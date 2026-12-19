@@ -1,7 +1,9 @@
 import 'dotenv/config';
 import express from 'express';
 import pool from './config/database.mjs';
+import { authenticate } from './src/auth/auth.middleware.mjs';
 import authRouter from './src/auth/auth.routes.mjs';
+import { createGroupsRouter } from './src/groups/route.mjs';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -13,6 +15,9 @@ app.use(express.json());
 
 // Route autentikasi.
 app.use('/auth', authRouter);
+
+// Route UKM dan keanggotaan.
+app.use('/groups', createGroupsRouter({ authenticate, pool }));
 
 // Pemeriksaan server.
 app.get('/health', (req, res) => {
