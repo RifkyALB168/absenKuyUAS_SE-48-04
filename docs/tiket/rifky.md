@@ -1,0 +1,84 @@
+# Tiket kerja Rifky Albuchori
+
+Rifky menangani kerangka Flutter, navigasi, presensi, deteksi lokasi palsu, dan koordinasi build Android. Tiket ini mengikuti revisi akun UKM di PRD v1.0. Pembaruan hasil pengujian RIF-01 memakai kode `main` pada `5dce480`. Kotak yang masih terbuka mencakup verifikasi penerimaan yang tersisa. [Commit pengujian](https://github.com/RifkyALB168/absenKuyUAS_SE-48-04/commit/5dce480)
+
+## Sudah tersedia
+
+- Kerangka proyek, Splash dengan logo, dan BottomNav Beranda, Kegiatan, Riwayat, Profil sudah di-merge. Beranda menampilkan kegiatan UKM aktif dan Profil menyediakan aksi akun. [PR #2](https://github.com/RifkyALB168/absenKuyUAS_SE-48-04/pull/2) · [PR #3](https://github.com/RifkyALB168/absenKuyUAS_SE-48-04/pull/3) · [PR #52](https://github.com/RifkyALB168/absenKuyUAS_SE-48-04/pull/52)
+- Detail kegiatan memakai data API dan memiliki tombol **Hadir**. Pemeriksaan lokasi, waktu, radius, dan `isMocked`, alur selfie, klien HTTP, modul submit, dan logika permintaan ulang sudah terintegrasi. [PR #33](https://github.com/RifkyALB168/absenKuyUAS_SE-48-04/pull/33) · [PR #34](https://github.com/RifkyALB168/absenKuyUAS_SE-48-04/pull/34) · [PR #36](https://github.com/RifkyALB168/absenKuyUAS_SE-48-04/pull/36)
+
+## RIF-01 — Navigasi berdasarkan akun dan sesi (M1, S4)
+
+- [ ] Pakai hasil `login` dan `/auth/me` dari Affan untuk menentukan halaman awal Anggota atau UKM. Hubungkan Splash dan login ke pengarah halaman yang sama.
+- [ ] Arahkan Anggota terverifikasi ke empat tab dan Pengurus yang memilih UKM ke Kelola UKM. Tampilkan akses berdasarkan keanggotaan aktif dari server. Hubungkan navigasi Beranda dan Profil dengan halaman UKM, sesi, dan riwayat milik PIC terkait.
+- [ ] Arahkan akun yang perlu verifikasi ke Verifikasi Email. Bedakan kondisi sesi habis atau dicabut, akun ditangguhkan, dan validasi gagal karena jaringan. Sediakan **Coba Lagi** saat koneksi gagal.
+
+**Selesai ketika** login dan buka ulang aplikasi memberi tujuan yang benar bagi Anggota dan Pengurus, termasuk setelah sesi habis atau akses UKM dicabut. Kontrak sesi dan Kelola UKM sudah terintegrasi. Verifikasi dengan API staging dikoordinasikan bersama Affan dan Khalifa. [PR #42](https://github.com/RifkyALB168/absenKuyUAS_SE-48-04/pull/42)
+
+### Hasil tes logout dan pemulihan sesi RIF-01
+
+Sembilan tes integrasi lulus pada emulator Android 17 x86_64 dengan page size 16.384 byte. Pengujian memakai halaman Kelola UKM, SQLite, penyimpanan token aman, serta penjadwal notifikasi Android yang sebenarnya. Respons API autentikasi disimulasikan secara lokal.
+
+- [x] Sesi Pengurus yang masih sah dipulihkan ke Kelola UKM. Metadata tersimpan di SQLite dan token dibaca dari penyimpanan aman. Kolom token SQLite tetap kosong.
+- [x] Tombol **Keluar dari akun** diuji sembilan percobaan, masing-masing tiga untuk respons sukses, koneksi putus, dan server 503. Setiap percobaan menekan tombol dua kali dan menghasilkan satu permintaan logout.
+- [x] Sesudah logout, tabel sesi kosong, token aman terhapus, dan daftar pengingat Android kosong. Tampilan kembali ke Login.
+- [x] Buka ulang dari konteks sesi baru setelah setiap percobaan logout kembali ke Login.
+- [x] Proses APK uji dihentikan melalui force-stop, kemudian dijalankan lagi. Penanda dalam database membuktikan pengujian memakai penyimpanan yang sama. Splash menuju Login dan sesi, token, serta pengingat tetap kosong.
+- [x] Sesi kedaluwarsa, sesi yang ditolak dengan 401, dan akun nonaktif yang ditolak dengan 403 dibersihkan beserta pengingatnya. Aksi **Masuk Ulang** membuka Login.
+- [x] Gangguan jaringan saat pemulihan mempertahankan sesi dan pengingat. Aksi **Coba Lagi** berhasil membuka Kelola UKM setelah respons profil pulih.
+- [ ] Ulangi logout dan pencabutan sesi pada staging HTTPS. Pastikan token yang dicabut ditolak pada permintaan API berikutnya.
+- [ ] Uji perubahan keanggotaan Pengurus dari server dan pastikan akses terbaru terlihat setelah sesi diperiksa kembali.
+
+APK pengujian menggunakan package terpisah dan data fiktif. File tes serta log disimpan lokal pada worktree `.worktrees/rif01-session-test/mobile/`, di folder `integration_test/` dan `.dart_tool/`. Pengujian ini belum membuktikan pencabutan token pada server staging.
+
+## RIF-02 — Detail kegiatan dan pemeriksaan GPS (M4.1, M4.2, M4.3)
+
+- [ ] Hubungkan **Hadir** ke ID dan data kegiatan asli dari Ibnu. Gunakan koordinat, radius dalam meter, dan jendela presensi UTC dari server.
+- [ ] Verifikasi izin lokasi dan status GPS dari alur normal. Tampilkan tindakan saat izin ditolak atau GPS mati. Pastikan kamera baru terbuka setelah pemeriksaan awal lulus.
+- [ ] Tampilkan akurasi GPS dan jarak Haversine dalam meter. Bedakan pesan di luar radius dengan di luar waktu, lengkap dengan jarak/radius atau jadwal yang berlaku. Cocokkan pesan klien dengan keputusan server.
+
+**Selesai ketika** anggota membuka kegiatan asli dari daftar dan mendapat hasil yang tepat saat GPS mati, izin ditolak, berada di luar radius, atau jendela belum buka/sudah tutup. API dan data uji kegiatan dari Ibnu sudah tersedia. Alur sampai selfie pada HP setelah Location Accuracy ditolak masih perlu diverifikasi saat perangkat mendapat koordinat yang valid. [PR #38](https://github.com/RifkyALB168/absenKuyUAS_SE-48-04/pull/38) · [PR #54](https://github.com/RifkyALB168/absenKuyUAS_SE-48-04/pull/54)
+
+## RIF-03 — Verifikasi alur selfie pada HP fisik (M4.4)
+
+- [x] Uji preferensi kamera depan, pengambilan foto, pratinjau, foto ulang, dan syarat selfie sebelum Kirim aktif. Uji pesan penolakan izin dengan simulasi di APK uji pada HP fisik.
+- [x] Verifikasi parameter kompresi kualitas 60 pada uji konfigurasi kamera dan ukuran aktual 359 × 480 piksel pada HP. Verifikasi file dibersihkan saat foto diganti, kamera dibatalkan, halaman ditutup, atau pengiriman berhasil dalam simulasi.
+- [x] Verifikasi percobaan ulang memakai foto dan ID permintaan yang sama setelah timeout simulasi.
+
+**Selesai ketika** alur yang sudah tersedia di `main` lulus uji pada HP Android fisik, termasuk penolakan izin dan ambil ulang.
+
+**Hasil uji pada Samsung SM-F946B** Kamera dan pratinjau fisik lulus. Samsung Camera membuka kamera belakang pada perangkat uji meski aplikasi meminta kamera depan. Pengguna dapat beralih manual, lalu mengambil selfie. Tambahan petunjuk di pratinjau membantu pengguna memilih kamera depan. File JPEG kosong dari pembatalan kini dibersihkan. Pengujian kirim ulang memakai simulasi lokal di perangkat. Suite presensi lulus 24 tes.
+
+## RIF-04 — Submit presensi asli dan pencegahan duplikat (M4.5, M4.6)
+
+- [ ] Pasang repository presensi ke jalur asli memakai sesi akun dan endpoint HTTPS. Kirim foto dan koordinat dengan multipart ke `POST /events/:id/attendances`.
+- [ ] Integrasikan modul submit bersama Affan. Server memeriksa akun, keanggotaan dan kelayakan kegiatan, membaca koordinat/radius kegiatan, menghitung ulang jarak, memutuskan dengan waktu server, menyimpan bukti secara privat, dan mencatat ke MySQL.
+- [ ] Tampilkan proses kirim dan hasil yang dikembalikan server. Pastikan catatan unik per peserta dan kegiatan. Saat respons terputus, baca hasil atau ulangi dengan `Idempotency-Key` yang sama.
+- [ ] Serahkan contoh hasil sukses dan kode error ke Daniartha untuk riwayat dan ke Khalifa untuk rekap serta pemicu notifikasi.
+
+**Selesai ketika** presensi dari HP fisik tercatat satu kali, pengiriman ulang memberi hasil yang tepat, dan catatan yang sama muncul di riwayat serta rekap. Implementasi sesi, rute, penyimpanan bukti, serta data kegiatan sudah tersedia. Uji penerimaan masih membutuhkan staging HTTPS dan akun uji dari Affan.
+
+## RIF-05 — Validasi lokasi palsu di alur asli (S2)
+
+- [ ] Uji indikator `isMocked` dan pesan penolakan spesifik pada perangkat Android. Pastikan keputusan klien diteruskan konsisten selama pengiriman.
+- [ ] Bersama Affan, verifikasi bahwa server tetap menghitung jarak, memeriksa waktu, dan membatasi akses bukti. Uji bahwa penolakan lokasi palsu tidak membentuk catatan Hadir.
+
+**Selesai ketika** indikator dari perangkat memicu penolakan yang dapat dipahami pengguna dan hasil uji tercatat bersama kasus radius, waktu, serta izin perangkat.
+
+## RIF-06 — Build Android dan koordinasi pilot Google Play
+
+- [ ] Sepakati perangkat uji dan cakupan S1–S3 bersama tim sebelum memilih build produksi. Koordinasikan pengujian alur akun, UKM, kegiatan, presensi, riwayat, rekap, dan notifikasi dengan tiap PIC. Pastikan tiap PR mencantumkan ID fitur, bukti uji, dampak ke kontrak API, dan ditinjau minimal satu anggota lain.
+- [ ] Konfirmasi application ID final dan pemilik Play Console. Siapkan upload key resmi, Play App Signing, version code, target SDK sesuai PRD, serta URL HTTPS. Konfigurasi signing release sudah masuk `main` dan AAB lokal bertanda tangan kunci uji berhasil diverifikasi. [PR #55](https://github.com/RifkyALB168/absenKuyUAS_SE-48-04/pull/55)
+- [ ] Uji AAB release di staging dan kompatibilitas pustaka native dengan page size 16 KB. Jalankan skenario reviewer Anggota dan UKM bersama Affan dan Khalifa memakai data demo, termasuk jalur presensi yang bisa ditinjau dari luar kampus.
+- [ ] Koordinasikan internal testing, perbaikan temuan, dan closed testing yang berlaku untuk akun developer. Pemilik Play Console menangani pengajuan produksi. Sepakati retensi bukti bersama Affan dan Daniartha.
+
+**Selesai ketika** AAB bertanda tangan bisa dipasang melalui jalur uji, kasus penerimaan kritis lulus, dan bukti uji diserahkan ke tim rilis. Runtime Android 16 KB pada emulator x86_64 sudah lulus untuk instalasi, pembukaan ulang, dan layar autentikasi. Runtime ARM64 16 KB serta alur server pada staging masih perlu diuji. [Hasil build dan runtime di PR #55](https://github.com/RifkyALB168/absenKuyUAS_SE-48-04/pull/55)
+
+## Pekerjaan yang bisa dilanjutkan sambil menunggu staging
+
+1. Uji migrasi sesi dari struktur SQLite build lama ke versi sekarang, termasuk token yang sebelumnya tersimpan di SQLite dan sesi yang sudah memakai penyimpanan aman.
+2. Ulangi RIF-02 dengan HP Android lain yang dapat memperoleh GPS saat Google Location Accuracy nonaktif. Selesaikan alur **Hadir** sampai halaman selfie setelah memilih **Lain kali**.
+3. Uji APK dari AAB pada Android ARM64 dengan page size 16 KB jika perangkat atau emulator yang sesuai tersedia.
+4. Konfirmasikan bersama tim pemilik Play Console, application ID final, pengelola upload key resmi, serta cakupan S1–S3 untuk build produksi.
+
+Staging HTTPS dan akun uji dari Affan diperlukan untuk menutup uji server RIF-01, presensi asli RIF-04, penolakan lokasi palsu RIF-05, dan pengujian rilis RIF-06 bersama Khalifa serta Daniartha.
