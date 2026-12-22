@@ -229,3 +229,78 @@ test('anggota aktif tanpa email_verified_at tetap bisa mengakses events; user no
     );
   }
 });
+
+test('persetujuan anggota tertunda tidak menggandakan kegiatan', async () => {
+  await api.pool.execute(
+    `UPDATE memberships SET status = 'pending' WHERE user_id = ? AND group_id = 1`,
+    [ids.budi],
+  );
+  const event = await createAsArif();
+
+  const pendingList = await api.call('budi', '/groups/1/events');
+  assert.equal(pendingList.status, 403);
+
+  const approve = () =>
+    api.pool.execute(
+      `UPDATE memberships SET status = 'active' WHERE user_id = ? AND group_id = 1`,
+      [ids.budi],
+    );
+  await approve();
+
+  const list = await api.call('budi', '/groups/1/events');
+  assert.equal(list.status, 200);
+  assert.equal(list.body.data.length, 1);
+  assert.deepEqual(
+    list.body.data.map((item) => item.id),
+    [event.id],
+  );
+
+  const detail = await api.call('budi', `/events/${event.id}`);
+  assert.equal(detail.status, 200);
+  assert.equal(detail.body.data.id, event.id);
+
+  const [[{ total }]] = await api.pool.query('SELECT COUNT(*) AS total FROM events');
+  assert.equal(total, 1);
+
+  await approve();
+  const again = await api.call('budi', '/groups/1/events');
+  assert.equal(again.status, 200);
+  assert.equal(again.body.data.length, 1);
+  assert.equal(again.body.data[0].id, event.id);
+  const [[{ total: totalAfter }]] = await api.pool.query(
+    'SELECT COUNT(*) AS total FROM events',
+  );
+  assert.equal(totalAfter, 1);
+});
+
+test('pencabutan dan persetujuan ulang mempertahankan id kegiatan', async () => {
+  await createAsArif();
+  const initial = await api.call('budi', '/groups/1/events');
+  assert.equal(initial.status, 200);
+  assert.equal(initial.body.data.length, 1);
+  const eventId = initial.body.data[0].id;
+
+  const setStatus = (status) =>
+    api.pool.execute(
+      `UPDATE memberships SET status = ? WHERE user_id = ? AND group_id = 1`,
+      [status, ids.budi],
+    );
+
+  await setStatus('inactive');
+  const revokedList = await api.call('budi', '/groups/1/events');
+  assert.equal(revokedList.status, 403);
+  const revokedDetail = await api.call('budi', `/events/${eventId}`);
+  assert.equal(revokedDetail.status, 403);
+
+  await setStatus('active');
+  const restoredList = await api.call('budi', '/groups/1/events');
+  assert.equal(restoredList.status, 200);
+  assert.equal(restoredList.body.data.length, 1);
+  assert.equal(restoredList.body.data[0].id, eventId);
+  const restoredDetail = await api.call('budi', `/events/${eventId}`);
+  assert.equal(restoredDetail.status, 200);
+  assert.equal(restoredDetail.body.data.id, eventId);
+
+  const [[{ total }]] = await api.pool.query('SELECT COUNT(*) AS total FROM events');
+  assert.equal(total, 1);
+});
