@@ -29,6 +29,10 @@ class RecapEvent extends Equatable {
     required this.title,
     required this.windowOpen,
     required this.windowClose,
+    this.latitude,
+    this.longitude,
+    this.radiusMeters,
+    this.address,
   });
 
   final String id;
@@ -36,8 +40,23 @@ class RecapEvent extends Equatable {
   final DateTime windowOpen;
   final DateTime windowClose;
 
+  /// Titik geofence kegiatan; null bila server tidak menyertakannya.
+  final double? latitude;
+  final double? longitude;
+  final int? radiusMeters;
+  final String? address;
+
   @override
-  List<Object?> get props => [id, title, windowOpen, windowClose];
+  List<Object?> get props => [
+    id,
+    title,
+    windowOpen,
+    windowClose,
+    latitude,
+    longitude,
+    radiusMeters,
+    address,
+  ];
 }
 
 /// Titik presensi yang dicatat server.

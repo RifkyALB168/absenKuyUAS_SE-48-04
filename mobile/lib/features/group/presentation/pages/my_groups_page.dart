@@ -3,10 +3,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/widgets.dart';
+import '../../../attendance/domain/repositories/attendance_repository.dart';
+import '../../../event/domain/repositories/event_repository.dart';
 import '../../domain/entities/invitation.dart';
 import '../../domain/entities/ukm.dart';
 import '../../domain/repositories/group_repository.dart';
 import '../bloc/groups_cubit.dart';
+import '../widgets/beranda_events_section.dart';
 import '../widgets/group_card.dart';
 import 'accept_invitation_page.dart';
 import 'manage_group_page.dart';
@@ -19,10 +22,14 @@ class MyGroupsPage extends StatelessWidget {
   const MyGroupsPage({
     super.key,
     required this.repository,
+    this.attendanceRepository,
+    this.eventRepository,
     this.onReauthenticate,
   });
 
   final GroupRepository repository;
+  final AttendanceRepository? attendanceRepository;
+  final EventRepository? eventRepository;
   final VoidCallback? onReauthenticate;
 
   Future<void> _openManage(BuildContext context, Ukm group) async {
@@ -121,6 +128,14 @@ class MyGroupsPage extends StatelessWidget {
                             physics: const AlwaysScrollableScrollPhysics(),
                             padding: const EdgeInsets.all(16),
                             children: [
+                              if (state.active != null)
+                                BerandaEventsSection(
+                                  group: state.active!,
+                                  attendanceRepository:
+                                      attendanceRepository,
+                                  eventRepository: eventRepository,
+                                  onReauthenticate: onReauthenticate,
+                                ),
                               for (final group in state.groups)
                                 _GroupItem(
                                   group: group,

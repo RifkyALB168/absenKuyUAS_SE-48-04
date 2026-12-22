@@ -116,6 +116,7 @@ class _MainPageState extends State<MainPage> {
       icon: Icons.home_rounded,
       page: MyGroupsPage(
         repository: widget.groupRepository,
+        attendanceRepository: _attendance,
         onReauthenticate: _reauthenticate,
       ),
     ),

@@ -81,6 +81,8 @@ class AttendanceDetailPage extends StatelessWidget {
                       distanceMeters: record.distanceMeters,
                       userLat: record.latitude,
                       userLng: record.longitude,
+                      eventLat: record.eventLat,
+                      eventLng: record.eventLng,
                     ),
                     const SizedBox(height: 16),
                   ],
@@ -424,7 +426,6 @@ class AttendanceDetailPage extends StatelessWidget {
 }
 
 /// Kartu peta detail riwayat memakai [GeofenceMapPreview] milik M5.
-// ponytail: ganti GeofenceMapPreview dengan GoogleMap asli di sini saat M5 terhubung API key.
 class _HistoryMapCard extends StatelessWidget {
   const _HistoryMapCard({
     required this.locationLabel,
@@ -432,6 +433,8 @@ class _HistoryMapCard extends StatelessWidget {
     this.distanceMeters,
     this.userLat,
     this.userLng,
+    this.eventLat,
+    this.eventLng,
   });
 
   final String locationLabel;
@@ -439,10 +442,14 @@ class _HistoryMapCard extends StatelessWidget {
   final double? distanceMeters;
   final double? userLat;
   final double? userLng;
+  final double? eventLat;
+  final double? eventLng;
 
   @override
   Widget build(BuildContext context) {
     final hasCoords = userLat != null && userLng != null;
+    final centerLat = eventLat ?? userLat;
+    final centerLng = eventLng ?? userLng;
     final summary = [
       if (distanceMeters != null && radiusMeters != null)
         'Jarak ${distanceMeters!.toStringAsFixed(0)}m / Radius ${radiusMeters}m',
@@ -463,10 +470,21 @@ class _HistoryMapCard extends StatelessWidget {
         children: [
           Positioned.fill(
             child: GeofenceMapPreview(
+              latitude: centerLat,
+              longitude: centerLng,
               radiusMeter: radiusMeters ?? 50,
               centerLabel: locationLabel,
               showTooltip: false,
               showRadiusLabel: true,
+              markers: [
+                if (hasCoords)
+                  GeofenceMarker(
+                    latitude: userLat!,
+                    longitude: userLng!,
+                    color: AppColors.success,
+                    icon: Icons.person_pin_circle_outlined,
+                  ),
+              ],
             ),
           ),
           if (summary.isNotEmpty)

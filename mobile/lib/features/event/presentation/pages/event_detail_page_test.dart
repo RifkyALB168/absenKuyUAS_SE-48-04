@@ -1,11 +1,42 @@
+import 'dart:ui' as ui;
+
 import 'package:absen_kuy/features/event/domain/entities/event.dart';
 import 'package:absen_kuy/features/event/domain/repositories/event_repository.dart';
 import 'package:absen_kuy/features/event/presentation/pages/event_detail_page.dart';
 import 'package:absen_kuy/features/event/presentation/pages/event_form_page.dart';
 import 'package:absen_kuy/features/event/presentation/pages/kegiatan.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_map/flutter_map.dart';
 // ignore: depend_on_referenced_packages
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
+
+/// Tile provider tanpa jaringan untuk peta di halaman detail.
+class _FakeTileProvider extends TileProvider {
+  @override
+  ImageProvider getImage(TileCoordinates coordinates, TileLayer options) =>
+      _TransparentImage();
+}
+
+class _TransparentImage extends ImageProvider<_TransparentImage> {
+  @override
+  Future<_TransparentImage> obtainKey(ImageConfiguration configuration) =>
+      SynchronousFuture<_TransparentImage>(this);
+
+  @override
+  ImageStreamCompleter loadImage(
+    _TransparentImage key,
+    ImageDecoderCallback decode,
+  ) => OneFrameImageStreamCompleter(_load());
+
+  Future<ImageInfo> _load() async {
+    final ui.Codec codec = await ui.instantiateImageCodec(
+      TileProvider.transparentImage,
+    );
+    final ui.FrameInfo frame = await codec.getNextFrame();
+    return ImageInfo(image: frame.image);
+  }
+}
 
 class _FakeEventRepository implements EventRepository {
   final List<Event> updated = <Event>[];
@@ -77,6 +108,7 @@ Future<void> _openDetail(
                     eventRepository: repository,
                     groupName: 'UKM CCI',
                     isManaged: isManaged,
+                    mapTileProvider: _FakeTileProvider(),
                   ),
                 ),
               ),

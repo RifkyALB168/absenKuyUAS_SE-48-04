@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../../domain/attendance_check.dart';
@@ -25,12 +26,7 @@ class AttendanceLocation {
         throw const AttendanceBlocked(AttendanceIssue.permissionDenied);
       }
 
-      final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          timeLimit: Duration(seconds: 20),
-        ),
-      );
+      final position = await _readPosition();
       return AttendancePosition(
         latitude: position.latitude,
         longitude: position.longitude,
@@ -43,6 +39,39 @@ class AttendanceLocation {
       throw const AttendanceBlocked(AttendanceIssue.permissionDenied);
     } on TimeoutException {
       throw const AttendanceBlocked(AttendanceIssue.locationUnavailable);
+    }
+  }
+
+  Future<Position> _readPosition() async {
+    const accuracy = LocationAccuracy.high;
+    const timeLimit = Duration(seconds: 20);
+    try {
+      return await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: accuracy,
+          timeLimit: timeLimit,
+        ),
+      );
+    } on LocationServiceDisabledException {
+      // Google Play Services juga mengirim error ini saat dialog akurasi ditolak.
+      if (kIsWeb ||
+          defaultTargetPlatform != TargetPlatform.android ||
+          !await Geolocator.isLocationServiceEnabled()) {
+        rethrow;
+      }
+
+      try {
+        return await Geolocator.getCurrentPosition(
+          locationSettings: AndroidSettings(
+            forceLocationManager: true,
+            accuracy: accuracy,
+            timeLimit: timeLimit,
+          ),
+        );
+      } on LocationServiceDisabledException {
+        if (!await Geolocator.isLocationServiceEnabled()) rethrow;
+        throw const AttendanceBlocked(AttendanceIssue.locationUnavailable);
+      }
     }
   }
 
