@@ -1,12 +1,14 @@
-# PRD absenKuy v1.1 untuk UKM Kampus
+# PRD absenKuy v1.2 untuk UKM Kampus
 
 | Informasi | Keterangan |
 | --- | --- |
 | Proyek | absenKuy · Pemrograman Perangkat Bergerak · SE-48-04 |
 | Tanggal draf awal | 21 November 2026 |
+| Pembaruan dokumentasi pedoman | 22 Desember 2026, acuan audit `main` pada `5eece34` |
 | Revisi cakupan | Akun tanpa email, kode UKM acak permanen, dan persetujuan keanggotaan oleh Pengurus |
 | Status | Alur produk disetujui Rifky. Implementasi revisi dan pengujian lintas tim masih perlu dikerjakan. |
-| Target distribusi | Aplikasi Android di Google Play, dimulai dengan pilot UKM kampus |
+| Target penilaian | Aplikasi Android fungsional sesuai pedoman PPB, repository, PRD, serta demonstrasi dan wawancara teknis |
+| Target distribusi tambahan | Google Play setelah alur pilot UKM kampus dan kesiapan rilis terpenuhi |
 | Referensi | [Repository](https://github.com/RifkyALB168/absenKuyUAS_SE-48-04) · [Figma absenKuy](https://www.figma.com/design/xPvBnz7jcfna56oO7WGZ52/absenKuy) · [Pembagian PIC awal](../README.md) |
 
 absenKuy membantu UKM mencatat kehadiran kegiatan tatap muka. Pengurus membuat kegiatan dan menetapkan jendela presensi serta radius lokasi. Anggota mengambil selfie saat presensi dan server memeriksa kelayakan sebelum mencatat kehadiran. Anggota bisa melihat hasilnya di riwayat, sedangkan Pengurus bisa memeriksa rekap UKM yang dia urus.
@@ -14,6 +16,24 @@ absenKuy membantu UKM mencatat kehadiran kegiatan tatap muka. Pengurus membuat k
 Registrasi di aplikasi tersedia untuk anggota. Tim internal menambahkan data UKM dan akun Pengurus secara manual di server. Anggota mendaftar tanpa email, memasukkan kode UKM, lalu menunggu persetujuan Pengurus. Alur siap pilot ketika Pengurus dapat masuk, menyetujui anggota, membuat kegiatan, dan melihat hasil presensi di rekap melalui perangkat Android fisik.
 
 Revisi ini menggantikan persyaratan verifikasi email, reset melalui email, serta undangan email sekali pakai. Nama file dipertahankan agar tautan tiket tetap berlaku. Revisi dokumen belum berarti perubahan aplikasi sudah diterapkan. Hasil pengujian yang tercatat sebelumnya tetap menjadi bukti untuk implementasi sebelum revisi.
+
+## Problem Statement
+
+**Permasalahan.** Pengurus perlu memastikan siapa yang hadir pada kegiatan, mencocokkan bukti dengan peserta dan waktu/lokasi, serta menyusun rekap yang dapat diperiksa kembali. Catatan yang tidak terhubung dengan kegiatan dan identitas peserta menyulitkan penelusuran saat terjadi perbedaan data.
+
+**Pihak terdampak.** Anggota membutuhkan status kehadiran dan riwayat yang jelas. Pengurus membutuhkan daftar peserta, bukti, keputusan izin, serta rekap UKM yang dia kelola. Admin internal membutuhkan penyiapan akun dan batas akses yang dapat diaudit.
+
+**Kondisi awal yang menjadi hipotesis proyek.** Pencatatan melalui daftar hadir dan pengiriman bukti melalui percakapan terpisah dapat memerlukan pencocokan ulang secara manual. Data antar kegiatan berpotensi tersebar dan tidak langsung tersedia sebagai riwayat pribadi. Hipotesis ini perlu dikonfirmasi bersama UKM pilot. Dokumen tidak mengklaim survei, wawancara, besaran kecurangan, atau penghematan waktu yang belum diukur.
+
+**Urgensi.** Sebelum dipakai untuk evaluasi keaktifan atau keputusan organisasi, data kehadiran perlu konsisten, tidak ganda, dan hanya dapat diakses pihak yang berhak. Proyek mengutamakan satu alur yang dapat dibuktikan dari kegiatan, presensi, hingga riwayat/rekap, lalu diuji pada perangkat Android.
+
+## Proposed Solution
+
+absenKuy menyediakan aplikasi Android untuk Anggota dan Pengurus UKM kampus, dengan API Express dan MySQL sebagai penyimpanan utama berbasis server. Admin internal menyiapkan UKM serta akses Pengurus langsung melalui prosedur server, tanpa interface Admin di aplikasi.
+
+Anggota mendaftar tanpa email, login dengan username, memasukkan kode UKM permanen, dan menunggu persetujuan. Pengurus membuat kegiatan dengan jadwal dan lokasi. Peserta yang berhak mengambil selfie dan koordinat, lalu API memeriksa keanggotaan, radius, waktu, serta duplikat sebelum menyimpan presensi. Hasil yang sama dibaca pada riwayat pribadi dan rekap Pengurus, dengan pengelolaan file lokal dan notifikasi.
+
+Keberhasilan solusi dibuktikan oleh hasil uji penerimaan, bukan hanya jumlah layar. Ukuran awal meliputi satu catatan per peserta/kegiatan, konsistensi riwayat/rekap/CSV, penolakan akses lintas UKM, serta kemampuan menyelesaikan alur saat izin atau jaringan bermasalah. Validasi manfaat bagi UKM dilakukan pada pilot dan dicatat tanpa mengada-adakan hasil.
 
 ## 1. Cakupan dan keputusan produk
 
@@ -28,7 +48,18 @@ Revisi ini menggantikan persyaratan verifikasi email, reset melalui email, serta
 - Satu akun dapat bergabung ke lebih dari satu UKM. Server menentukan akses Anggota dan Pengurus untuk masing-masing UKM.
 - Target proyek mencakup rilis Google Play. Android menjadi platform rilis pertama.
 
-### Prioritas rilis
+### Feature List & Prioritization (MoSCoW)
+
+| Prioritas | Fitur dan alasan |
+| --- | --- |
+| Must Have | M1–M9 dan S4. Mencakup autentikasi, UKM, kegiatan, presensi, peta, riwayat/rekap/CSV, pengingat, penanganan error, dan sesi. M10 menjadi dukungan operasional akun Pengurus. Sembilan kategori minimal pedoman tetap harus didemonstrasikan. Alur tanpa email merupakan target M1/M2 yang sudah disepakati. |
+| Should Have | S1 izin/sakit, S2 indikator lokasi palsu, dan S3 skor keaktifan sesuai cakupan proyek. Implementasi yang sudah tersedia dipertahankan dan diuji, dengan prioritas setelah alur inti. Privasi dan pemeriksaan akses tetap berlaku untuk semua fitur. |
+| Could Have | Perluasan presentasi statistik dan kenyamanan tambahan yang tidak mengubah kelayakan alur inti, setelah seluruh Must Have lulus. Tidak mengurangi waktu penyelesaian fitur wajib. |
+| Won't Have pada penilaian awal | SSO kampus, push notification, dashboard web, iOS, pengenalan wajah, export PDF, multi-sesi, leaderboard, dan dark mode. Publikasi Google Play bukan syarat eksplisit pedoman dan tetap menjadi target distribusi lanjutan proyek. |
+
+Kriteria peta pedoman menyebut Google Maps. Implementasi saat audit memakai OpenStreetMap, sehingga M5 belum dinyatakan memenuhi secara literal sampai IBN-04 menyimpan persetujuan dosen atau menyelesaikan penggantian jika alternatif tidak diterima.
+
+### Tahapan rilis proyek
 
 | Prioritas | Cakupan |
 | --- | --- |
@@ -181,12 +212,12 @@ PIC fitur mengerjakan alur dari tampilan sampai integrasi API dan menyertakan bu
 
 | ID | Implementasi | Status dasar |
 | --- | --- | --- |
-| M4.1 | Masuk dari detail kegiatan, periksa izin perangkat dan status layanan lokasi. Tampilkan jalan keluar saat izin ditolak atau GPS mati. | Tahap integrasi perangkat. |
-| M4.2 | Ambil lokasi saat presensi, tampilkan akurasi, dan hitung jarak dalam meter dari titik kegiatan menggunakan Haversine. | Tahap implementasi GPS. |
-| M4.3 | Beri alasan terpisah untuk di luar radius dan di luar waktu. Tampilkan jarak dan radius yang berlaku atau jadwal presensi yang sah. Server menyimpan waktu UTC dan memakai waktunya sendiri untuk keputusan akhir. | Dialog radius tersedia. Data dan penolakan waktu perlu dihubungkan. |
-| M4.4 | Ambil selfie langsung dari kamera dengan preferensi kamera depan, pratinjau, ambil ulang, selfie wajib, kompresi kualitas 60 dan maksimum 480 piksel pada tiap sisi, serta simpan sementara. | Sudah masuk main melalui PR #12. Uji hasil pada perangkat fisik. |
-| M4.5 | Kirim file dan koordinat melalui HTTPS multipart. Server mengambil lokasi dan radius kegiatan, menghitung ulang jarak, memeriksa waktu dan keanggotaan, lalu menulis catatan MySQL dengan waktu server. | Tahap integrasi API. |
-| M4.6 | Cegah duplikat berdasarkan kombinasi peserta dan kegiatan. Jika kiriman berhasil tetapi respons terputus, klien membaca kembali hasil atau mengulang dengan kunci idempotensi yang sama. | Tahap integrasi API dan database. |
+| M4.1 | Masuk dari detail kegiatan, periksa izin perangkat dan status layanan lokasi. Tampilkan jalan keluar saat izin ditolak atau GPS mati. | Kode terintegrasi. Regresi izin dan akses revisi akun masih perlu diuji. |
+| M4.2 | Ambil lokasi saat presensi, tampilkan akurasi, dan hitung jarak dalam meter dari titik kegiatan menggunakan Haversine. | Kode dan fallback GPS ada. HP saat Location Accuracy ditolak belum berhasil diverifikasi sampai selfie dengan koordinat sah. |
+| M4.3 | Beri alasan terpisah untuk di luar radius dan di luar waktu. Tampilkan jarak dan radius yang berlaku atau jadwal presensi yang sah. Server menyimpan waktu UTC dan memakai waktunya sendiri untuk keputusan akhir. | Validasi klien/server tersedia. Pembuktian alur perangkat dengan database utama masih terbuka. |
+| M4.4 | Ambil selfie langsung dari kamera dengan preferensi kamera depan, pratinjau, ambil ulang, selfie wajib, kompresi kualitas 60 dan maksimum 480 piksel pada tiap sisi, serta simpan sementara. | Alur kamera/pratinjau dan file diuji pada Samsung SM-F946B. Pengiriman ulang diuji dengan simulasi lokal. Batas bukti tersedia pada RIF-03. |
+| M4.5 | Kirim file dan koordinat melalui HTTPS multipart. Server mengambil lokasi dan radius kegiatan, menghitung ulang jarak, memeriksa waktu dan keanggotaan, lalu menulis catatan MySQL dengan waktu server. | Klien dan rute backend tersedia. Uji perangkat sampai MySQL, riwayat/rekap, dan bukti privat masih perlu ditutup. |
+| M4.6 | Cegah duplikat berdasarkan kombinasi peserta dan kegiatan. Jika kiriman berhasil tetapi respons terputus, klien membaca kembali hasil atau mengulang dengan kunci idempotensi yang sama. | Logika idempotensi dan batas unik tersedia. Regresi koneksi putus/duplikat pada lingkungan demo atau staging perlu bukti. |
 
 Pada konfirmasi, tombol Kirim memberi indikator proses. Jika upload gagal, foto sementara bisa dipakai untuk mencoba lagi selama sesi presensi masih aktif. Setelah berhasil, dibatalkan, atau diganti, salinan sementara milik aplikasi dibersihkan sesuai alurnya. Pesan berhasil mengikuti hasil API.
 
@@ -232,6 +263,8 @@ Nama rute dapat disesuaikan saat review kontrak. Tetapkan unit meter, waktu UTC 
 - **Operasional.** Sediakan lingkungan staging dan produksi, pemantauan error, backup database serta bukti, prosedur pemulihan, dan kontak dukungan yang dijaga tim. Gunakan data contoh pada demo dan akun review.
 
 ## 8. Persiapan Google Play
+
+Bagian ini merupakan target distribusi tambahan proyek. Penilaian PPB tidak mewajibkan publikasi Google Play atau staging publik. Untuk demo kelas, backend Express dan MySQL di laptop dapat digunakan jika dapat dijangkau HP dan alur nyata berhasil. Ketentuan Play Console perlu diperiksa lagi pada saat pengajuan rilis, terpisah dari validasi pedoman kelas.
 
 | Tahap | Hasil | Penanggung jawab usulan |
 | --- | --- | --- |
@@ -296,3 +329,69 @@ Setiap PR mencantumkan ID fitur, hasil uji, dan dampak terhadap kontrak API. Min
 5. Semua PIC menguji dua UKM, akun baru/lama, pengajuan berulang, persetujuan bersamaan, penolakan lintas UKM, reset dan pencabutan sesi, lalu alur kegiatan → presensi → riwayat/rekap. Jalankan tanpa konfigurasi SMTP. Hasil tes lama perlu dilengkapi pengujian revisi ini, bukan dianggap bukti revisi sudah selesai.
 
 Tidak ada perubahan implementasi aplikasi yang dinyatakan selesai hanya karena revisi dokumen ini. M3–M9, selfie, geofence, bukti privat, dan notifikasi lokal tetap wajib sesuai cakupan sebelumnya.
+
+## 12. Progress pengembangan
+
+Pembaruan 22 Desember 2026 berdasarkan inspeksi `main` pada [5eece34](https://github.com/RifkyALB168/absenKuyUAS_SE-48-04/commit/5eece34), riwayat Git, dan hasil pengujian yang sudah dicatat pada tiket/PR. Audit dokumentasi ini tidak menjalankan ulang seluruh suite atau demo perangkat. Status implementasi, status pengujian, dan keputusan produk dibedakan. Kotak tiket yang terbuka mencakup revisi serta penerimaan yang belum ditutup, bukan selalu berarti kode awal belum ada.
+
+| Fitur/pekerjaan | Status pada acuan audit | Bukti dan batas | Kendala dan langkah berikutnya | PIC |
+| --- | --- | --- | --- | --- |
+| Kerangka, Splash, BottomNav | Selesai untuk kerangka yang sudah digabung | Halaman dan navigasi tersedia, PR #2/#3/#52. Integrasi tujuan tanpa email belum termasuk. | Sesuaikan pengarah dengan kontrak akun dan permintaan baru. | Rifky |
+| M1 autentikasi | Implementasi lama tersedia, revisi belum dikerjakan pada main | Form dan API memakai email, verifikasi, reset, pilihan Anggota/UKM. | AFF-03/04 mengubah username/NIM dan kode pemulihan, beserta migrasi akun. | Affan |
+| S4 pemulihan sesi | Selesai pada cakupan sembilan tes lokal yang tercatat, penerimaan server belum ditutup | SQLite, token aman dan pengingat Android asli, respons autentikasi disimulasikan. PR #56 dan RIF-01. | Uji migrasi sesi lama, reset/token dicabut pada server, serta perubahan keanggotaan. | Affan dan Rifky |
+| M2 daftar UKM dan anggota | Implementasi lama tersedia, revisi belum dikerjakan pada main | Daftar, anggota, cabut akses, dan undangan email tersedia. Kode permanen/persetujuan belum ada. | KHA-02 menyiapkan kode satu kali, request pending, keputusan, dan migrasi undangan. | Khalifa |
+| M3 kegiatan | Dalam proses verifikasi penerimaan | Form dan endpoint list/detail/create/update/cancel tersedia. | Uji simpan-baca ulang MySQL, dua UKM, dan konteks keanggotaan sesudah persetujuan. | Ibnu |
+| M4 GPS dan selfie | Kamera selesai pada cakupan uji fisik, GPS dan integrasi lanjut masih terbuka | RIF-03 mencatat kamera/pratinjau pada HP. PR #54 memperbaiki klasifikasi GPS. | HP belum mendapat koordinat saat Location Accuracy ditolak. Uji perangkat lain dan lanjutkan sampai selfie. | Rifky |
+| M4 submit dan anti-duplikat | Dalam proses verifikasi penerimaan | Multipart, rute server, idempotensi, dan unique key tersedia. | Buktikan satu catatan MySQL pada retry dan konsistensi hasil/foto di riwayat/rekap. | Rifky dan Affan |
+| M5 peta | Implementasi alternatif tersedia, kesesuaian pedoman belum ditutup | `flutter_map` menggunakan OpenStreetMap pada pemilih titik, detail, dan rekap/riwayat. | IBN-04 mencatat persetujuan dosen atau mengganti ke Google Maps, lalu uji baca ulang lokasi. | Ibnu |
+| M6 riwayat | Dalam proses verifikasi penerimaan | List dan endpoint detail/foto tersedia. Halaman detail masih memakai item list. | DAN-02 perlu memanggil endpoint detail, memperbarui data, dan menguji akses pemilik. | Daniartha |
+| M7 rekap dan CSV | Dalam proses verifikasi penerimaan | Endpoint, tampilan, ekspor, dan pembagian file lokal tersedia. | KHA-07 membandingkan catatan server, layar, file, serta akses Pengurus dua UKM. | Khalifa |
+| M8 notifikasi | Dalam proses verifikasi penerimaan | Penjadwal Android dan konfirmasi sesudah hasil presensi tersedia. | Buktikan tampil di HP, perubahan jadwal, pembatalan, pencabutan akses, dan logout. | Khalifa |
+| M9 UI/error | Komponen tersedia, regresi menyeluruh belum ditutup | Loading, kosong, input, offline, sesi, dan akses ditolak tersedia. | DAN-03/DAN-06 menutup skenario lintas fitur dan desain revisi. | Daniartha dan seluruh PIC |
+| M10 penyiapan UKM/Pengurus | Script lama tersedia, revisi belum dikerjakan pada main | Provisioning masih meminta email. | AFF-02 memperbarui username, kode UKM, dan prosedur akun lama tanpa merusak ID/akses. | Affan dan Khalifa |
+| S1 izin/sakit | Implementasi tersedia, penerimaan belum ditutup | API/UI pengajuan dan keputusan tersedia. | Uji bukti privat dan konsistensi status riwayat/rekap sesuai aturan peserta. | Khalifa dan Daniartha |
+| S2 indikator lokasi palsu | Implementasi tersedia, penerimaan perangkat/server belum ditutup | Pemeriksaan flag dan penolakan klien/server ada. | RIF-05 memerlukan bukti penolakan tanpa membentuk catatan Hadir. | Rifky dan Affan |
+| S3 skor keaktifan | Belum selesai pada main | Ringkasan riwayat tersedia, definisi dan skor lintas kegiatan belum ditutup. | Sepakati pembilang/penyebut dan sumber peserta, lalu implementasikan DAN-04. | Daniartha, Khalifa, dan Ibnu |
+| Signing dan runtime 16 KB | Selesai pada cakupan uji lokal x86_64, produksi belum ditutup | PR #55 mencatat AAB bertanda tangan kunci uji dan runtime 16 KB emulator x86_64. | ARM64, URL HTTPS nyata, upload key resmi, serta jalur server masih menunggu. | Rifky dan Affan |
+| Dokumentasi pedoman | Diperbarui pada revisi dokumen ini | Problem Statement, solusi, prioritas, progres, matriks, README, dan tiket audit ditambahkan. | Review tim, lampirkan bukti demo, konfirmasi jadwal kelas, dan terus perbarui progres. | Rifky dan seluruh PIC |
+
+### Kendala lintas tim dan langkah penyelesaian
+
+1. Affan menyerahkan kontrak akun username, migrasi, sesi/reset dan lingkungan MySQL yang dapat dipakai tim. Khalifa menyerahkan kode/permintaan/persetujuan. Selama belum tersedia, Rifky dan Ibnu dapat menyiapkan simulasi lokal dengan label yang jelas, tanpa menyatakan integrasi server lulus.
+2. Google Maps belum sama dengan provider yang digunakan. Ibnu menyelesaikan IBN-04 bersama koordinator dan dosen. Sampai ada bukti persetujuan, PRD mempertahankan status kesesuaian belum selesai.
+3. Bukti demo menyeluruh belum dilampirkan. Daniartha menyiapkan video yang dapat diakses dosen, Rifky mengoordinasikan build/perangkat dan urutan. Rekaman mentah dan file tes tetap lokal, ringkasan serta tautan bukti ditulis setelah tersedia.
+4. Clean Architecture autentikasi belum konsisten. AFF-07 memisahkan kontrak domain dari implementasi HTTP/JSON dan model data, lalu menjalankan regresi login, sesi, reset, presensi, serta pengingat.
+5. Jadwal pengumpulan, hasil validasi judul, kesamaan dengan kelompok lain, dan tanggal presentasi belum dibuktikan oleh kode. RIF-07 mencatat konfirmasi dari kelas/LMS sebelum menyatakan serah terima lengkap.
+
+Setiap pembaruan Progress mencatat tanggal dan commit acuan, perubahan status, jenis pengujian, hasil lulus/gagal/skip, kendala, PIC, serta langkah berikutnya. Bukti lama tidak otomatis berlaku setelah perubahan kontrak. Hindari persentase selesai tanpa dasar pengukuran.
+
+## 13. Pemetaan pedoman dan syarat serah terima
+
+Pedoman acuan adalah Pedoman Project Akhir PPB 2026/2027 yang diberikan tim. Dokumen pedoman tidak disalin ke repository. Status validasi judul tetap mengikuti keputusan dosen, bukan persetujuan internal terhadap PRD.
+
+| Ketentuan | Pemetaan implementasi atau bukti | Status dan penutup pekerjaan |
+| --- | --- | --- |
+| D.1 Navigation/Routing | Splash, Login, SessionPage, halaman Anggota/Pengurus dan detail | Kode tersedia. RIF-01/RIF-07 menguji urutan nyata dan sesi saat demo. |
+| D.2 server-based database, bukan BaaS utama | Express menggunakan pool `mysql2`, MySQL sebagai sumber utama. SQLite hanya metadata sesi. | Sesuai rancangan/kode. AFF-08 membuktikan migrasi kosong dan operasi API pada MySQL. |
+| D.3 API Integration | API autentikasi, UKM, kegiatan, presensi, riwayat, rekap, dan izin dipasang pada `server.mjs`. | Kode tersedia. Demo harus memakai API nyata yang dapat dijangkau HP. |
+| D.4 local File Storage | File selfie sementara, pembersihan cache, ekspor dan bagikan CSV. | Kode tersedia dan cakupan kamera lokal tercatat. RIF-03/KHA-07 mendemokan file sebenarnya. |
+| D.5 Camera | `image_picker`, kamera langsung, pratinjau, ambil ulang. | Uji fisik tercatat. RIF-07 mengulang pada build demo. |
+| D.6 State Management | BLoC/Cubit pada login, selfie, UKM, riwayat, rekap, dan penghapusan akun. | Kode tersedia. Setiap PIC menjelaskan state dan tanggung jawabnya saat wawancara. |
+| D.7 Error Handling | Komponen bersama, validasi, offline, timeout, kosong, dan sesi/akses. | Kode tersedia. DAN-03/DAN-06 menutup regresi lintas fitur. |
+| D.8 Google Maps | Koordinat disimpan melalui API, provider saat audit OpenStreetMap. | Belum memenuhi secara literal. IBN-04 memerlukan persetujuan tercatat atau penggantian provider. |
+| D.9 Notification | Pengingat kegiatan dan konfirmasi presensi melalui plugin Android. | Kode tersedia. KHA-07 membuktikan tampil, penjadwalan, dan pembatalan. |
+| C.3 PRD | Problem Statement, Proposed Solution, Feature List & Prioritization, dan Progress tersedia pada revisi ini. | Terus diperbarui oleh PIC dan diperiksa dosen sesuai mekanisme kelas. |
+| C.4 GitHub/README | Nama repo sesuai pola, lima anggota, 207 commit dan 138 non-merge pada acuan audit. README memuat fitur, panduan dan skenario demo. | RIF-07 memeriksa kontribusi nyata, akses dosen dan bukti LMS. DAN-06 melampirkan tautan rekaman demo setelah tersedia. |
+| C.1/H.2 teknologi, library dan arsitektur | Package dijelaskan pada README dan manifest. Pemisahan presentation/domain/data menjadi target. | AFF-07 menutup pencampuran HTTP/model data pada domain autentikasi. Semua PIC menjelaskan package dan kode sendiri. |
+| B/C.2 orisinalitas dan kontribusi | Konsep UKM/geofence/selfie dan jejak perubahan tersedia. | Kesamaan judul, persetujuan dosen, dan kontribusi manusia tidak disimpulkan hanya dari jumlah commit. Masing-masing pemilik akun mengonfirmasi pemetaan identitas Git secara jujur. |
+| E/F pengumpulan dan presentasi | Link repository, aplikasi siap jalan, sekitar 10 menit pemaparan/demo dan 5 menit tanya jawab. | Pengajuan judul minggu ke-5, pengumpulan minggu ke-6, batas commit H-1, dan hadir minimal 10 menit sebelumnya perlu dicocokkan dengan kalender kelas. RIF-07 mengoordinasikan, seluruh anggota wajib hadir. |
+
+### Bukti minimum sebelum dinyatakan siap demo
+
+- Build Android yang dapat dijalankan, server dan MySQL yang dapat dijangkau, serta data demo dua UKM dengan akun berizin berbeda.
+- Demonstrasi sembilan kategori wajib, termasuk simpan dan baca ulang lokasi, kamera/file nyata, API dan catatan MySQL, serta notifikasi yang benar-benar tampil.
+- Catatan hasil uji dengan tanggal, commit, perangkat, jenis database, dan batas pengujian. Mode simulasi tidak menggantikan bukti alur utama server.
+- Penyelesaian kesesuaian peta, tautan demo yang dapat diakses dosen, PRD progres terbaru, dan konfirmasi mekanisme/jadwal pengumpulan.
+- Pemahaman individu atas class, function, state management, arsitektur, library, dan kontribusi masing-masing. Seluruh anggota menyiapkan wawancara teknis serta hadir sesuai jadwal.
+
+Backend demo lokal yang berjalan di laptop dapat memenuhi integrasi server bila HP mengakses API dan MySQL nyata. Uji HTTPS staging, ARM64 16 KB, serta kesiapan Play Console tetap menjadi syarat target rilis proyek, tetapi tidak dijadikan syarat tambahan yang seolah tertulis pada pedoman kelas.

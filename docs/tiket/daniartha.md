@@ -1,6 +1,10 @@
 # Tiket kerja Daniartha Wikus Nugroho
 
-Daniartha menangani Figma, tema dan komponen bersama, riwayat, penanganan error, skor keaktifan, dan aset listing. Persyaratan mengikuti [PRD revisi tanpa email v1.1](../PRD_absenKuy_v1.0.md). Catatan implementasi awal memakai `main` GitHub `94b7202` dan merupakan riwayat audit, bukan pemeriksaan progres terbaru. [Commit acuan awal](https://github.com/RifkyALB168/absenKuyUAS_SE-48-04/commit/94b7202)
+Daniartha menangani Figma, tema dan komponen bersama, riwayat, penanganan error, skor keaktifan, dan aset listing. Persyaratan mengikuti [PRD v1.2](../PRD_absenKuy_v1.0.md). Audit dokumentasi 22 Desember 2026 memakai `main` pada `5eece34`. Kotak terbuka mencakup revisi dan verifikasi yang belum ditutup, bukan selalu berarti kode awal belum ada.
+
+## Dampak audit pedoman
+
+README kini memuat daftar fitur, package aktual, skenario demo, dan batas implementasi. Bukti video demo menyeluruh belum tersedia, menjadi DAN-06 bersama Rifky. Selain desain revisi tanpa email, DAN-02 perlu menghubungkan endpoint detail riwayat dan DAN-04 masih memerlukan skor yang disepakati. Konfirmasi akun Git yang dipakai, jelaskan komponen/state/error yang dibuat, dan perbarui Progress berdasarkan hasil uji sebenarnya.
 
 ## Perubahan tugas pada revisi tanpa email
 
@@ -10,9 +14,9 @@ Dampak langsung pada DAN-01/03/05. Desain login berubah ke username, registrasi 
 
 ## Sudah tersedia
 
-- Tema bersama, UI riwayat dengan filter dan detail, modul API riwayat/foto, dan data contoh. Layar utama Riwayat masih memakai `DummyHistoryRepository`. [PR #16](https://github.com/RifkyALB168/absenKuyUAS_SE-48-04/pull/16)
-- Komponen loading, kosong, retry, akses ditolak, offline, dan sesi berakhir sudah ada. Integrasi yang terlihat di `main` ada di Riwayat. [PR #17](https://github.com/RifkyALB168/absenKuyUAS_SE-48-04/pull/17)
-- Figma sudah memiliki layar autentikasi, verifikasi, reset, detail kegiatan, selfie, penolakan radius/lokasi palsu, riwayat, rekap, dan privasi. Versi pilot perlu mengikuti keputusan akun UKM terbaru. [Figma absenKuy](https://www.figma.com/design/xPvBnz7jcfna56oO7WGZ52/absenKuy)
+- Tema, UI riwayat/filter/detail, serta API riwayat/foto tersedia. `main_page.dart` memakai `HistoryRemoteDataSource`, bukan repository dummy. Halaman detail masih menerima item list dan belum mengambil ulang lewat endpoint detail.
+- Komponen loading, kosong, retry, akses ditolak, offline, dan sesi berakhir digunakan pada fitur aplikasi. Regresi lintas fitur serta tampilan revisi akun masih perlu ditutup.
+- Referensi desain autentikasi lama, kegiatan, selfie, riwayat, rekap, dan privasi tersedia di `docs/design` serta Figma. Audit ini tidak menyatakan frame Figma live sudah diperbarui ke alur tanpa email.
 
 ## DAN-01 — Revisi Figma untuk alur Anggota dan Pengurus
 
@@ -28,6 +32,7 @@ Dampak langsung pada DAN-01/03/05. Desain login berubah ke username, registrasi 
 ## DAN-02 — Riwayat asli dan akses bukti (M6)
 
 - [ ] Hubungkan Flutter dengan `GET /attendances/me` serta `GET /attendances/:id` melalui sesi yang sah. Gunakan hasil server untuk daftar terbaru, filter, status, dan penyegaran setelah presensi.
+- [ ] Perbaiki alur `HistoryCard` menuju `AttendanceDetailPage` agar detail dimuat lewat repository berdasarkan ID. Jangan hanya mengandalkan item list yang dapat usang. Tangani loading, 403/404, jaringan gagal, dan foto yang sudah dibersihkan oleh retensi.
 - [ ] Tampilkan kegiatan, UKM, tanggal, status, foto, koordinat, dan jarak pada tampilan yang sesuai. Hubungkan titik peta bersama Ibnu dan status izin dari Khalifa.
 - [ ] Pasang modul riwayat/foto bersama Affan dan uji hak pemilik, termasuk permintaan detail atau bukti untuk rekaman akun lain. Samakan perlakuan status penolakan dengan keputusan data presensi di PRD.
 
@@ -58,3 +63,13 @@ Dampak langsung pada DAN-01/03/05. Desain login berubah ke username, registrasi 
 - [ ] Siapkan materi rating konten, deklarasi iklan, sasaran pengguna, kebijakan privasi publik, dan Data safety bersama pemilik Play Console. Verifikasi informasi pengumpulan data dengan Affan dan PIC fitur.
 
 **Selesai ketika** materi listing siap dipakai tim rilis, informasi privasi sesuai implementasi, dan permintaan penghapusan dapat dikirim dari Profil. **Bersama** [Affan](affan.md) dan [Rifky](rifky.md).
+
+## DAN-06 — Bukti demo dan dokumentasi UI sesuai pedoman (C.1/C.4, D.7, F)
+
+- [ ] Bersama Rifky, siapkan rekaman demonstrasi aplikasi berjalan yang mencakup navigasi, server/MySQL, file, kamera, peta, notifikasi, serta satu penanganan error. Gunakan data contoh, tampilkan acuan commit, dan jangan merekam kredensial/token pribadi.
+- [ ] Lampirkan tautan video yang dapat diakses dosen pada bagian Demo README setelah tersedia, lalu uji aksesnya. Rekaman mentah dan file tes baru tetap lokal. Gambar `docs/design` tetap diberi label referensi desain, bukan screenshot runtime.
+- [ ] Periksa UI pada layar kecil, teks besar, input tidak valid, offline, data kosong, serta sesi/akses berakhir. Bedakan hasil yang benar-benar diuji dari rencana, dan serahkan temuan kepada PIC.
+- [ ] Cocokkan daftar package dengan kode yang dipakai untuk tema, riwayat, komponen error, dan state management. Dokumentasikan kegunaan bila ada perubahan dependency. Jangan mencantumkan provider peta atau frame lama sebagai implementasi terbaru.
+- [ ] Perbarui Progress PRD dengan status DAN-01/02/03/04, kendala, bukti dan langkah berikutnya. Siapkan penjelasan teknis kontribusi sendiri untuk sesi wawancara.
+
+**Selesai ketika** tautan demo dapat dibuka dosen, materi sesuai build yang diperagakan, kasus error utama dicatat, dan dokumen tidak mengklaim fitur target sudah selesai. **Menunggu** AFF-08 untuk server/akun, KHA-07 untuk notifikasi/CSV, RIF-07 untuk perangkat/urutan demo, dan IBN-04 untuk penyelesaian peta.

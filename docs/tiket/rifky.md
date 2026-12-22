@@ -1,6 +1,10 @@
 # Tiket kerja Rifky Albuchori
 
-Rifky menangani kerangka Flutter, navigasi, presensi, deteksi lokasi palsu, dan koordinasi build Android. Persyaratan mengikuti [PRD revisi tanpa email v1.1](../PRD_absenKuy_v1.0.md). Pembaruan hasil pengujian RIF-01 memakai kode `main` pada `5dce480` sebelum revisi tanpa email. Kotak yang masih terbuka mencakup verifikasi penerimaan yang tersisa. [Commit pengujian](https://github.com/RifkyALB168/absenKuyUAS_SE-48-04/commit/5dce480)
+Rifky menangani kerangka Flutter, navigasi, presensi, deteksi lokasi palsu, dan koordinasi build Android. Persyaratan mengikuti [PRD v1.2](../PRD_absenKuy_v1.0.md). Audit dokumentasi 22 Desember 2026 memakai `main` pada `5eece34`. Hasil pengujian RIF-01 memakai kode `main` pada `5dce480` sebelum revisi tanpa email. Kotak terbuka mencakup revisi dan penerimaan yang tersisa. [Commit pengujian](https://github.com/RifkyALB168/absenKuyUAS_SE-48-04/commit/5dce480)
+
+## Dampak audit pedoman
+
+RIF-07 menambahkan koordinasi dokumentasi, bukti demo, dan pengumpulan kelas. Revisi PRD/README dan tiket dikerjakan pada perubahan dokumentasi ini. Demo menyeluruh, kalender pengumpulan, validasi judul, dan kesesuaian provider peta tetap terbuka. RIF-01–06 mempertahankan cakupannya. Build/Play Console merupakan target rilis tambahan, sementara demo kelas dapat memakai API dan MySQL pada laptop yang dapat dijangkau HP.
 
 ## Perubahan tugas pada revisi tanpa email
 
@@ -93,3 +97,16 @@ APK pengujian menggunakan package terpisah dan data fiktif. File tes serta log d
 4. Konfirmasikan bersama tim pemilik Play Console, application ID final, pengelola upload key resmi, serta cakupan S1–S3 untuk build produksi.
 
 Staging HTTPS dan akun uji dari Affan diperlukan untuk menutup uji server RIF-01, presensi asli RIF-04, penolakan lokasi palsu RIF-05, dan pengujian rilis RIF-06 bersama Khalifa serta Daniartha.
+
+## RIF-07 — Dokumentasi, kesiapan demo, dan serah terima pedoman (C.3/C.4, E/F/H.4)
+
+- [x] Lengkapi Problem Statement, Proposed Solution, Feature List & Prioritization, Progress, serta pemetaan sembilan kategori wajib pada PRD. Perbarui README utama/backend dan tiket tiap PIC sesuai temuan audit. Status implementasi dan bukti uji dipisahkan.
+- [ ] Koordinasikan pembaruan Progress setelah setiap perubahan atau hasil uji. Catat tanggal, commit, perangkat/database, batas simulasi, kendala, PIC, dan langkah berikutnya. Minta setiap pemilik akun mengonfirmasi pemetaan alias Git ke nama lengkap tanpa mengubah author atau membuat commit kosong untuk mengejar jumlah.
+- [ ] Bersama Daniartha, jalankan urutan [demo README](../../README.md#demo-aplikasi) sekitar 10 menit dan latihan tanya jawab sekitar 5 menit. Tunjukkan sembilan kategori wajib melalui aplikasi nyata. Tiap anggota menyiapkan penjelasan class/function, state management, arsitektur, package, dan kontribusinya.
+- [ ] Siapkan APK Android/perangkat, koneksi server/MySQL, akun dua UKM, titik kegiatan di lokasi demo, kamera, izin, file, dan notifikasi sebelum presentasi. Uji buka ulang sesudah logout, offline, serta alur presensi sampai riwayat/rekap. Jangan menganggap uji dengan API simulasi sebagai demo integrasi server.
+- [ ] Serahkan rekaman kepada Daniartha untuk tautan demo yang dapat diakses dosen. Simpan rekaman mentah, file tes, log, APK/AAB, keystore, dan konfigurasi lokal di luar commit. Sebelum pengumpulan, cek hanya dokumen/tautan bukti yang memang dibagikan.
+- [ ] Bersama Ibnu, catat konfirmasi penerimaan OpenStreetMap atau penyelesaian Google Maps melalui IBN-04. Status kategori peta tetap terbuka sampai ada dasar penerimaan.
+- [ ] Konfirmasi penerimaan judul dan keunikan topik melalui mekanisme kelas. Catat jadwal pengajuan judul minggu ke-5, pengumpulan repository minggu ke-6, batas commit H-1 presentasi, dan URL/bukti LMS yang sesuai kelas. Jadwal aktual belum diketahui dari audit repository, sehingga jangan menebak tanggal.
+- [ ] Pastikan repository dapat diakses dosen, PRD/README menunjukkan versi yang didemokan, dan lima anggota siap hadir minimal 10 menit sebelum jadwal. Semua anggota mengikuti presentasi sesuai aturan kelas.
+
+**Selesai ketika** dokumen terkini, demo wajib dapat diulang, tautan bukti tersedia, provider peta diterima, serta bukti validasi judul/pengumpulan dan jadwal kelas terkonfirmasi. **Menunggu** AFF-07/08 untuk arsitektur/lingkungan server, KHA-07 untuk CSV/notifikasi, IBN-04 untuk peta, dan DAN-06 untuk bukti demo. RIF-07 tidak menutup pekerjaan implementasi revisi tanpa email milik Affan/Khalifa.

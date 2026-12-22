@@ -1,6 +1,10 @@
 # Tiket kerja Affan Salim Yuan Utomo
 
-Affan menangani backend bersama, autentikasi, sesi, penyiapan akun Pengurus, dan operasional rilis. Persyaratan mengikuti [PRD revisi tanpa email v1.1](../PRD_absenKuy_v1.0.md). Catatan implementasi awal memakai `main` GitHub `94b7202` dan merupakan riwayat audit, bukan pemeriksaan progres terbaru. [Commit acuan awal](https://github.com/RifkyALB168/absenKuyUAS_SE-48-04/commit/94b7202)
+Affan menangani backend bersama, autentikasi, sesi, penyiapan akun Pengurus, dan operasional rilis. Persyaratan mengikuti [PRD v1.2](../PRD_absenKuy_v1.0.md). Audit dokumentasi 22 Desember 2026 memakai `main` pada `5eece34`. Implementasi tersedia dan penerimaan yang belum lulus dibedakan. Kotak terbuka mencakup revisi serta verifikasi, bukan selalu berarti kode awal belum ada.
+
+## Dampak audit pedoman
+
+Temuan utama Affan adalah pencampuran HTTP/JSON dan model data pada domain autentikasi, bukti migrasi/operasi MySQL yang belum ditutup, serta panduan backend yang sebelumnya usang. Panduan instalasi dan migrasi sudah diperbarui pada revisi dokumen ini. AFF-07/AFF-08 tetap memerlukan perubahan implementasi atau bukti runtime. Konfirmasi akun Git yang dipakai dan jelaskan kontribusi serta package autentikasi/backend saat wawancara.
 
 ## Perubahan tugas pada revisi tanpa email
 
@@ -14,13 +18,13 @@ Dampak langsung dan besar pada AFF-02/03/04/05. Registrasi dan login menggunakan
 
 ## Sudah tersedia
 
-- Express, konfigurasi koneksi MySQL, migrasi awal, serta pemeriksaan kesehatan server dan database.
-- Register, login, `/auth/me`, logout di API, dan dasar pemulihan sesi SQLite di Flutter. `/auth/me` saat ini belum menyediakan status verifikasi dan keanggotaan aktif untuk navigasi. [PR #18](https://github.com/RifkyALB168/absenKuyUAS_SE-48-04/pull/18)
+- Express, pool MySQL, sembilan file migrasi, penyimpanan bukti, serta pemeriksaan kesehatan server/database. `server.mjs` sudah memasang autentikasi, UKM, kegiatan, presensi, riwayat, rekap, izin, dan penghapusan akun.
+- Register/login email, `/auth/me` dengan status verifikasi dan keanggotaan, logout, serta penyimpanan sesi SQLite/token aman tersedia. Revisi username/NIM, pemulihan pribadi, dan pelepasan email belum tersedia pada acuan audit.
 
 ## AFF-01 — Infrastruktur API, database, dan penyimpanan bukti
 
 - [ ] Verifikasi migrasi dari database kosong. Siapkan dua UKM uji di staging dan cocokkan skema dengan kebutuhan M2, M3, M4, M6, M7, dan S1. Cek unit meter, penyimpanan waktu UTC, respons error, dan pagination bersama PIC endpoint.
-- [ ] Pasang rute presensi dan riwayat pada Express bersama Rifky dan Daniartha, lalu integrasikan rute fitur lain saat masing-masing tersedia. Server di commit acuan baru memasang rute autentikasi.
+- [ ] Verifikasi integrasi rute presensi, riwayat, dan fitur lain yang sudah dipasang pada Express. Buktikan permintaan dari HP sampai MySQL bersama PIC, termasuk hasil error dan pembacaan foto bukti.
 - [ ] Siapkan penyimpanan bukti privat untuk selfie dan izin. Terapkan akses file berdasarkan pemilik rekaman atau hak Pengurus pada UKM terkait dan proses pembersihan file yang gagal dicatat.
 - [ ] Siapkan konfigurasi lingkungan tanpa kewajiban SMTP, staging dan produksi HTTPS, pemantauan error, backup database serta bukti, dan prosedur pemulihan. Dokumentasikan URL serta kebutuhan lingkungan untuk tiap PIC.
 
@@ -48,6 +52,7 @@ Dampak langsung dan besar pada AFF-02/03/04/05. Registrasi dan login menggunakan
 - [ ] Implementasikan reset menggunakan username, kode pemulihan, dan kata sandi baru. Konsumsi kode dan ubah kata sandi secara atomik, batasi percobaan, dan cegah pemakaian ulang atau dua reset bersamaan. Kode UKM tidak dapat dipakai untuk reset.
 - [ ] Cabut seluruh sesi setelah reset. Arahkan ke Login, lalu sediakan kode pemulihan pengganti setelah login berhasil. Penerbitan ulang dari sesi aktif memerlukan kata sandi dan membatalkan kode lama.
 - [ ] Dokumentasikan bantuan Admin tanpa UI Admin. Periksa bukti identitas yang sudah dikenal, catat pelaku/alasan/waktu, dan berikan kode sementara sekali pakai dengan kedaluwarsa melalui kanal terverifikasi. Pengurus UKM tidak memiliki hak reset akun anggota. NIM atau username saja tidak cukup.
+- [ ] Perbarui atau hentikan penggunaan script reset lama pada alur baru. `scripts/reset-user-password.mjs` saat audit hanya mengganti hash dan waktu kata sandi, belum mencabut baris sesi aktif. Pastikan reset operasional juga mengikuti pemeriksaan identitas, audit, dan pencabutan seluruh sesi sesuai PRD.
 - [ ] Hubungkan layar Lupa Kata Sandi, simpan kode, dan bantuan dukungan sesuai desain Daniartha. Berikan error generik untuk username/kode salah. Kode, kata sandi, dan token tidak muncul di log.
 
 **Selesai ketika** reset dapat diselesaikan tanpa SMTP, kode sah berhasil sekali, kode salah/terpakai/sementara kedaluwarsa ditolak, kode pengganti menggugurkan kode lama, dan semua sesi sebelum reset ditolak. Uji pula permintaan bersamaan serta bantuan Admin. **Serahkan** kontrak dan akun uji ke Rifky untuk regresi Splash/logout/pengingat.
@@ -68,3 +73,22 @@ Dampak langsung dan besar pada AFF-02/03/04/05. Registrasi dan login menggunakan
 - [ ] Siapkan konfigurasi HTTPS untuk AAB, akun demo Anggota dan UKM, dan data terisolasi untuk skenario reviewer dari luar kampus. Uji bersama Rifky dan Khalifa, lalu serahkan petunjuk berbahasa Inggris untuk bagian App access Play Console. Jaga rahasia server dan kredensial rilis pada penyimpanan tim.
 
 **Selesai ketika** permintaan dari aplikasi dan web dapat diproses sesuai kebijakan, reviewer dapat menjalankan alur demo, dan pengujian staging memiliki data awal yang dapat digunakan ulang.
+
+## AFF-07 — Konsistensi Clean Architecture autentikasi (C.1, H.2)
+
+- [ ] Pisahkan kontrak repository dan entity domain dari implementasi HTTP/JSON. `auth/domain/repositories/auth_repository.dart` saat audit masih mengimpor `http` dan `data/models/user_model.dart` serta melakukan request langsung.
+- [ ] Pindahkan request, parsing respons, dan model transport ke layer data. Tinjau pula `auth/domain/services/session_service.dart` yang bergantung pada model data. Hindari mengubah perilaku sesi bersamaan tanpa pengujian regresi yang jelas.
+- [ ] Pertahankan injeksi repository/storage agar login dan pengarah sesi dapat diuji. Koordinasikan pembaruan kontrak dengan Rifky dan perubahan username/pemulihan AFF-03/04.
+- [ ] Uji login Anggota/UKM, restore, logout, offline, token dicabut/reset, akses presensi, dan pembersihan pengingat. Catat hasil beserta commit dan batasnya. File tes baru tetap lokal.
+
+**Selesai ketika** domain tidak lagi bergantung pada implementasi HTTP atau model data autentikasi, state management tetap jelas, dan regresi tidak merusak alur utama. **Bersama** Rifky untuk sesi dan PIC lain untuk akses API.
+
+## AFF-08 — Bukti MySQL dan lingkungan demo (D.2/D.3, F)
+
+- [ ] Jalankan langkah [panduan backend](../../backend/README.md) dari database MySQL kosong. Periksa seluruh migrasi berurutan dan dokumentasikan prosedur database lama tanpa menjalankan ulang `ALTER TABLE` secara buta.
+- [ ] Siapkan dua UKM, akun Pengurus/Anggota, serta API yang bisa diakses HP. Buktikan `/health`, `/health/db`, API fitur, unggah/baca foto, dan penolakan akses lintas UKM. Untuk demo kelas server lokal dapat digunakan, sementara staging HTTPS tetap target rilis.
+- [ ] Jalankan mode tes MySQL sebenarnya, termasuk kasus duplikasi registrasi dan keputusan bersamaan yang bisa dilewati oleh mode harness. Catat tanggal, commit, jumlah lulus/gagal/skip, serta database yang digunakan.
+- [ ] Serahkan akun demo secara privat dan instruksi menjalankan server kepada tim. Kredensial, `.env`, database uji, file tes baru, serta log tetap lokal. Simulasi atau seed administratif diberi label dan tidak menggantikan bukti fitur baru.
+- [ ] Bersama Khalifa, revisi skema/profil/CSV yang masih memakai email sesudah migrasi username. Pertahankan ID akun, riwayat, dan keanggotaan aktif.
+
+**Selesai ketika** tim dapat mengulangi persiapan demo dari panduan, aplikasi berkomunikasi dengan MySQL nyata, dan bukti hasil tersedia untuk RIF-07. Panduan yang sudah ditulis tidak otomatis menutup pengujian ini.
