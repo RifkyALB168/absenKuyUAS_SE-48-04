@@ -12,6 +12,17 @@ if (releaseSigningFile.isFile) {
     releaseSigningFile.inputStream().use { releaseSigning.load(it) }
 }
 
+// Kunci Google Maps dibaca dari android/local.properties (gitignored) atau env.
+// Jangan pernah commit nilai kunci ke repository.
+val localPropertiesFile = rootProject.file("local.properties")
+val localProperties = Properties()
+if (localPropertiesFile.isFile) {
+    localPropertiesFile.inputStream().use { localProperties.load(it) }
+}
+
+fun mapsApiKey(): String =
+    (localProperties.getProperty("MAPS_API_KEY") ?: System.getenv("MAPS_API_KEY") ?: "").trim()
+
 fun releaseSigningValue(name: String): String =
     requireNotNull(releaseSigning.getProperty(name)?.takeIf { it.isNotBlank() }) {
         "Isi $name di android/key.properties untuk signing release."
@@ -41,6 +52,7 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey()
     }
 
     signingConfigs {

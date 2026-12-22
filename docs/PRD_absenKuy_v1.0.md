@@ -57,7 +57,7 @@ Keberhasilan solusi dibuktikan oleh hasil uji penerimaan, bukan hanya jumlah lay
 | Could Have | Perluasan presentasi statistik dan kenyamanan tambahan yang tidak mengubah kelayakan alur inti, setelah seluruh Must Have lulus. Tidak mengurangi waktu penyelesaian fitur wajib. |
 | Won't Have pada penilaian awal | SSO kampus, push notification, dashboard web, iOS, pengenalan wajah, export PDF, multi-sesi, leaderboard, dan dark mode. Publikasi Google Play bukan syarat eksplisit pedoman dan tetap menjadi target distribusi lanjutan proyek. |
 
-Kriteria peta pedoman menyebut Google Maps. Implementasi saat audit memakai OpenStreetMap, sehingga M5 belum dinyatakan memenuhi secara literal sampai IBN-04 menyimpan persetujuan dosen atau menyelesaikan penggantian jika alternatif tidak diterima.
+Kriteria peta pedoman menyebut Google Maps. Implementasi kini memakai Google Maps melalui `google_maps_flutter` pada pemilih titik, detail, rekap, dan riwayat. Bukti simpan/baca ulang koordinat di MySQL masih menunggu staging (IBN-04).
 
 ### Tahapan rilis proyek
 
@@ -343,7 +343,7 @@ Pembaruan 22 Desember 2026 berdasarkan inspeksi `main` pada [5eece34](https://gi
 | M3 kegiatan | Dalam proses verifikasi penerimaan | Form dan endpoint list/detail/create/update/cancel tersedia. | Uji simpan-baca ulang MySQL, dua UKM, dan konteks keanggotaan sesudah persetujuan. | Ibnu |
 | M4 GPS dan selfie | Kamera selesai pada cakupan uji fisik, GPS dan integrasi lanjut masih terbuka | RIF-03 mencatat kamera/pratinjau pada HP. PR #54 memperbaiki klasifikasi GPS. | HP belum mendapat koordinat saat Location Accuracy ditolak. Uji perangkat lain dan lanjutkan sampai selfie. | Rifky |
 | M4 submit dan anti-duplikat | Dalam proses verifikasi penerimaan | Multipart, rute server, idempotensi, dan unique key tersedia. | Buktikan satu catatan MySQL pada retry dan konsistensi hasil/foto di riwayat/rekap. | Rifky dan Affan |
-| M5 peta | Implementasi alternatif tersedia, kesesuaian pedoman belum ditutup | `flutter_map` menggunakan OpenStreetMap pada pemilih titik, detail, dan rekap/riwayat. | IBN-04 mencatat persetujuan dosen atau mengganti ke Google Maps, lalu uji baca ulang lokasi. | Ibnu |
+| M5 peta | Provider Google Maps terpasang, bukti server belum ditutup | `google_maps_flutter` pada pemilih titik, detail, dan rekap/riwayat; kunci API dari `MAPS_API_KEY` lokal. | IBN-04 menguji simpan/baca ulang lokasi di MySQL pada staging. | Ibnu |
 | M6 riwayat | Dalam proses verifikasi penerimaan | List dan endpoint detail/foto tersedia. Halaman detail masih memakai item list. | DAN-02 perlu memanggil endpoint detail, memperbarui data, dan menguji akses pemilik. | Daniartha |
 | M7 rekap dan CSV | Dalam proses verifikasi penerimaan | Endpoint, tampilan, ekspor, dan pembagian file lokal tersedia. | KHA-07 membandingkan catatan server, layar, file, serta akses Pengurus dua UKM. | Khalifa |
 | M8 notifikasi | Dalam proses verifikasi penerimaan | Penjadwal Android dan konfirmasi sesudah hasil presensi tersedia. | Buktikan tampil di HP, perubahan jadwal, pembatalan, pencabutan akses, dan logout. | Khalifa |
@@ -358,7 +358,7 @@ Pembaruan 22 Desember 2026 berdasarkan inspeksi `main` pada [5eece34](https://gi
 ### Kendala lintas tim dan langkah penyelesaian
 
 1. Affan menyerahkan kontrak akun username, migrasi, sesi/reset dan lingkungan MySQL yang dapat dipakai tim. Khalifa menyerahkan kode/permintaan/persetujuan. Selama belum tersedia, Rifky dan Ibnu dapat menyiapkan simulasi lokal dengan label yang jelas, tanpa menyatakan integrasi server lulus.
-2. Google Maps belum sama dengan provider yang digunakan. Ibnu menyelesaikan IBN-04 bersama koordinator dan dosen. Sampai ada bukti persetujuan, PRD mempertahankan status kesesuaian belum selesai.
+2. Peta sudah memakai Google Maps melalui `google_maps_flutter`. Ibnu menutup bukti simpan/baca ulang koordinat di MySQL melalui IBN-04 pada staging.
 3. Bukti demo menyeluruh belum dilampirkan. Daniartha menyiapkan video yang dapat diakses dosen, Rifky mengoordinasikan build/perangkat dan urutan. Rekaman mentah dan file tes tetap lokal, ringkasan serta tautan bukti ditulis setelah tersedia.
 4. Clean Architecture autentikasi belum konsisten. AFF-07 memisahkan kontrak domain dari implementasi HTTP/JSON dan model data, lalu menjalankan regresi login, sesi, reset, presensi, serta pengingat.
 5. Jadwal pengumpulan, hasil validasi judul, kesamaan dengan kelompok lain, dan tanggal presentasi belum dibuktikan oleh kode. RIF-07 mencatat konfirmasi dari kelas/LMS sebelum menyatakan serah terima lengkap.
@@ -378,7 +378,7 @@ Pedoman acuan adalah Pedoman Project Akhir PPB 2026/2027 yang diberikan tim. Dok
 | D.5 Camera | `image_picker`, kamera langsung, pratinjau, ambil ulang. | Uji fisik tercatat. RIF-07 mengulang pada build demo. |
 | D.6 State Management | BLoC/Cubit pada login, selfie, UKM, riwayat, rekap, dan penghapusan akun. | Kode tersedia. Setiap PIC menjelaskan state dan tanggung jawabnya saat wawancara. |
 | D.7 Error Handling | Komponen bersama, validasi, offline, timeout, kosong, dan sesi/akses. | Kode tersedia. DAN-03/DAN-06 menutup regresi lintas fitur. |
-| D.8 Google Maps | Koordinat disimpan melalui API, provider saat audit OpenStreetMap. | Belum memenuhi secara literal. IBN-04 memerlukan persetujuan tercatat atau penggantian provider. |
+| D.8 Google Maps | Koordinat disimpan melalui API; peta memakai `google_maps_flutter` dengan kunci API lokal. | Provider terpasang. Bukti simpan/baca ulang koordinat di MySQL menunggu staging (IBN-04). |
 | D.9 Notification | Pengingat kegiatan dan konfirmasi presensi melalui plugin Android. | Kode tersedia. KHA-07 membuktikan tampil, penjadwalan, dan pembatalan. |
 | C.3 PRD | Problem Statement, Proposed Solution, Feature List & Prioritization, dan Progress tersedia pada revisi ini. | Terus diperbarui oleh PIC dan diperiksa dosen sesuai mekanisme kelas. |
 | C.4 GitHub/README | Nama repo sesuai pola, lima anggota, 207 commit dan 138 non-merge pada acuan audit. README memuat fitur, panduan dan skenario demo. | RIF-07 memeriksa kontribusi nyata, akses dosen dan bukti LMS. DAN-06 melampirkan tautan rekaman demo setelah tersedia. |
