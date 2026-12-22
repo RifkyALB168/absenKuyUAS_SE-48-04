@@ -1,6 +1,10 @@
 # Tiket kerja Khalifa Fattan Ahmad
 
-Khalifa menangani keanggotaan UKM, rekap, notifikasi lokal, dan izin. Persyaratan mengikuti [PRD revisi tanpa email v1.1](../PRD_absenKuy_v1.0.md). Catatan implementasi awal memakai `main` GitHub `94b7202` dan merupakan riwayat audit, bukan pemeriksaan progres terbaru. [Commit acuan awal](https://github.com/RifkyALB168/absenKuyUAS_SE-48-04/commit/94b7202)
+Khalifa menangani keanggotaan UKM, rekap, notifikasi lokal, dan izin. Persyaratan mengikuti [PRD v1.2](../PRD_absenKuy_v1.0.md). Audit dokumentasi 22 Desember 2026 memakai `main` pada `5eece34`. Kotak terbuka mencakup revisi dan penerimaan yang belum ditutup, bukan selalu berarti implementasi awal belum ada.
+
+## Dampak audit pedoman
+
+Prioritas Khalifa adalah KHA-02 untuk mengganti undangan email dan KHA-07 untuk membuktikan notifikasi, pengelolaan file CSV, serta konsistensi rekap pada demo. Fitur lama sudah tersedia, tetapi belum seluruh penerimaannya dibuktikan pada lingkungan server/perangkat yang sama. Konfirmasi akun Git/alias yang dipakai, jelaskan kontribusi nyata dan package notifikasi/file, serta serahkan status terbaru ke Progress PRD.
 
 ## Perubahan tugas pada revisi tanpa email
 
@@ -10,7 +14,7 @@ Dampak langsung dan besar pada KHA-01/02, dengan regresi KHA-03/04/06. KHA-02 me
 
 ## Sudah tersedia
 
-- Skema awal UKM dan keanggotaan dari Affan, serta UI awal form dan dialog izin. Implementasi API dan alur lengkap M2, M7, M8, serta S1 belum terlihat di `main`. [Skema UKM](https://github.com/RifkyALB168/absenKuyUAS_SE-48-04/blob/main/backend/migrations/002_create_groups_and_memberships.sql) · [UI izin](https://github.com/RifkyALB168/absenKuyUAS_SE-48-04/tree/main/mobile/lib/features/attendance/presentation/widgets)
+- API/UI daftar UKM, anggota, pencabutan akses, undangan email, rekap/CSV, pengajuan/keputusan izin, serta penjadwal notifikasi tersedia pada acuan audit. Rute dipasang pada backend. Kode UKM permanen dan persetujuan permintaan belum tersedia, sehingga tetap menjadi pekerjaan revisi KHA-02.
 
 ## KHA-01 — Kelola UKM dan keanggotaan (M2)
 
@@ -65,3 +69,13 @@ Dampak langsung dan besar pada KHA-01/02, dengan regresi KHA-03/04/06. KHA-02 me
 - [ ] Bersama Rifky, jalankan skenario reviewer dari luar kampus dan catat langkah serta bukti hasil untuk tim rilis.
 
 **Selesai ketika** Pengurus dapat mengikuti skenario demo dari awal sampai rekap dan hasil uji dapat digunakan saat review rilis. **Bersama** [Rifky](rifky.md) dan [Affan](affan.md).
+
+## KHA-07 — Bukti notifikasi, file CSV, dan rekap demo (D.4/D.9, F)
+
+- [ ] Demonstrasikan notifikasi yang benar-benar tampil pada Android. Uji pengingat, konfirmasi setelah presensi sah, penolakan izin, jadwal diubah/dibatalkan, akses dicabut, dan logout. Catat perangkat, tanggal, commit, serta batas alarm yang tidak tepat waktu.
+- [ ] Buat satu presensi melalui API/MySQL bersama Rifky. Cocokkan peserta/status di rekap, riwayat Daniartha, dan CSV. Buktikan file CSV lokal dapat dibagikan, lalu salinan sementara dibersihkan.
+- [ ] Uji foto dan titik hanya tersedia bagi Pengurus UKM yang berhak. Tinjau data email pada rekap/CSV dan ganti dengan identitas username/NIM yang disepakati setelah migrasi Affan, tanpa merusak referensi peserta.
+- [ ] Siapkan data demo agar pengingat dapat ditunjukkan dalam waktu presentasi. Jangan menampilkan notifikasi buatan sebagai bukti keberhasilan presensi server. Bedakan demonstrasi penjadwal lokal dari pengujian alur server.
+- [ ] Serahkan ringkasan hasil dan urutan layar ke Daniartha/Rifky untuk DAN-06/RIF-07, lalu perbarui Progress PRD. File tes baru dan rekaman mentah tetap lokal.
+
+**Selesai ketika** demo menunjukkan notifikasi nyata, satu catatan server yang konsisten pada layar/file, serta penolakan akses lintas UKM. **Menunggu** AFF-08 untuk server/akun demo dan RIF-04 untuk hasil presensi. Penerimaan revisi tanpa email juga memerlukan KHA-02.

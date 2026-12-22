@@ -1,6 +1,10 @@
 # Tiket kerja Ibnu Hafidz
 
-Ibnu menangani kegiatan dan peta. Persyaratan mengikuti [PRD revisi tanpa email v1.1](../PRD_absenKuy_v1.0.md). Catatan implementasi awal memakai `main` GitHub `94b7202` dan merupakan riwayat audit, bukan pemeriksaan progres terbaru. [Commit acuan awal](https://github.com/RifkyALB168/absenKuyUAS_SE-48-04/commit/94b7202)
+Ibnu menangani kegiatan dan peta. Persyaratan mengikuti [PRD v1.2](../PRD_absenKuy_v1.0.md). Audit dokumentasi 22 Desember 2026 memakai `main` pada `5eece34`. Kotak terbuka mencakup revisi dan penerimaan yang belum ditutup, bukan selalu berarti implementasi awal belum ada.
+
+## Dampak audit pedoman
+
+Temuan utama Ibnu adalah perbedaan provider peta. Pedoman D.8/H.1 menyebut Google Maps, sementara kode menggunakan OpenStreetMap melalui `flutter_map`. IBN-04 wajib menyelesaikan persetujuan dosen atau penggantian provider jika alternatif ditolak, beserta bukti simpan/baca ulang koordinat. Konfirmasi akun Git yang dipakai dan jelaskan kontribusi kegiatan/peta, package, serta validasi sendiri saat wawancara.
 
 ## Perubahan tugas pada revisi tanpa email
 
@@ -14,8 +18,8 @@ Dampak pada integrasi dan regresi IBN-01/03. Kegiatan dan peta memakai keanggota
 
 ## Sudah tersedia
 
-- UI daftar kegiatan, detail, form kegiatan, pemilih titik/radius, dan pratinjau peta sudah ada. Jalur daftar kegiatan masih menggunakan data contoh. [Kode kegiatan di main](https://github.com/RifkyALB168/absenKuyUAS_SE-48-04/tree/main/mobile/lib/features/event)
-- Migrasi awal `events` sudah tersedia dari Affan. [Migrasi kegiatan dan presensi](https://github.com/RifkyALB168/absenKuyUAS_SE-48-04/blob/main/backend/migrations/003_create_events_and_attendances.sql)
+- UI dan API list/detail/create/update/cancel kegiatan sudah tersedia, dengan repository, migrasi `events`, jadwal, radius, dan alamat. Data contoh masih ada di sumber, tetapi tidak dijadikan bukti alur API selesai.
+- Pemilih titik, lingkaran radius, serta peta detail/rekap/riwayat menggunakan `GeofenceMapPreview` berbasis OpenStreetMap. Kesesuaian penyebutan Google Maps belum ditutup.
 
 ## IBN-01 — Kontrak, API, dan manajemen kegiatan per UKM (M3)
 
@@ -28,7 +32,7 @@ Dampak pada integrasi dan regresi IBN-01/03. Kegiatan dan peta memakai keanggota
 
 ## IBN-02 — Pemilihan lokasi dan peta detail kegiatan (M5)
 
-- [ ] Hubungkan pemilih lokasi dan detail kegiatan ke Google Maps. Simpan koordinat dari titik yang dipilih dan tampilkan marker serta lingkaran radius sesuai nilai server.
+- [ ] Selesaikan keputusan provider melalui IBN-04. Implementasi OpenStreetMap sudah ada. Jika dosen tidak menyetujui alternatif, hubungkan pemilih lokasi dan detail ke Google Maps. Simpan koordinat pilihan serta tampilkan marker/radius sesuai nilai server.
 - [ ] Isi alamat dengan hasil geocoding. Tampilkan koordinat saat alamat tidak dapat ditemukan. Pastikan form memakai radius yang sama dengan detail dan alur presensi.
 - [ ] Uji perubahan titik/radius dan akurasi tampilan terhadap data tersimpan. Koordinasikan konfigurasi Maps antarlingkungan bersama Affan.
 
@@ -41,3 +45,13 @@ Dampak pada integrasi dan regresi IBN-01/03. Kegiatan dan peta memakai keanggota
 - [ ] Sepakati bersama Daniartha dan Khalifa siapa yang masuk populasi kegiatan serta bagaimana izin dihitung di rekap dan skor. Uji akses rekap/titik bersama Khalifa dan Affan menggunakan dua UKM.
 
 **Selesai ketika** koordinat yang tercatat tampil konsisten pada detail Riwayat dan peta rekap, serta akun UKM lain tidak memperoleh data. **Menunggu** [Khalifa](khalifa.md) untuk data rekap dan [Daniartha](daniartha.md) untuk detail riwayat.
+
+## IBN-04 — Penyelesaian Google Maps dan bukti lokasi (D.8, H.1)
+
+- [ ] Bersama Rifky, minta konfirmasi dosen apakah OpenStreetMap diterima untuk kategori yang menyebut Google Maps. Catat tanggal, keputusan, dan referensi konfirmasi yang dapat diperiksa tim. Jangan menandai sesuai hanya karena peta terlihat di layar.
+- [ ] Jika alternatif tidak diterima, ganti provider ke Google Maps pada pemilih titik, detail kegiatan, rekap, dan riwayat. Pertahankan kontrak koordinat/radius, penanganan error dan reusable component. Koordinasikan konfigurasi lingkungan dengan Affan, dan jangan commit rahasia lokal.
+- [ ] Sesudah keputusan selesai, uji Pengurus memilih titik, menyimpan kegiatan melalui API ke MySQL, menutup halaman, lalu membuka ulang titik/radius yang sama. Buktikan lokasi berasal dari data server dan bukan koordinat contoh yang ditanam pada widget.
+- [ ] Uji marker peserta/riwayat sesuai record dan hak akses bersama Khalifa/Daniartha. Periksa regresi radius, alamat pengganti, perpindahan UKM, serta penolakan akses pending/rejected.
+- [ ] Perbarui README, dokumentasi package, Progress PRD, dan bahan demo dengan provider yang benar. Serahkan hasil kepada RIF-07/DAN-06. File tes baru dan log tetap lokal.
+
+**Selesai ketika** ada dasar penerimaan provider oleh dosen atau implementasi Google Maps yang berjalan, dan siklus simpan/baca ulang lokasi di MySQL berhasil didemonstrasikan. Penyelesaian IBN-04 tidak menggantikan penerimaan API/kegiatan IBN-01.
