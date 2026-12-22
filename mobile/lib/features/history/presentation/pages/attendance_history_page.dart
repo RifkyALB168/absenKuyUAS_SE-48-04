@@ -65,6 +65,9 @@ class _AttendanceHistoryView extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        toolbarHeight: MediaQuery.textScalerOf(context)
+            .scale(46)
+            .clamp(kToolbarHeight, 108.0),
         backgroundColor: AppColors.surface,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -75,6 +78,8 @@ class _AttendanceHistoryView extends StatelessWidget {
           children: [
             Text(
               'Riwayat Kehadiran',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: AppColors.textPrimary,
                 fontSize: 20,
@@ -84,6 +89,8 @@ class _AttendanceHistoryView extends StatelessWidget {
             SizedBox(height: 2),
             Text(
               'Rekap presensi & izin Anda',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: AppColors.textSecondary,
                 fontSize: 12,

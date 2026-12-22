@@ -176,14 +176,20 @@ class _ProfilePageState extends State<ProfilePage> {
               ),
               _buildPrivacySection(),
               const SizedBox(height: 24),
-              SizedBox(
-                height: AppTheme.minTouchTarget,
+              ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: AppTheme.minTouchTarget,
+                ),
                 child: OutlinedButton.icon(
                   onPressed: _isLoggingOut ? null : _confirmLogout,
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.errorText,
                     side: const BorderSide(color: AppColors.errorBorder),
                     backgroundColor: AppColors.surface,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(
                         AppTheme.controlRadius,
@@ -226,13 +232,15 @@ class _ProfilePageState extends State<ProfilePage> {
       ),
       child: Row(
         children: [
-          const CircleAvatar(
-            radius: 26,
-            backgroundColor: AppColors.primaryTint,
-            child: Icon(
-              Icons.person_rounded,
-              size: 28,
-              color: AppColors.primary,
+          const ExcludeSemantics(
+            child: CircleAvatar(
+              radius: 26,
+              backgroundColor: AppColors.primaryTint,
+              child: Icon(
+                Icons.person_rounded,
+                size: 28,
+                color: AppColors.primary,
+              ),
             ),
           ),
           const SizedBox(width: 14),
