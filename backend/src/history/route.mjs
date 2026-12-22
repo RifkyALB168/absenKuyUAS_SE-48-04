@@ -31,10 +31,13 @@ const historySelectSql = `
          e.lng AS event_lng,
          e.radius_m,
          e.address,
-         g.name AS group_name
+         g.name AS group_name,
+         l.type AS leave_type,
+         l.reason AS leave_reason
     FROM attendances a
     JOIN events e ON e.id = a.event_id
     JOIN user_groups g ON g.id = e.group_id
+    LEFT JOIN leave_requests l ON l.attendance_id = a.id
 `;
 
 export function registerHistoryRoutes(
@@ -178,6 +181,8 @@ async function findOwnedRow({ pool, sql, req, res, forbiddenMessage }) {
   return row;
 }
 
+const toNum = (value) => (value == null ? null : Number(value));
+
 function serializeHistoryRow(row, req, publicBaseUrl) {
   return {
     id: row.id,
@@ -186,14 +191,16 @@ function serializeHistoryRow(row, req, publicBaseUrl) {
     group_name: row.group_name,
     status: row.status,
     recorded_at: row.recorded_at,
-    distance_m: row.distance_m,
-    accuracy_m: row.accuracy_m,
-    radius_m: row.radius_m,
-    lat: row.lat,
-    lng: row.lng,
-    event_lat: row.event_lat,
-    event_lng: row.event_lng,
+    distance_m: toNum(row.distance_m),
+    accuracy_m: toNum(row.accuracy_m),
+    radius_m: toNum(row.radius_m),
+    lat: toNum(row.lat),
+    lng: toNum(row.lng),
+    event_lat: toNum(row.event_lat),
+    event_lng: toNum(row.event_lng),
     address: row.address,
+    leave_type: row.leave_type ?? null,
+    reason: row.leave_reason ?? null,
     photo_url: row.photo_path ? buildPhotoUrl(row.id, req, publicBaseUrl) : null,
   };
 }
