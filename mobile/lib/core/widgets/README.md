@@ -38,8 +38,15 @@ import 'package:absen_kuy/core/widgets/widgets.dart';
 | `WINDOW_CLOSED` | `windowClosed` | Tidak | Tidak | Error + jadwal presensi tidak terbuka |
 | `MOCKED_LOCATION` | `mockedLocation` | Ya | Tidak | Error + instruksi matikan Fake GPS + **Coba Lagi** |
 | `ALREADY_ATTENDED` | `alreadyAttended` | Tidak | Tidak | Info sudah tercatat & arahkan ke menu Riwayat |
-| HTTP `401` / `UNAUTHENTICATED` | `unauthorized` | Tidak | Tidak | **Sesi Berakhir** + CTA **Masuk Ulang** (`onReauthenticate`) |
-| HTTP `403` | `forbidden` | Tidak | Tidak | **Akses Ditolak** + pesan server/penjelasan hak akses |
+| `USERNAME_TAKEN` / `USERNAME_EXISTS` | `usernameTaken` | Tidak | Tidak | Error + isi `fieldErrors['username']` otomatis |
+| `INVALID_JOIN_CODE` / `JOIN_CODE_NOT_FOUND` | `invalidJoinCode` | Tidak | Tidak | Error + isi `fieldErrors['code']` & tegaskan bukan Kode Pemulihan |
+| `GROUP_INACTIVE` / `GROUP_SUSPENDED` | `groupInactive` | Tidak | Tidak | Error UKM nonaktif/ditangguhkan |
+| `JOIN_REQUEST_PENDING` / `JOIN_REQUEST_EXISTS` | `joinRequestPending` | Tidak | Tidak | Status menunggu persetujuan Pengurus (amber) |
+| `JOIN_REQUEST_REJECTED` | `joinRequestRejected` | Tidak | Tidak | Status permintaan ditolak & arahkan ajukan ulang |
+| `RECOVERY_FAILED` / `INVALID_RECOVERY_CODE` / `RECOVERY_CODE_USED` / `RECOVERY_CODE_EXPIRED` | `recoveryFailed` | Tidak | Tidak | **Pesan generik non-leaking** (tidak bocorkan akun & bukan Kode UKM) |
+| HTTP `429` / `TOO_MANY_REQUESTS` / `RATE_LIMITED` | `tooManyRequests` | Ya | Tidak | Peringatan batas percobaan + **Coba Lagi** |
+| HTTP `401` / `UNAUTHENTICATED` / `AUTH_REQUIRED` / `SESSION_INVALID` | `unauthorized` | Tidak | Tidak | **Sesi Berakhir** + CTA **Masuk Ulang** (`onReauthenticate`) |
+| HTTP `403` / `ACCOUNT_INACTIVE` / `GROUP_ACCESS_DENIED` / `PENGURUS_REQUIRED` / `ATTENDANCE_FORBIDDEN` | `forbidden` | Tidak | Tidak | **Akses Ditolak** + pesan server/penjelasan hak akses |
 | HTTP `404` | `notFound` | Tidak | Tidak | **Data Tidak Ditemukan** + tombol kembali opsional |
 | HTTP `400` / `422` (`errors` map) | `validation` | Tidak | Tidak | Mengisi `failure.fieldErrors` untuk `AppFieldError` |
 | HTTP `408` / `504` / `TimeoutException` | `timeout` | Ya | **Ya** | **Waktu Koneksi Habis** + **Coba Lagi** |
@@ -70,16 +77,18 @@ try {
 }
 ```
 
-### M1 — Autentikasi, Verifikasi Email & Sesi (`401`, Inline Error, Loading Button)
+### M1 — Autentikasi Username, Pemulihan Pribadi & Sesi (`401`, Inline Error, Non-Leaking Reset)
 
 ```dart
 TextFormField(
   decoration: InputDecoration(
-    labelText: 'Email Pribadi',
-    errorText: AppFieldError.textFor(state.failure, 'email'),
+    labelText: 'Username',
+    errorText: AppFieldError.textFor(state.failure, 'username'),
   ),
 );
 
+// Untuk Lupa Kata Sandi, ErrorMapper memetakan RECOVERY_FAILED / INVALID_RECOVERY_CODE /
+// RECOVERY_CODE_USED ke pesan generik non-leaking yang membedakan Kode Pemulihan dari Kode UKM.
 AppLoadingButton(
   label: 'Masuk',
   isLoading: state.isSubmitting,
@@ -87,16 +96,19 @@ AppLoadingButton(
 );
 ```
 
-### M2 — Pengajuan UKM & Undangan Anggota (Empty State & Validasi Form)
+### M2 — Gabung UKM Kode Permanen & Kelola UKM (Empty State & Error Kode UKM)
 
 ```dart
 AppStateView.empty(
   icon: Icons.groups_outlined,
   title: 'Belum Bergabung ke UKM',
-  message: 'Terima tautan undangan dari Pengurus atau ajukan UKM baru.',
-  actionLabel: 'Ajukan UKM',
-  onAction: _openGroupApplicationForm,
+  message: 'Masukkan Kode UKM permanen dari Pengurus untuk mengajukan bergabung.',
+  actionLabel: 'Gabung UKM dengan Kode',
+  onAction: _openJoinUkmByCode,
 );
+
+// Inline error kode UKM (INVALID_JOIN_CODE otomatis mengisi fieldErrors['code']):
+AppFieldError.fromFailure(failure: state.failure, field: 'code');
 ```
 
 ### M3 — Form Kegiatan Pengurus (Inline Field Error untuk Non-TextField)
@@ -134,17 +146,11 @@ AppErrorView(
 );
 ```
 
-### M10 — Panel Tinjauan Admin (Akses Terbatas & Antrean Kosong)
+### Akses Terbatas Pengurus UKM (`403`)
 
 ```dart
 AppErrorView.accessDenied(
-  message: 'Halaman ini hanya tersedia untuk Admin platform.',
+  message: 'Halaman ini hanya tersedia untuk Pengurus UKM yang berwenang.',
   onAction: () => Navigator.of(context).maybePop(),
-);
-
-const AppStateView.empty(
-  icon: Icons.verified_outlined,
-  title: 'Tidak Ada Pengajuan Tertunda',
-  message: 'Semua pengajuan UKM telah ditinjau.',
 );
 ```

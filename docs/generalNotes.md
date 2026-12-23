@@ -1,6 +1,6 @@
 # General Notes — Audit Error Handling (M9) & Aksesibilitas Lintas Fitur (DAN-03)
 
-Hasil audit terotomatisasi pada branch `feat/DAN-03-a11y-error-audit` (basis `967fe51`) menggunakan skenario:
+Hasil audit terotomatisasi pada branch `feat/DAN-03-a11y-error-audit` (re-run 23 Desember 2026 di atas `73fe1b0` pasca migrasi Google Maps PR #64, `flutter test test/core/` **38/38 lulus**) menggunakan skenario:
 - Viewport layar kecil `320×568` (`devicePixelRatio: 1.0`)
 - Skala teks diperbesar `TextScaler.linear(1.6)` dan `TextScaler.linear(1.8)`
 - Pembaca layar (`Semantics` & `tooltip` pada `IconButton`)
@@ -17,7 +17,7 @@ Hasil audit terotomatisasi pada branch `feat/DAN-03-a11y-error-audit` (basis `96
 | `LoginPage`, `RegisterPage` | **Affan** | `LoginPage` overflow 64px | `IconButton` tanpa `tooltip` (1 di Login, 2 di Register) | Belum pakai `ErrorMapper` / `AppFieldError` / `AppLoadingButton` |
 | `ForgotPasswordPage`, `VerifyEmailPage`, `SessionPage` | **Affan** / **Rifky** | Lulus (0 overflow) | Cukup baik | `SessionPage` belum memetakan offline via `ErrorMapper` |
 | `MyGroupsPage` + `BerandaEventsSection` | **Khalifa** & **Ibnu** | **Overflow 461px** pada header/kartu Beranda | Cukup baik | Error `BerandaEventsSection` belum pakai `AppErrorView` / `onReauthenticate` |
-| `EventListPage`, `EventDetailPage`, `GeofenceMapPreview`, `EventCard` | **Ibnu** | `GeofenceMapPreview._CenterPin` overflow 3px saat teks 1.6x | Kontras chip `Berlangsung` di `EventCard` di bawah AA | Error batal kegiatan di `EventDetailPage` masih raw `'$error'` |
+| `EventListPage`, `EventDetailPage`, `GeofenceMapPreview`, `EventCard` | **Ibnu** | Lulus (0 overflow pasca PR #64 Google Maps) | Kontras chip `Berlangsung` di `EventCard` di bawah AA | Error batal kegiatan di `EventDetailPage` masih raw `'$error'` |
 | `PresensiSelfiePage` | **Rifky** | Lulus (0 overflow) | Lulus (semua `IconButton` bertip + `Semantics` kamera) | Masih memakai konstanta warna lokal alih-alih `AppColors` |
 | `RecapPage`, `LeavesPage` | **Khalifa** | Lulus (0 overflow) | Lulus (`Semantics(button: true)`) | Konsisten (`LoadView`, `AppErrorView`, `AppLoadingButton`); minor `401` di tombol CSV |
 
@@ -41,8 +41,8 @@ Hasil audit terotomatisasi pada branch `feat/DAN-03-a11y-error-audit` (basis `96
      - Di `RegisterPage`, tampilkan error validasi nama/email/password secara inline (`errorText` / `AppFieldError`) agar pengguna langsung melihat kolom yang salah tanpa kehilangan input.
      - Di `LoginPage` & `RegisterPage`, gunakan `AppLoadingButton` dan `ErrorMapper.fromException` agar status offline/timeout tampil konsisten.
      - Di `SessionPage:174-183`, ganti `AppFailure(code: AppErrorCode.unknown, ...)` menjadi `ErrorMapper.fromException(error)` agar kondisi offline menampilkan judul & ikon offline yang tepat.
-4. **[Rendah · Copy & Cleanup]**
-   - Label `login_page.dart:166` masih bertuliskan `'Email Mahasiswa / Kampus'` (selaraskan ke email pribadi sesuai PRD).
+4. **[Rendah · Copy, Revisi Tanpa Email & Cleanup]**
+   - Label `login_page.dart:166` masih bertuliskan `'Email Mahasiswa / Kampus'`; saat implementasi AFF-03/04 ubah ke **Username** dan pakai kode `ErrorMapper` baru (`USERNAME_TAKEN`, `RECOVERY_FAILED` non-leaking, `TOO_MANY_REQUESTS`, `SESSION_INVALID`).
    - `mobile/lib/features/auth/presentation/pages/profile_page.dart` sudah digantikan oleh `features/profile/presentation/pages/profile_page.dart` di `MainPage`; dapat dihapus setelah dikonfirmasi bersama Rifky.
 
 ---
@@ -52,9 +52,8 @@ Hasil audit terotomatisasi pada branch `feat/DAN-03-a11y-error-audit` (basis `96
 1. **[Tinggi · Overflow] `BerandaEventsSection` overflow 461px pada `320×568` @ 1.6x**
    - **Lokasi:** `mobile/lib/features/group/presentation/widgets/beranda_events_section.dart:212-241` (`_SectionHeader` memakai `Row` berisi `Text(title)` + badge `'1 Kegiatan Aktif'` tanpa `Flexible`/`Wrap`).
    - **Saran perbaikan:** Gunakan `Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center)` atau bungkus `Text(title)` dengan `Flexible`.
-2. **[Sedang · Overflow] `GeofenceMapPreview._CenterPin` overflow 3px saat `textScaler >= 1.6`**
-   - **Lokasi:** `mobile/lib/features/event/presentation/widgets/geofence_map_preview.dart:129-135` (`Marker` memiliki `height: 54` tetap, sementara label + `Icon(size: 32)` melebihi 54px pada teks besar).
-   - **Saran perbaikan:** Naikkan `height` marker secara adaptif terhadap `MediaQuery.textScalerOf(context)` atau batasi skala teks khusus label pin di dalam `GeofenceMapPreview` (`MediaQuery.withClampedTextScaling(maxScaleFactor: 1.25)`). *(Untuk sementara `AttendanceDetailPage` sudah membungkus `GeofenceMapPreview` secara lokal.)*
+2. **[Selesai · Overflow] `GeofenceMapPreview._CenterPin` overflow 3px saat `textScaler >= 1.6`**
+   - **Status (23 Des 2026):** Sudah terselesaikan setelah migrasi ke `google_maps_flutter` (PR #64); re-run audit `EventDetailPage` di `320×568` @ 1.6x kini **0 overflow**.
 3. **[Sedang · Konsistensi M9] Error state di `BerandaEventsSection` & aksi batal di `EventDetailPage`**
    - **Lokasi:**
      - `beranda_events_section.dart:113-125`: masih memakai `Column` + `TextButton('Coba lagi')` polos dan belum meneruskan `onReauthenticate` saat `401`.
@@ -73,6 +72,8 @@ Hasil audit terotomatisasi pada branch `feat/DAN-03-a11y-error-audit` (basis `96
 2. **[Rendah · Konsistensi M9] Penanganan `401` saat ekspor CSV di `RecapPage`**
    - **Lokasi:** `mobile/lib/features/recap/presentation/pages/recap_page.dart:69-89` (`_ExportButton`).
    - **Saran perbaikan:** Jika `failure.isUnauthorized` saat `getCsv`, panggil `onReauthenticate` (atau tampilkan aksi `Masuk Ulang`) alih-alih hanya `SnackBar`.
+3. **[Koordinasi Revisi KHA-02] Pemetaan kode error Gabung UKM kode permanen**
+   - Saat mengimplementasikan KHA-02, gunakan kode `ErrorMapper` yang sudah disiapkan di `core/error/`: `INVALID_JOIN_CODE`, `GROUP_INACTIVE`, `JOIN_REQUEST_PENDING`, `JOIN_REQUEST_REJECTED`, dan `TOO_MANY_REQUESTS` (`429`).
 
 ---
 
@@ -93,3 +94,4 @@ Hasil audit terotomatisasi pada branch `feat/DAN-03-a11y-error-audit` (basis `96
 - `filter_chips_row.dart`: tinggi target sentuh minimum dinaikkan ke `44dp` dengan `Semantics(button: true, selected: isSelected)`.
 - `history_card.dart`: tambah `Semantics(button: true, hint: 'Buka detail presensi')`, `ExcludeSemantics` pada ikon dekoratif, dan batas lebar fleksibel pada badge status agar aman pada `320×568` @ 1.8x.
 - `profile_page.dart` & `privacy_deletion_page.dart`: ganti `SizedBox(height: 48)` tetap pada tombol menjadi `ConstrainedBox(minHeight: 48)` + `toolbarHeight` adaptif dan teks tombol bisa wrap 2 baris sehingga tidak terpotong pada teks besar 1.8x.
+- `core/error/` (`73fe1b0`) & `core/widgets/app_error_view.dart`: tambah pemetaan kode error revisi tanpa email (`USERNAME_TAKEN`, `INVALID_JOIN_CODE`, `GROUP_INACTIVE`, `JOIN_REQUEST_PENDING`, `JOIN_REQUEST_REJECTED`, `RECOVERY_FAILED` non-leaking) dan rate limit HTTP `429` (`TOO_MANY_REQUESTS`), serta migrasi `test/core/a11y_error_audit_test.dart` ke `google_maps_flutter` + uji offline mempertahankan input (`38/38` tes `test/core/` lulus).
