@@ -1,19 +1,124 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/error/error.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../event/presentation/widgets/geofence_map_preview.dart';
 import '../../domain/entities/attendance_history_item.dart';
+import '../../domain/repositories/history_repository.dart';
 
-class AttendanceDetailPage extends StatelessWidget {
+class AttendanceDetailPage extends StatefulWidget {
+  final String? attendanceId;
   final AttendanceHistoryItem? item;
+  final HistoryRepository? repository;
   final String? authToken;
+  final VoidCallback? onReauthenticate;
 
-  const AttendanceDetailPage({super.key, this.item, this.authToken});
+  const AttendanceDetailPage({
+    super.key,
+    this.attendanceId,
+    this.item,
+    this.repository,
+    this.authToken,
+    this.onReauthenticate,
+  });
+
+  @override
+  State<AttendanceDetailPage> createState() => _AttendanceDetailPageState();
+}
+
+class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
+  AttendanceHistoryItem? _record;
+  bool _isLoading = false;
+  AppFailure? _failure;
+
+  String get _resolvedId =>
+      (widget.attendanceId ?? widget.item?.id ?? '').trim();
+
+  bool get _canFetch => widget.repository != null && _resolvedId.isNotEmpty;
+
+  @override
+  void initState() {
+    super.initState();
+    _record = widget.item;
+    if (_canFetch) {
+      _loadDetail(showLoading: _record == null);
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant AttendanceDetailPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final oldId = (oldWidget.attendanceId ?? oldWidget.item?.id ?? '').trim();
+    if (oldId != _resolvedId || oldWidget.repository != widget.repository) {
+      _record = widget.item;
+      _failure = null;
+      _isLoading = false;
+      if (_canFetch) {
+        _loadDetail(showLoading: _record == null);
+      }
+    }
+  }
+
+  Future<void> _loadDetail({required bool showLoading}) async {
+    final repo = widget.repository;
+    final id = _resolvedId;
+    if (repo == null || id.isEmpty) return;
+
+    if (showLoading) {
+      setState(() {
+        _isLoading = true;
+        _failure = null;
+      });
+    }
+
+    try {
+      final fresh = await repo.getHistoryDetail(id);
+      if (!mounted) return;
+      setState(() {
+        _record = fresh;
+        _isLoading = false;
+        _failure = null;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      final failure = ErrorMapper.fromException(
+        error,
+        fallbackMessage: 'Gagal memuat detail riwayat kehadiran. Silakan coba lagi.',
+      );
+      final revokeVisibleRecord =
+          failure.isUnauthorized ||
+          failure.isForbidden ||
+          failure.code == AppErrorCode.notFound;
+      final hadRecord = _record != null;
+
+      setState(() {
+        _isLoading = false;
+        _failure = failure;
+        if (revokeVisibleRecord) _record = null;
+      });
+
+      if (hadRecord && !revokeVisibleRecord && !failure.isOffline) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(failure.message),
+              action: failure.canRetry
+                  ? SnackBarAction(
+                      label: 'Coba Lagi',
+                      onPressed: () => _loadDetail(showLoading: false),
+                    )
+                  : null,
+            ),
+          );
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final record = item;
+    final record = _record;
     final status = record?.status ?? AttendanceStatus.hadir;
     final isIzin = HistoryFilter.izin.matches(status);
     final isDitolak = status == AttendanceStatus.ditolak;
@@ -21,6 +126,9 @@ class AttendanceDetailPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        toolbarHeight: MediaQuery.textScalerOf(context)
+            .scale(42)
+            .clamp(kToolbarHeight, 96.0),
         backgroundColor: AppColors.surface,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -33,6 +141,8 @@ class AttendanceDetailPage extends StatelessWidget {
           children: [
             const Text(
               'Detail Kegiatan & Presensi',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: AppColors.textPrimary,
                 fontSize: 16,
@@ -59,41 +169,103 @@ class AttendanceDetailPage extends StatelessWidget {
           child: Divider(height: 1, thickness: 1, color: AppColors.border),
         ),
       ),
-      body: record == null
-          ? AppStateView.empty(
-              icon: Icons.search_off_rounded,
-              title: 'Data Riwayat Tidak Ditemukan',
-              message: 'Catatan presensi ini sudah tidak tersedia atau telah dihapus.',
-              actionLabel: 'Kembali',
-              onAction: () => Navigator.of(context).maybePop(),
-            )
-          : SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _buildStatusBanner(record),
-                  const SizedBox(height: 16),
-                  if (!isIzin) ...[
-                    _HistoryMapCard(
-                      locationLabel: record.address ?? '-',
-                      radiusMeters: record.radiusMeters,
-                      distanceMeters: record.distanceMeters,
-                      userLat: record.latitude,
-                      userLng: record.longitude,
-                      eventLat: record.eventLat,
-                      eventLng: record.eventLng,
-                    ),
-                    const SizedBox(height: 16),
-                  ],
-                  _buildMetadataCard(
-                    record: record,
-                    isIzin: isIzin,
-                    isDitolak: isDitolak,
-                  ),
-                ],
-              ),
+      body: SafeArea(
+        child: _buildBody(
+          context: context,
+          record: record,
+          isIzin: isIzin,
+          isDitolak: isDitolak,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBody({
+    required BuildContext context,
+    required AttendanceHistoryItem? record,
+    required bool isIzin,
+    required bool isDitolak,
+  }) {
+    if (_isLoading && record == null) {
+      return const AppLoadingView(message: 'Memuat detail riwayat...');
+    }
+
+    final failure = _failure;
+    if (failure != null &&
+        (record == null ||
+            failure.isUnauthorized ||
+            failure.isForbidden ||
+            failure.code == AppErrorCode.notFound)) {
+      final isTerminalAccessOrMissing =
+          failure.isForbidden || failure.code == AppErrorCode.notFound;
+      return AppErrorView(
+        failure: failure,
+        onRetry: _canFetch ? () => _loadDetail(showLoading: true) : null,
+        onReauthenticate: widget.onReauthenticate,
+        onAction: isTerminalAccessOrMissing
+            ? () => Navigator.of(context).maybePop()
+            : null,
+      );
+    }
+
+    if (record == null) {
+      return AppStateView.empty(
+        icon: Icons.search_off_rounded,
+        title: 'Data Riwayat Tidak Ditemukan',
+        message:
+            'Catatan presensi ini sudah tidak tersedia atau telah dihapus.',
+        actionLabel: 'Kembali',
+        onAction: () => Navigator.of(context).maybePop(),
+      );
+    }
+
+    final content = SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _buildStatusBanner(record),
+          const SizedBox(height: 16),
+          if (!isIzin) ...[
+            _HistoryMapCard(
+              locationLabel: record.address ?? '-',
+              radiusMeters: record.radiusMeters,
+              distanceMeters: record.distanceMeters,
+              userLat: record.latitude,
+              userLng: record.longitude,
+              eventLat: record.eventLat,
+              eventLng: record.eventLng,
             ),
+            const SizedBox(height: 16),
+          ],
+          _buildMetadataCard(
+            record: record,
+            isIzin: isIzin,
+            isDitolak: isDitolak,
+          ),
+        ],
+      ),
+    );
+
+    final showOfflineBanner = failure?.isOffline ?? false;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (showOfflineBanner)
+          AppOfflineBanner(
+            onRetry: _canFetch ? () => _loadDetail(showLoading: false) : null,
+          ),
+        Expanded(
+          child: _canFetch
+              ? RefreshIndicator(
+                  color: AppColors.primary,
+                  onRefresh: () => _loadDetail(showLoading: false),
+                  child: content,
+                )
+              : content,
+        ),
+      ],
     );
   }
 
@@ -270,7 +442,7 @@ class AttendanceDetailPage extends StatelessWidget {
                 ),
               ),
             ),
-          if (reason != null && reason.isNotEmpty)
+          if (!isIzin && reason != null && reason.isNotEmpty)
             _buildInfoTile(
               icon: Icons.report_problem_outlined,
               iconColor: AppColors.errorText,
@@ -313,7 +485,7 @@ class AttendanceDetailPage extends StatelessWidget {
   }) {
     final url = record.photoUrl?.trim();
     if (url != null && url.isNotEmpty) {
-      final token = authToken?.trim();
+      final token = widget.authToken?.trim();
       return Image.network(
         url,
         headers: token != null && token.isNotEmpty
@@ -469,22 +641,27 @@ class _HistoryMapCard extends StatelessWidget {
       child: Stack(
         children: [
           Positioned.fill(
-            child: GeofenceMapPreview(
-              latitude: centerLat,
-              longitude: centerLng,
-              radiusMeter: radiusMeters ?? 50,
-              centerLabel: locationLabel,
-              showTooltip: false,
-              showRadiusLabel: true,
-              markers: [
-                if (hasCoords)
-                  GeofenceMarker(
-                    latitude: userLat!,
-                    longitude: userLng!,
-                    color: AppColors.success,
-                    icon: Icons.person_pin_circle_outlined,
-                  ),
-              ],
+            // ponytail: GeofenceMapPreview._CenterPin punya tinggi Marker tetap 54px;
+            // batasi skala teks hanya di dalam peta agar teks utama halaman tetap 1.6x+.
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.25,
+              child: GeofenceMapPreview(
+                latitude: centerLat,
+                longitude: centerLng,
+                radiusMeter: radiusMeters ?? 50,
+                centerLabel: locationLabel,
+                showTooltip: false,
+                showRadiusLabel: true,
+                markers: [
+                  if (hasCoords)
+                    GeofenceMarker(
+                      latitude: userLat!,
+                      longitude: userLng!,
+                      color: AppColors.success,
+                      icon: Icons.person_pin_circle_outlined,
+                    ),
+                ],
+              ),
             ),
           ),
           if (summary.isNotEmpty)

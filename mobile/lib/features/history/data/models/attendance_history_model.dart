@@ -33,8 +33,17 @@ class AttendanceHistoryModel extends AttendanceHistoryItem {
     );
     final distanceMeters = _toDouble(json['distance_m'] ?? json['jarak_m']);
     final radiusMeters = _toInt(json['radius_m'] ?? json['radius_meters']);
-    final rejectionReason = (json['rejection_reason'] ?? json['reason'])
-        ?.toString();
+    final leaveType = json['leave_type']?.toString().trim();
+    final rawReason = json['reason']?.toString().trim();
+    final explicitRejection = json['rejection_reason']?.toString().trim();
+    final rejectionReason =
+        (explicitRejection != null && explicitRejection.isNotEmpty)
+        ? explicitRejection
+        : (status == AttendanceStatus.ditolak &&
+              rawReason != null &&
+              rawReason.isNotEmpty)
+        ? rawReason
+        : null;
     final wib = recordedAt.toUtc().add(const Duration(hours: 7));
 
     return AttendanceHistoryModel(
@@ -46,6 +55,8 @@ class AttendanceHistoryModel extends AttendanceHistoryItem {
         status: status,
         distanceMeters: distanceMeters,
         radiusMeters: radiusMeters,
+        leaveType: leaveType,
+        reason: rawReason,
         rejectionReason: rejectionReason,
         rawSubtitle: json['subtitle']?.toString(),
       ),
@@ -104,6 +115,8 @@ class AttendanceHistoryModel extends AttendanceHistoryItem {
     required AttendanceStatus status,
     required double? distanceMeters,
     required int? radiusMeters,
+    required String? leaveType,
+    required String? reason,
     required String? rejectionReason,
     required String? rawSubtitle,
   }) {
@@ -120,9 +133,16 @@ class AttendanceHistoryModel extends AttendanceHistoryItem {
       return 'Presensi ditolak';
     }
     if (HistoryFilter.izin.matches(status)) {
-      return rejectionReason != null && rejectionReason.trim().isNotEmpty
-          ? rejectionReason.trim()
-          : 'Pengajuan izin ketidakhadiran';
+      final label = switch (leaveType?.toLowerCase()) {
+        'sakit' => 'Izin Sakit',
+        'izin' => 'Izin',
+        _ => null,
+      };
+      final detail = (reason != null && reason.isNotEmpty) ? reason : null;
+      if (label != null && detail != null) return '$label: $detail';
+      if (detail != null) return detail;
+      if (label != null) return label;
+      return 'Pengajuan izin ketidakhadiran';
     }
     if (distanceMeters != null && radiusMeters != null) {
       return 'Jarak: ${distanceMeters.round()}m (Radius ${radiusMeters}m)';

@@ -6,18 +6,47 @@ import '../../domain/entities/attendance_history_item.dart';
 /// Thumbnail icon di kartu riwayat presensi
 class ThumbnailIcon extends StatelessWidget {
   final ThumbnailType type;
+  final String? photoUrl;
+  final String? authToken;
 
-  const ThumbnailIcon({super.key, required this.type});
+  const ThumbnailIcon({
+    super.key,
+    required this.type,
+    this.photoUrl,
+    this.authToken,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final trimmedPhoto = photoUrl?.trim();
+    final token = authToken?.trim();
+    const defaultSelfieIcon = Icon(
+      Icons.person_rounded,
+      size: 26,
+      color: AppColors.textSecondary,
+    );
+
     final (bgColor, borderColor, badgeIcon, badgeColor, content) = switch (type) {
       ThumbnailType.selfie => (
         AppColors.background,
         AppColors.border,
         Icons.check_circle_rounded,
         AppColors.success,
-        const Icon(Icons.person_rounded, size: 26, color: AppColors.textSecondary),
+        trimmedPhoto != null && trimmedPhoto.isNotEmpty
+            ? ClipRRect(
+                borderRadius: BorderRadius.circular(11),
+                child: Image.network(
+                  trimmedPhoto,
+                  headers: token != null && token.isNotEmpty
+                      ? {'Authorization': 'Bearer $token'}
+                      : null,
+                  width: 46,
+                  height: 46,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => defaultSelfieIcon,
+                ),
+              )
+            : defaultSelfieIcon,
       ),
       ThumbnailType.document => (
         AppColors.warningTint,
