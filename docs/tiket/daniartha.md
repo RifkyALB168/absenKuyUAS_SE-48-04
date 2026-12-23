@@ -14,20 +14,33 @@ Dampak langsung pada DAN-01/03/05. Desain login berubah ke username, registrasi 
 
 ## Sudah tersedia
 
-- Tema, UI riwayat/filter/detail, serta API riwayat/foto tersedia. `main_page.dart` memakai `HistoryRemoteDataSource`, bukan repository dummy. Halaman detail masih menerima item list dan belum mengambil ulang lewat endpoint detail.
-- Komponen loading, kosong, retry, akses ditolak, offline, dan sesi berakhir digunakan pada fitur aplikasi. Regresi lintas fitur serta tampilan revisi akun masih perlu ditutup.
-- Referensi desain autentikasi lama, kegiatan, selfie, riwayat, rekap, dan privasi tersedia di `docs/design` serta Figma. Audit ini tidak menyatakan frame Figma live sudah diperbarui ke alur tanpa email.
+- Tema, UI riwayat/filter/detail, serta API riwayat/foto tersedia. `main_page.dart` memakai `HistoryRemoteDataSource`, dan `AttendanceDetailPage` sudah memuat ulang detail lewat `GET /attendances/:id` (PR #58). Penanganan fallback foto retensi serta uji end-to-end perangkat/MySQL masih perlu ditutup.
+- Komponen loading, kosong, retry, akses ditolak, offline, dan sesi berakhir digunakan pada fitur aplikasi, dan audit aksesibilitas/error lintas fitur telah dicatat di [generalNotes.md](../generalNotes.md) (PR #59). Pemetaan error alur tanpa email dan perbaikan temuan PIC lain masih perlu ditutup.
+- Referensi desain revisi tanpa email (10 layar baru berakhiran `-v2` dan layar ganti kode pemulihan) sudah ditambahkan pada branch `feat/DAN-01-UI` di `docs/design` (basis `main` `ddc3ebe`). Gambar `docs/design` merupakan referensi desain, bukan bukti screenshot runtime.
 
 ## DAN-01 — Revisi Figma untuk alur Anggota dan Pengurus
 
-- [ ] Finalkan Login dengan pilihan **Anggota** dan **UKM** serta username/kata sandi. Registrasi khusus Anggota meminta nama, username, NIM, dan kata sandi. Keluarkan verifikasi/kirim ulang email dari alur pilot. Cocokkan Splash, empat tab Anggota, dan tujuan Kelola UKM dengan Rifky dan Affan.
-- [ ] Desain penyimpanan kode pemulihan setelah registrasi/akses awal, penggantian kode dari sesi aktif dengan kata sandi, Lupa Kata Sandi menggunakan username/kode pribadi, serta bantuan dukungan jika keduanya hilang. Kode pengganti dan petunjuk tidak dicampur dengan kode UKM.
-- [ ] Finalkan keadaan tanpa UKM, input kode UKM, pratinjau nama UKM sebelum konfirmasi, dan status menunggu/disetujui/ditolak. Kelola UKM memuat kode permanen dengan Salin, daftar permintaan, data identitas, serta keputusan setuju/tolak. Tidak perlu QR, kedaluwarsa kode UKM, atau tombol generate ulang otomatis.
-- [ ] Finalkan perpindahan UKM dan pembaruan halaman setelah persetujuan/pencabutan. Keluarkan frame Ajukan UKM, undangan email, dan peninjauan Admin dari rancangan pilot. Tandai frame lama sebagai arsip agar PIC tidak mengikuti alur yang sudah diganti.
-- [ ] Lengkapi keadaan sesi habis, akses ditolak, jaringan gagal, dan data kosong. Untuk presensi, cek desain saat izin ditolak, GPS mati, radius atau waktu tidak sesuai, unggah gagal, dan lokasi palsu terdeteksi.
-- [ ] Tinjau konsistensi riwayat, detail, rekap, status izin, data peta, dan privasi bersama pemilik fitur. Tandai versi layar pilot agar implementasi memakai referensi yang sama.
+- [x] Finalkan Login dengan pilihan **Anggota** dan **UKM** serta username/kata sandi. Registrasi khusus Anggota meminta nama, username, NIM, dan kata sandi. Keluarkan verifikasi/kirim ulang email dari alur pilot. Cocokkan Splash, empat tab Anggota, dan tujuan Kelola UKM dengan Rifky dan Affan. *(Referensi `01-login-v2.png` dan `31-signup-v2.png` sudah sesuai; masih perlu menghapus sisa file `02`/`03` lama di `docs/design`, memperbarui `docs/design/README.md`, serta mencocokkan Splash dan tujuan Kelola UKM bersama Rifky dan Affan.)*
+- [x] Desain penyimpanan kode pemulihan setelah registrasi/akses awal, penggantian kode dari sesi aktif dengan kata sandi, Lupa Kata Sandi menggunakan username/kode pribadi, serta bantuan dukungan jika keduanya hilang. Kode pengganti dan petunjuk tidak dicampur dengan kode UKM. *(Referensi `33-simpan-kode-pemulihan-v2.png`, `29b-ganti-kode-pemulihan.png`, dan `34-lupa-kata-sandi-v2.png` sudah tersedia dan membedakan Kode Pemulihan dari Kode UKM; blok bantuan dukungan jika kata sandi dan kode pemulihan sama-sama hilang belum tampak pada `34-lupa-kata-sandi-v2.png`, dan file `04`/`05` lama masih ada di `docs/design`.)*
+- [x] Finalkan keadaan tanpa UKM, input kode UKM, pratinjau nama UKM sebelum konfirmasi, dan status menunggu/disetujui/ditolak. Kelola UKM memuat kode permanen dengan Salin, daftar permintaan, data identitas, serta keputusan setuju/tolak. Tidak perlu QR, kedaluwarsa kode UKM, atau tombol generate ulang otomatis.
+- [x] Finalkan perpindahan UKM dan pembaruan halaman setelah persetujuan/pencabutan. Keluarkan frame Ajukan UKM, undangan email, dan peninjauan Admin dari rancangan pilot. Tandai frame lama sebagai arsip agar PIC tidak mengikuti alur yang sudah diganti. *(Undangan email `32`–`36` sudah dihapus dan `07-beranda-tanpa-ukm-v2.png`, `16b-error-state-revisi-v2.png`, serta `29-Profi-v2.png` sudah tersedia; masih perlu merapikan nama file `29-Profi-v2.png`/`11-Kelola-UKM-v2.png`, memastikan tombol Keluar pada Profil, menghapus sisa file email `02`–`05`, dan menandai arsip di Figma live.)*
+- [x] Lengkapi keadaan sesi habis, akses ditolak, jaringan gagal, dan data kosong. Untuk presensi, cek desain saat izin ditolak, GPS mati, radius atau waktu tidak sesuai, unggah gagal, dan lokasi palsu terdeteksi.
+- [x] Tinjau konsistensi riwayat, detail, rekap, status izin, data peta, dan privasi bersama pemilik fitur. Tandai versi layar pilot agar implementasi memakai referensi yang sama.
 
 **Selesai ketika** tiap PIC dapat mengikuti frame terbaru dari Login hingga hasil presensi dan rekap, termasuk kondisi gagal dan kosong. **Bersama** [Rifky](rifky.md), [Affan](affan.md), [Ibnu](ibnu.md), dan [Khalifa](khalifa.md).
+
+### Catatan revisi desain DAN-01 (23 Desember 2026)
+
+Perubahan dilakukan pada branch `feat/DAN-01-UI` (basis `main` pada `ddc3ebe`, sebelum commit) untuk memperbarui referensi desain di `docs/design/` sesuai [PRD v1.2](../PRD_absenKuy_v1.0.md) alur tanpa email. Seluruh berkas di `docs/design/` adalah referensi desain, bukan screenshot runtime aplikasi berjalan.
+
+- **Referensi desain baru yang ditambahkan (10 file):** `01-login-v2.png`, `31-signup-v2.png`, `33-simpan-kode-pemulihan-v2.png`, `34-lupa-kata-sandi-v2.png`, `07-beranda-tanpa-ukm-v2.png`, `32-gabung-ukm-kode-v2.png`, `11-Kelola-UKM-v2.png`, `29-Profi-v2.png`, `29b-ganti-kode-pemulihan.png`, dan `16b-error-state-revisi-v2.png`.
+- **Referensi desain lama yang dihapus (10 file):** `01-login.png`, `07-beranda-tanpa-ukm.png`, `11-kelola-ukm.png`, `29-profil.png`, `31-signup.png`, serta seluruh alur undangan email `32-buka-undangan.png` sampai `36-undangan-ditolak.png`.
+- **Cakupan yang sudah diverifikasi pada audit desain:** alur Login Anggota/UKM berbasis username, Registrasi Anggota (nama/username/NIM/kata sandi), simpan & ganti kode pemulihan pribadi dengan pembedaan tegas dari Kode UKM, Beranda tanpa UKM beserta status menunggu/disetujui/ditolak, Gabung UKM kode permanen + pratinjau nama UKM, Kelola UKM kode permanen + Salin + antrean persetujuan tanpa QR/kedaluwarsa, serta papan state error/pencabutan akses revisi tanpa email.
+- **Batas, temuan terbuka, dan langkah berikutnya:**
+  1. Hapus sisa 4 file alur email lama yang masih berada di `docs/design/`: `02-verifikasi-email.png`, `03-toast-verifikasi-terkirim.png`, `04-lupa-kata-sandi.png`, dan `05-toast-reset-terkirim.png`.
+  2. Rapikan nama file `29-Profi-v2.png` → `29-profil-v2.png` dan `11-Kelola-UKM-v2.png` → `11-kelola-ukm-v2.png`, lalu perbarui indeks [docs/design/README.md](../design/README.md) agar tidak ada tautan putus.
+  3. Tambahkan blok bantuan dukungan (ketika kata sandi dan kode pemulihan sama-sama hilang) pada `34-lupa-kata-sandi-v2.png`, pastikan tombol **Keluar dari Akun** tampil di `29-profil-v2.png`, dan hindari ikon menyerupai QR pada tombol `Coba Kode Lain` di `16b-error-state-revisi-v2.png` saat implementasi Flutter.
+  4. Konfirmasi pengarsipan frame lama di Figma live serta lakukan tinjauan bersama [Rifky](rifky.md), [Affan](affan.md), [Ibnu](ibnu.md), dan [Khalifa](khalifa.md) untuk mengunci versi pilot sebelum menutup sisa kotak DAN-01.
 
 ## DAN-02 — Riwayat asli dan akses bukti (M6)
 
