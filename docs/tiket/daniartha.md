@@ -14,7 +14,7 @@ Dampak langsung pada DAN-01/03/05. Desain login berubah ke username, registrasi 
 
 ## Sudah tersedia
 
-- Tema, UI riwayat/filter/detail, serta API riwayat/foto tersedia. `main_page.dart` memakai `HistoryRemoteDataSource`, dan `AttendanceDetailPage` sudah memuat ulang detail lewat `GET /attendances/:id` (PR #58). Penanganan fallback foto retensi serta uji end-to-end perangkat/MySQL masih perlu ditutup.
+- Tema, UI riwayat/filter/detail, serta API riwayat/foto tersedia. `main_page.dart` memakai `HistoryRemoteDataSource`, `AttendanceDetailPage` memuat ulang detail lewat `GET /attendances/:id` (PR #58), menyegarkan token foto lewat `authTokenLoader`, menangani retensi foto/koordinat `NULL`, dan lolos verifikasi E2E terhadap `server.mjs` + MySQL lokal (23 Desember 2026). Uji perangkat Android fisik + staging HTTPS tetap dijadwalkan bersama Rifky dan Affan.
 - Komponen loading, kosong, retry, akses ditolak, offline, dan sesi berakhir digunakan pada fitur aplikasi, dan audit aksesibilitas/error lintas fitur telah dicatat di [generalNotes.md](../generalNotes.md) (PR #59). Pemetaan error alur tanpa email dan perbaikan temuan PIC lain masih perlu ditutup.
 - Referensi desain revisi tanpa email (10 layar baru berakhiran `-v2` dan layar ganti kode pemulihan) sudah ditambahkan pada branch `feat/DAN-01-UI` di `docs/design` (basis `main` `ddc3ebe`). Gambar `docs/design` merupakan referensi desain, bukan bukti screenshot runtime.
 
@@ -44,12 +44,27 @@ Perubahan dilakukan pada branch `feat/DAN-01-UI` (basis `main` pada `ddc3ebe`, s
 
 ## DAN-02 — Riwayat asli dan akses bukti (M6)
 
-- [ ] Hubungkan Flutter dengan `GET /attendances/me` serta `GET /attendances/:id` melalui sesi yang sah. Gunakan hasil server untuk daftar terbaru, filter, status, dan penyegaran setelah presensi.
-- [ ] Perbaiki alur `HistoryCard` menuju `AttendanceDetailPage` agar detail dimuat lewat repository berdasarkan ID. Jangan hanya mengandalkan item list yang dapat usang. Tangani loading, 403/404, jaringan gagal, dan foto yang sudah dibersihkan oleh retensi.
-- [ ] Tampilkan kegiatan, UKM, tanggal, status, foto, koordinat, dan jarak pada tampilan yang sesuai. Hubungkan titik peta bersama Ibnu dan status izin dari Khalifa.
-- [ ] Pasang modul riwayat/foto bersama Affan dan uji hak pemilik, termasuk permintaan detail atau bukti untuk rekaman akun lain. Samakan perlakuan status penolakan dengan keputusan data presensi di PRD.
+- [x] Hubungkan Flutter dengan `GET /attendances/me` serta `GET /attendances/:id` melalui sesi yang sah. Gunakan hasil server untuk daftar terbaru, filter, status, dan penyegaran setelah presensi.
+- [x] Perbaiki alur `HistoryCard` menuju `AttendanceDetailPage` agar detail dimuat lewat repository berdasarkan ID. Jangan hanya mengandalkan item list yang dapat usang. Tangani loading, 403/404, jaringan gagal, dan foto yang sudah dibersihkan oleh retensi.
+- [x] Tampilkan kegiatan, UKM, tanggal, status, foto, koordinat, dan jarak pada tampilan yang sesuai. Hubungkan titik peta bersama Ibnu dan status izin dari Khalifa.
+- [x] Pasang modul riwayat/foto bersama Affan dan uji hak pemilik, termasuk permintaan detail atau bukti untuk rekaman akun lain. Samakan perlakuan status penolakan dengan keputusan data presensi di PRD.
 
-**Selesai ketika** satu hasil presensi asli atau izin tampil setelah disegarkan, foto dapat dilihat pemilik, dan akses rekaman akun lain ditolak. **Menunggu** [Affan](affan.md) untuk pemasangan rute, sesi, dan penyimpanan privat serta [Rifky](rifky.md) untuk hasil presensi asli.
+**Selesai ketika** satu hasil presensi asli atau izin tampil setelah disegarkan, foto dapat dilihat pemilik, dan akses rekaman akun lain ditolak. **Menunggu** [Affan](affan.md) untuk staging HTTPS/revisi tanpa email serta [Rifky](rifky.md) untuk uji perangkat Android fisik bersama pada demo.
+
+### Hasil verifikasi DAN-02 (23 Desember 2026)
+
+Pengujian dilakukan pada branch `feat/DAN-02-detail-riwayat-api` pada commit `30760e6` (mencakup `c673bd1`, `7ceb731`, dan `30760e6` di atas `main` `ddc3ebe`, 23 Desember 2026).
+
+- **Perubahan yang diverifikasi:**
+  - `AttendanceDetailPage` menghapus fallback dummy `assets/images/selfie_proof.jpg`, menampilkan placeholder retensi saat foto/koordinat `NULL`, tombol **Muat Ulang** saat gambar gagal dimuat, serta fallback aman saat seluruh koordinat kosong.
+  - `MainPage` selalu menyegarkan token sesi saat tab Riwayat dibuka dan meneruskan `authTokenLoader` ke `AttendanceDetailPage` agar header `Authorization` foto tidak memakai token basi.
+  - `backend/src/history/route.mjs` menyembunyikan `leave_type`/`reason` lama saat status menjadi `'hadir'`, mengembalikan `photo_url: null` & `404 PHOTO_NOT_FOUND` untuk data retensi, serta menyelaraskan filter `izin` (`izin_pending`, `izin_disetujui`) dan `ditolak` (`ditolak`, `izin_ditolak`) dengan mobile dan [PRD v1.2](../PRD_absenKuy_v1.0.md) bagian 6.
+- **Hasil uji otomatis dan E2E nyata:**
+  - `flutter analyze lib/features/history/ test/features/history/`: **0 issue**.
+  - `flutter test test/features/history/`: **31/31 lulus** (termasuk retensi `NULL`, fallback koordinat kosong, reload foto, rotasi `authTokenLoader`, dan keselarasan filter status).
+  - `node --test src/history/route.test.mjs`: **7/7 lulus** (unit + integrasi harness `node:sqlite`).
+  - Uji E2E lokal terhadap proses nyata `backend/server.mjs` + **MySQL lokal (`absenkuy_db`)** dengan 2 akun terisolasi (skrip uji lokal di luar repo, data & file uji dibersihkan setelah selesai): **4/4 skenario lulus** (`/health` & `/health/db` 200; presensi multipart asli → `/attendances/me`, `/:id`, `/:id/photo` 200 pemilik & 403 akun lain & 401 tanpa sesi; izin asli + perubahan ke `izin_ditolak` → filter `?status=izin` & `?status=ditolak` + bukti foto 200/403; simulasi retensi `photo_path/lat/lng/jarak_m = NULL` → `photo_url: null` & `404 PHOTO_NOT_FOUND`).
+- **Batas pengujian & langkah berikutnya:** uji E2E memakai MySQL dan `server.mjs` lokal dengan akun email lama (`email_verified_at` aktif). Uji ulang pada HP Android fisik, staging HTTPS, dan pasca migrasi akun tanpa email tetap menjadi syarat serah terima demo ([DAN-06](#dan-06--bukti-demo-dan-dokumentasi-ui-sesuai-pedoman-c1c4-d7-f), [RIF-07](rifky.md)).
 
 ## DAN-03 — Penanganan error dan aksesibilitas lintas fitur (M9)
 
