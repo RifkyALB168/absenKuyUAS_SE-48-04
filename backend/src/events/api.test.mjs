@@ -196,3 +196,36 @@ test('id kegiatan tidak dikenal menghasilkan 404 NOT_FOUND', async () => {
   assert.equal(res.status, 404);
   assert.equal(res.body.code, 'NOT_FOUND');
 });
+
+test('anggota aktif tanpa email_verified_at tetap bisa mengakses events; user nonaktif tetap 403', async () => {
+  await api.pool.execute('UPDATE users SET email_verified_at = NULL WHERE id = ?', [ids.arif]);
+
+  const created = await api.call('arif', '/groups/1/events', {
+    method: 'POST',
+    body: eventBody(),
+  });
+  assert.equal(created.status, 201);
+
+  const list = await api.call('arif', '/groups/1/events');
+  assert.equal(list.status, 200);
+  assert.deepEqual(
+    list.body.data.map((item) => item.id),
+    [created.body.data.id],
+  );
+
+  const detail = await api.call('arif', `/events/${created.body.data.id}`);
+  assert.equal(detail.status, 200);
+  assert.equal(detail.body.data.id, created.body.data.id);
+
+  await api.pool.execute(`UPDATE users SET status = 'inactive' WHERE id = ?`, [ids.budi]);
+  try {
+    const inactiveList = await api.call('budi', '/groups/1/events');
+    assert.equal(inactiveList.status, 403);
+  } finally {
+    await api.pool.execute(`UPDATE users SET status = 'active' WHERE id = ?`, [ids.budi]);
+    await api.pool.execute(
+      `UPDATE users SET email_verified_at = '2026-01-01 00:00:00' WHERE id = ?`,
+      [ids.arif],
+    );
+  }
+});
