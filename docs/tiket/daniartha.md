@@ -90,11 +90,24 @@ Pengujian dilakukan pada branch `feat/DAN-03-a11y-error-audit` di commit `73fe1b
 
 ## DAN-04 — Skor keaktifan (S3)
 
-- [ ] Sepakati dengan Ibnu dan Khalifa definisi peserta yang berhak, periode, pembilang, penyebut, dan perlakuan izin. Gunakan sumber status dan populasi yang sama dengan rekap.
-- [ ] Sambungkan ringkasan skor di Beranda ke data asli. Tampilkan keadaan kosong bila belum ada kegiatan yang dapat dihitung.
-- [ ] Bandingkan skor dengan rekap dan status kegiatan menggunakan data uji yang sama.
+- [ ] Sepakati dengan Ibnu dan Khalifa definisi peserta yang berhak, periode, pembilang, penyebut, dan perlakuan izin. Gunakan sumber status dan populasi yang sama dengan rekap. *(Spesifikasi S3 sudah dituangkan di [backend/src/history/README.md](../../backend/src/history/README.md) memakai `isParticipant` dari `recap.mjs` dengan `izin_disetujui` dikecualikan dari penyebut; tinggal konfirmasi akhir dari Ibnu dan Khalifa.)*
+- [x] Sambungkan ringkasan skor di Beranda ke data asli. Tampilkan keadaan kosong bila belum ada kegiatan yang dapat dihitung.
+- [x] Bandingkan skor dengan rekap dan status kegiatan menggunakan data uji yang sama.
 
-**Selesai ketika** skor mengikuti aturan yang disepakati dan dapat diverifikasi dari rekap. Jadwalkan setelah rekap berfungsi sesuai prioritas PRD. **Menunggu** [Khalifa](khalifa.md) untuk data rekap dan definisi peserta bersama [Ibnu](ibnu.md).
+**Selesai ketika** skor mengikuti aturan yang disepakati dan dapat diverifikasi dari rekap. Jadwalkan setelah rekap berfungsi sesuai prioritas PRD. **Menunggu** konfirmasi definisi akhir dari [Khalifa](khalifa.md) dan [Ibnu](ibnu.md).
+
+### Hasil verifikasi DAN-04 (23 Desember 2026)
+
+Pengujian dilakukan pada branch `feat/DAN-04-skor-keaktifan` di commit `7494424` (mencakup `17ae2ea`, `f282d84`, dan `7494424`, 23 Desember 2026).
+
+- **Perubahan yang diverifikasi:**
+  - `GET /attendances/me/score` (`backend/src/history/route.mjs`, dokumentasi kontrak di `backend/src/history/README.md`) memakai `isParticipant` langsung dari `backend/src/recap/recap.mjs`, mengecualikan kegiatan `draft`/`cancelled` dan kegiatan yang masih buka tanpa catatan, mengecualikan `izin_disetujui` dari penyebut efektif (`counted_events`), mengembalikan `score_percent: null` saat kosong, dan menolak `403 FORBIDDEN` untuk `group_id` UKM lain.
+  - `ActivityScoreCard` (`mobile/lib/features/history/presentation/widgets/activity_score_card.dart`) terpasang di Beranda (`MyGroupsPage` mengikuti UKM aktif dari `GroupsCubit`), menampilkan skor, rincian hadir/penyebut, keadaan kosong, serta error/retry/401; `HistoryCubit` & `SemesterOverviewCard` disinkronkan memakai `getMyScore()`.
+- **Hasil uji otomatis dan E2E nyata:**
+  - `node --test src/history/route.test.mjs`: **9/9 lulus** (termasuk cross-check `GET /attendances/me/score` terhadap `loadRecap()` M7 dan kasus anggota dicabut `left_at`).
+  - `flutter analyze` & `flutter test test/features/history/`: **0 issue** dan **35/35 lulus** (termasuk `ActivityScoreCard` skor terisi, kosong, serta offline+retry di `320×568` @ `1.8x`).
+  - Uji E2E lokal terhadap proses nyata `backend/server.mjs` + **MySQL lokal (`absenkuy_db`)** (skrip uji lokal di luar repo, data uji dibersihkan setelah selesai): **4/4 skenario lulus** (`/health/db` 200; perbandingan `GET /attendances/me/score` vs agregasi `GET /events/:id/attendances` M7 pada kegiatan hadir, izin disetujui, izin ditolak, tidak hadir, batal, dan masih buka → cocok 100% (`33.3%`, 1/3); anggota baru tanpa kegiatan terhitung → `score_percent: null`; akses `group_id` UKM lain → `403 FORBIDDEN`).
+- **Batas pengujian & langkah berikutnya:** menunggu konfirmasi eksplisit dari [Ibnu](ibnu.md) dan [Khalifa](khalifa.md) atas aturan pengecualian `izin_disetujui` pada penyebut serta uji ulang pada perangkat Android fisik/staging HTTPS.
 
 ## DAN-05 — Privasi di Profil dan materi Google Play
 
