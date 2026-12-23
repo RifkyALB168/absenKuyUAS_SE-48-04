@@ -8,11 +8,11 @@ const allowedPhotoMimeTypes = new Set([
 
 const statusFilterMap = {
   hadir: ['hadir'],
-  izin: ['izin_pending', 'izin_disetujui', 'izin_ditolak'],
+  izin: ['izin_pending', 'izin_disetujui'],
   izin_pending: ['izin_pending'],
   izin_disetujui: ['izin_disetujui'],
   izin_ditolak: ['izin_ditolak'],
-  ditolak: ['ditolak'],
+  ditolak: ['ditolak', 'izin_ditolak'],
 };
 
 const historySelectSql = `
@@ -131,11 +131,12 @@ export function createHistoryPhotoHandler({ pool, photoStore } = {}) {
         forbiddenMessage: 'Anda tidak memiliki akses ke foto bukti ini.',
       });
       if (!row) return;
-      if (!row.photo_path) {
+      const photoKey = row.photo_path?.trim();
+      if (!photoKey) {
         return res.status(404).json({ code: 'PHOTO_NOT_FOUND' });
       }
 
-      const file = await photoStore.get(row.photo_path);
+      const file = await photoStore.get(photoKey);
       if (
         !file ||
         !Buffer.isBuffer(file.buffer) ||
@@ -184,6 +185,10 @@ async function findOwnedRow({ pool, sql, req, res, forbiddenMessage }) {
 const toNum = (value) => (value == null ? null : Number(value));
 
 function serializeHistoryRow(row, req, publicBaseUrl) {
+  const isLeave =
+    typeof row.status === 'string' && row.status.startsWith('izin_');
+  const hasPhoto =
+    typeof row.photo_path === 'string' && row.photo_path.trim().length > 0;
   return {
     id: row.id,
     event_id: row.event_id,
@@ -199,9 +204,9 @@ function serializeHistoryRow(row, req, publicBaseUrl) {
     event_lat: toNum(row.event_lat),
     event_lng: toNum(row.event_lng),
     address: row.address,
-    leave_type: row.leave_type ?? null,
-    reason: row.leave_reason ?? null,
-    photo_url: row.photo_path ? buildPhotoUrl(row.id, req, publicBaseUrl) : null,
+    leave_type: isLeave ? (row.leave_type ?? null) : null,
+    reason: isLeave ? (row.leave_reason ?? null) : null,
+    photo_url: hasPhoto ? buildPhotoUrl(row.id, req, publicBaseUrl) : null,
   };
 }
 

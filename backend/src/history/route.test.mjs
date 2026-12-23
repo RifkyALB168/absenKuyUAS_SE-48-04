@@ -156,6 +156,97 @@ test('GET /attendances/:id/photo hanya melayani pemilik dan menolak akun lain de
   assert.equal(forbiddenRes.body.code, 'FORBIDDEN');
 });
 
+test('GET /attendances/:id menyembunyikan leave_type/reason lama saat status hadir dan menangani data retensi NULL', async () => {
+  const retainedRow = {
+    ...sampleRow,
+    lat: null,
+    lng: null,
+    distance_m: null,
+    accuracy_m: null,
+    photo_path: null,
+    status: 'hadir',
+    leave_type: 'sakit',
+    leave_reason: 'Izin lama sebelum hadir',
+  };
+  const pool = {
+    async execute() {
+      return [[retainedRow]];
+    },
+  };
+
+  const detailRes = makeRes();
+  await createHistoryDetailHandler({ pool })(
+    { user: { id: 10 }, params: { id: '42' } },
+    detailRes,
+    (err) => {
+      throw err;
+    },
+  );
+  assert.equal(detailRes.statusCode, 200);
+  assert.equal(detailRes.body.data.photo_url, null);
+  assert.equal(detailRes.body.data.lat, null);
+  assert.equal(detailRes.body.data.lng, null);
+  assert.equal(detailRes.body.data.distance_m, null);
+  assert.equal(detailRes.body.data.leave_type, null);
+  assert.equal(detailRes.body.data.reason, null);
+
+  const photoRes = makeRes();
+  await createHistoryPhotoHandler({
+    pool: {
+      async execute() {
+        return [[{ user_id: 10, photo_path: null }]];
+      },
+    },
+    photoStore: { async get() { return null; } },
+  })({ user: { id: 10 }, params: { id: '42' } }, photoRes, (err) => {
+    throw err;
+  });
+  assert.equal(photoRes.statusCode, 404);
+  assert.equal(photoRes.body.code, 'PHOTO_NOT_FOUND');
+
+  const purgedRes = makeRes();
+  await createHistoryPhotoHandler({
+    pool: {
+      async execute() {
+        return [[{ user_id: 10, photo_path: 'purged-key' }]];
+      },
+    },
+    photoStore: { async get() { return null; } },
+  })({ user: { id: 10 }, params: { id: '42' } }, purgedRes, (err) => {
+    throw err;
+  });
+  assert.equal(purgedRes.statusCode, 404);
+  assert.equal(purgedRes.body.code, 'PHOTO_NOT_FOUND');
+});
+
+test('GET /attendances/me menyelaraskan filter status izin dan ditolak dengan PRD', async () => {
+  const seenParams = [];
+  const pool = {
+    async execute(_sql, params) {
+      seenParams.push(params);
+      return [[]];
+    },
+  };
+  const handler = createListMyHistoryHandler({ pool });
+
+  const izinRes = makeRes();
+  await handler({ user: { id: 10 }, query: { status: 'izin' } }, izinRes, (err) => {
+    throw err;
+  });
+  assert.equal(izinRes.statusCode, 200);
+
+  const ditolakRes = makeRes();
+  await handler({ user: { id: 10 }, query: { status: 'ditolak' } }, ditolakRes, (err) => {
+    throw err;
+  });
+  assert.equal(ditolakRes.statusCode, 200);
+
+  assert.deepEqual(seenParams, [
+    [10, 'izin_pending', 'izin_disetujui'],
+    [10, 'ditolak', 'izin_ditolak'],
+  ]);
+});
+
 const jpeg = Buffer.concat([Buffer.from([255, 216, 255]), Buffer.alloc(20, 7)]);
 const utcOffset = (hours) =>
   new Date(Date.now() + hours * 3600 * 1000)

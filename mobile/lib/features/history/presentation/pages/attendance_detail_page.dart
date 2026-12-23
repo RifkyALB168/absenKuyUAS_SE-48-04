@@ -149,8 +149,10 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
   Widget build(BuildContext context) {
     final record = _record;
     final status = record?.status ?? AttendanceStatus.hadir;
-    final isIzin = HistoryFilter.izin.matches(status);
-    final isDitolak = status == AttendanceStatus.ditolak;
+    final isIzin = status.isLeave;
+    final isDitolak =
+        status == AttendanceStatus.ditolak ||
+        status == AttendanceStatus.izinDitolak;
 
     return Scaffold(
       backgroundColor: AppColors.background,
