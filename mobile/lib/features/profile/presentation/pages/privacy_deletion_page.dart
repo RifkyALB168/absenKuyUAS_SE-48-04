@@ -212,6 +212,9 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
           child: Scaffold(
             backgroundColor: AppColors.surface,
             appBar: AppBar(
+              toolbarHeight: MediaQuery.textScalerOf(context)
+                  .scale(46)
+                  .clamp(kToolbarHeight, 104.0),
               leading: const BackButton(color: AppColors.textPrimary),
               titleSpacing: 0,
               title: const Text(
@@ -398,37 +401,51 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
             ),
           ),
           const SizedBox(height: 28),
-          SizedBox(
-            height: AppTheme.minTouchTarget,
+          ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: AppTheme.minTouchTarget,
+            ),
             child: FilledButton(
               onPressed: _exitToLogin,
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 foregroundColor: AppColors.surface,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppTheme.controlRadius),
                 ),
               ),
               child: const Text(
                 'Keluar dari Akun',
+                textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
               ),
             ),
           ),
           const SizedBox(height: 12),
-          SizedBox(
-            height: AppTheme.minTouchTarget,
+          ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: AppTheme.minTouchTarget,
+            ),
             child: OutlinedButton(
               onPressed: () => Navigator.of(context).maybePop(),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.textPrimary,
                 side: const BorderSide(color: AppColors.border),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppTheme.controlRadius),
                 ),
               ),
               child: const Text(
                 'Kembali ke Profil',
+                textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
               ),
             ),
@@ -447,8 +464,10 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
           color: AppColors.surface,
           border: Border(top: BorderSide(color: AppColors.border)),
         ),
-        child: SizedBox(
-          height: AppTheme.minTouchTarget,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: AppTheme.minTouchTarget,
+          ),
           child: FilledButton(
             onPressed:
                 state.canSubmit ? () => _showConfirmDialog(context) : null,
@@ -457,6 +476,7 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
               foregroundColor: AppColors.surface,
               disabledBackgroundColor: AppColors.border,
               disabledForegroundColor: AppColors.textSecondary,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(AppTheme.controlRadius),
               ),
@@ -474,11 +494,14 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
                         ),
                       ),
                       SizedBox(width: 10),
-                      Text(
-                        'Mengirim permintaan...',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
+                      Flexible(
+                        child: Text(
+                          'Mengirim permintaan...',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ],
@@ -491,7 +514,8 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
                       Flexible(
                         child: Text(
                           'Ajukan Penghapusan Akun',
-                          maxLines: 1,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 15,
