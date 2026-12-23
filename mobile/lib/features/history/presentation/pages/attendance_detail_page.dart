@@ -12,6 +12,7 @@ class AttendanceDetailPage extends StatefulWidget {
   final AttendanceHistoryItem? item;
   final HistoryRepository? repository;
   final String? authToken;
+  final Future<String?> Function()? authTokenLoader;
   final VoidCallback? onReauthenticate;
 
   const AttendanceDetailPage({
@@ -20,6 +21,7 @@ class AttendanceDetailPage extends StatefulWidget {
     this.item,
     this.repository,
     this.authToken,
+    this.authTokenLoader,
     this.onReauthenticate,
   });
 
@@ -29,6 +31,7 @@ class AttendanceDetailPage extends StatefulWidget {
 
 class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
   AttendanceHistoryItem? _record;
+  String? _authToken;
   bool _isLoading = false;
   AppFailure? _failure;
   int _photoReloadTick = 0;
@@ -42,6 +45,8 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
   void initState() {
     super.initState();
     _record = widget.item;
+    _authToken = widget.authToken;
+    _refreshAuthToken();
     if (_canFetch) {
       _loadDetail(showLoading: _record == null);
     }
@@ -50,14 +55,35 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
   @override
   void didUpdateWidget(covariant AttendanceDetailPage oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.authToken != widget.authToken) {
+      _authToken = widget.authToken;
+    }
     final oldId = (oldWidget.attendanceId ?? oldWidget.item?.id ?? '').trim();
     if (oldId != _resolvedId || oldWidget.repository != widget.repository) {
       _record = widget.item;
       _failure = null;
       _isLoading = false;
+      _refreshAuthToken();
       if (_canFetch) {
         _loadDetail(showLoading: _record == null);
       }
+    }
+  }
+
+  Future<void> _refreshAuthToken() async {
+    final loader = widget.authTokenLoader;
+    if (loader == null) return;
+    try {
+      final fresh = (await loader())?.trim();
+      if (!mounted || fresh == null || fresh.isEmpty || fresh == _authToken) {
+        return;
+      }
+      setState(() {
+        _authToken = fresh;
+        _photoReloadTick++;
+      });
+    } catch (_) {
+      // Abaikan jika penyimpanan sesi belum tersedia.
     }
   }
 
@@ -74,6 +100,7 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
     }
 
     try {
+      await _refreshAuthToken();
       final fresh = await repo.getHistoryDetail(id);
       if (!mounted) return;
       setState(() {
@@ -497,8 +524,10 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
     );
   }
 
-  void _reloadPhoto(String url, Map<String, String>? headers) {
+  Future<void> _reloadPhoto(String url, Map<String, String>? headers) async {
     NetworkImage(url, headers: headers).evict();
+    await _refreshAuthToken();
+    if (!mounted) return;
     setState(() => _photoReloadTick++);
   }
 
@@ -508,7 +537,7 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
   }) {
     final url = record.photoUrl?.trim();
     if (url != null && url.isNotEmpty) {
-      final token = widget.authToken?.trim();
+      final token = _authToken?.trim();
       final headers = token != null && token.isNotEmpty
           ? {'Authorization': 'Bearer $token'}
           : null;

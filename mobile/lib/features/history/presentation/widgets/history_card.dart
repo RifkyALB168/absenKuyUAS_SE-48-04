@@ -9,6 +9,7 @@ import 'thumbnail_icon.dart';
 class HistoryCard extends StatelessWidget {
   final AttendanceHistoryItem data;
   final String? authToken;
+  final Future<String?> Function()? authTokenLoader;
   final HistoryRepository? repository;
   final VoidCallback? onReauthenticate;
 
@@ -16,6 +17,7 @@ class HistoryCard extends StatelessWidget {
     super.key,
     required this.data,
     this.authToken,
+    this.authTokenLoader,
     this.repository,
     this.onReauthenticate,
   });
@@ -73,6 +75,7 @@ class HistoryCard extends StatelessWidget {
                     item: data,
                     repository: repository,
                     authToken: authToken,
+                    authTokenLoader: authTokenLoader,
                     onReauthenticate: onReauthenticate,
                   ),
                 ),
