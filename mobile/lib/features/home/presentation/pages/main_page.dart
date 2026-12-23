@@ -117,6 +117,7 @@ class _MainPageState extends State<MainPage> {
       page: MyGroupsPage(
         repository: widget.groupRepository,
         attendanceRepository: _attendance,
+        historyRepository: _historyRepository,
         onReauthenticate: _reauthenticate,
       ),
     ),
