@@ -27,7 +27,7 @@ Acuan audit dokumentasi 22 Desember 2026 adalah `main` pada [5eece34](https://gi
 | --- | --- | --- |
 | Akun dan sesi | Login Anggota/UKM berbasis email, verifikasi, reset, SQLite dan penyimpanan token aman | Migrasi username/NIM dan pemulihan tanpa email, perapian layer autentikasi |
 | UKM dan anggota | Daftar UKM, anggota, undangan email, dan pencabutan akses | Kode acak permanen, permintaan bergabung, persetujuan Pengurus |
-| Kegiatan dan peta | CRUD kegiatan, jadwal, radius, pemilih lokasi dan peta OpenStreetMap | Penyelesaian kesesuaian Google Maps dan demo baca ulang koordinat dari MySQL |
+| Kegiatan dan peta | CRUD kegiatan, jadwal, radius, pemilih lokasi dan peta Google Maps | Uji simpan/baca ulang koordinat dari MySQL |
 | Presensi | GPS, waktu/radius, selfie, multipart dan pencegahan duplikat | Uji GPS lanjutan dan pembuktian alur server sampai riwayat/rekap |
 | Riwayat dan rekap | Riwayat pribadi, foto, titik lokasi, rekap dan CSV | Detail riwayat perlu memakai endpoint detail, konsistensi data dan akses perlu uji lintas UKM |
 | Izin, notifikasi, dan error | Pengajuan izin, pengingat lokal, konfirmasi presensi dan komponen error | Uji perangkat menyeluruh, perubahan akses dan jadwal, serta regresi revisi akun |
@@ -104,7 +104,7 @@ Alokasikan sekitar 10 menit untuk pemaparan dan demo, serta 5 menit untuk tanya 
 
 ## Kesesuaian pedoman PPB
 
-Implementasi sembilan kategori wajib dipetakan pada [PRD bagian 13](docs/PRD_absenKuy_v1.0.md#13-pemetaan-pedoman-dan-syarat-serah-terima). MySQL adalah database utama berbasis server. SQLite lokal hanya mendukung sesi. Peta saat ini memakai OpenStreetMap, sementara pedoman menyebut Google Maps. Penyelesaiannya menjadi tugas IBN-04, berupa persetujuan dosen yang tercatat atau penggantian ke Google Maps jika alternatif tidak diterima. Sampai ada penyelesaian, kategori tersebut belum dinyatakan memenuhi secara literal.
+Implementasi sembilan kategori wajib dipetakan pada [PRD bagian 13](docs/PRD_absenKuy_v1.0.md#13-pemetaan-pedoman-dan-syarat-serah-terima). MySQL adalah database utama berbasis server. SQLite lokal hanya mendukung sesi. Peta memakai Google Maps melalui `google_maps_flutter` pada pemilih titik, detail kegiatan, rekap, dan riwayat. Provider sudah diganti; bukti simpan/baca ulang koordinat di MySQL masih menunggu staging.
 
 Repository mengikuti pola NamaProjectUAS_Kelas dan memuat lima anggota. Pada acuan audit terdapat 207 commit, termasuk 138 non-merge, melebihi batas minimal 40. Setiap anggota tetap harus memiliki kontribusi nyata dan mampu menjelaskan kode serta package yang dipakainya. Akun Git yang memakai alias perlu dipetakan ke nama lengkap oleh pemilik akun tanpa menulis ulang author atau menambah commit kosong untuk mengejar jumlah.
 
@@ -143,7 +143,7 @@ Penerapan belum sepenuhnya konsisten. [AuthRepository di domain](mobile/lib/feat
 | Token sesi aman | `flutter_secure_storage` |
 | Kamera | `image_picker` |
 | Lokasi GPS | `geolocator` |
-| Peta dan koordinat | `flutter_map`, `latlong2` (OpenStreetMap, penyelesaian pedoman masih IBN-04) |
+| Peta dan koordinat | `google_maps_flutter` (Google Maps; kunci lewat `MAPS_API_KEY` di `mobile/android/local.properties` atau env) |
 | Alamat dari koordinat | `geocoding` |
 | Notifikasi | `flutter_local_notifications`, `timezone` |
 | File | `path_provider` |

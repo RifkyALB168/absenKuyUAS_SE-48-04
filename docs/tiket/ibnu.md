@@ -4,7 +4,7 @@ Ibnu menangani kegiatan dan peta. Persyaratan mengikuti [PRD v1.2](../PRD_absenK
 
 ## Dampak audit pedoman
 
-Temuan utama Ibnu adalah perbedaan provider peta. Pedoman D.8/H.1 menyebut Google Maps, sementara kode menggunakan OpenStreetMap melalui `flutter_map`. IBN-04 wajib menyelesaikan persetujuan dosen atau penggantian provider jika alternatif ditolak, beserta bukti simpan/baca ulang koordinat. Konfirmasi akun Git yang dipakai dan jelaskan kontribusi kegiatan/peta, package, serta validasi sendiri saat wawancara.
+Temuan utama Ibnu adalah perbedaan provider peta. Pedoman D.8/H.1 menyebut Google Maps; peta kini memakai `google_maps_flutter`. IBN-04 masih memerlukan bukti simpan/baca ulang koordinat di MySQL pada staging. Konfirmasi akun Git yang dipakai dan jelaskan kontribusi kegiatan/peta, package, serta validasi sendiri saat wawancara.
 
 ## Perubahan tugas pada revisi tanpa email
 
@@ -19,7 +19,7 @@ Dampak pada integrasi dan regresi IBN-01/03. Kegiatan dan peta memakai keanggota
 ## Sudah tersedia
 
 - UI dan API list/detail/create/update/cancel kegiatan sudah tersedia, dengan repository, migrasi `events`, jadwal, radius, dan alamat. Data contoh masih ada di sumber, tetapi tidak dijadikan bukti alur API selesai.
-- Pemilih titik, lingkaran radius, serta peta detail/rekap/riwayat menggunakan `GeofenceMapPreview` berbasis OpenStreetMap. Kesesuaian penyebutan Google Maps belum ditutup.
+- Pemilih titik, lingkaran radius, serta peta detail/rekap/riwayat menggunakan `GeofenceMapPreview` berbasis Google Maps (`google_maps_flutter`). Kunci API dibaca dari `android/local.properties` atau env `MAPS_API_KEY`.
 
 ## IBN-01 — Kontrak, API, dan manajemen kegiatan per UKM (M3)
 
@@ -32,7 +32,7 @@ Dampak pada integrasi dan regresi IBN-01/03. Kegiatan dan peta memakai keanggota
 
 ## IBN-02 — Pemilihan lokasi dan peta detail kegiatan (M5)
 
-- [ ] Selesaikan keputusan provider melalui IBN-04. Implementasi OpenStreetMap sudah ada. Jika dosen tidak menyetujui alternatif, hubungkan pemilih lokasi dan detail ke Google Maps. Simpan koordinat pilihan serta tampilkan marker/radius sesuai nilai server.
+- [ ] Selesaikan IBN-04: provider Google Maps sudah terpasang pada pemilih lokasi, detail, rekap, dan riwayat. Sisa: bukti simpan koordinat pilihan lalu baca ulang di MySQL pada staging, marker/radius sesuai nilai server, dan konfigurasi `MAPS_API_KEY` lingkungan staging bersama Affan.
 - [ ] Isi alamat dengan hasil geocoding. Tampilkan koordinat saat alamat tidak dapat ditemukan. Pastikan form memakai radius yang sama dengan detail dan alur presensi.
 - [ ] Uji perubahan titik/radius dan akurasi tampilan terhadap data tersimpan. Koordinasikan konfigurasi Maps antarlingkungan bersama Affan.
 
@@ -48,10 +48,11 @@ Dampak pada integrasi dan regresi IBN-01/03. Kegiatan dan peta memakai keanggota
 
 ## IBN-04 — Penyelesaian Google Maps dan bukti lokasi (D.8, H.1)
 
-- [ ] Bersama Rifky, minta konfirmasi dosen apakah OpenStreetMap diterima untuk kategori yang menyebut Google Maps. Catat tanggal, keputusan, dan referensi konfirmasi yang dapat diperiksa tim. Jangan menandai sesuai hanya karena peta terlihat di layar.
-- [ ] Jika alternatif tidak diterima, ganti provider ke Google Maps pada pemilih titik, detail kegiatan, rekap, dan riwayat. Pertahankan kontrak koordinat/radius, penanganan error dan reusable component. Koordinasikan konfigurasi lingkungan dengan Affan, dan jangan commit rahasia lokal.
-- [ ] Sesudah keputusan selesai, uji Pengurus memilih titik, menyimpan kegiatan melalui API ke MySQL, menutup halaman, lalu membuka ulang titik/radius yang sama. Buktikan lokasi berasal dari data server dan bukan koordinat contoh yang ditanam pada widget.
+- [x] Ganti provider peta ke Google Maps (`google_maps_flutter`) pada pemilih titik, detail kegiatan, rekap, dan riwayat. Pertahankan kontrak koordinat/radius, penanganan error, dan `GeofenceMapPreview`. Kunci API dibaca dari `android/local.properties` atau env `MAPS_API_KEY`; tidak ada rahasia di file terlacak.
+- [ ] Koordinasikan konfigurasi `MAPS_API_KEY` lingkungan staging bersama Affan. Kunci tetap lokal dan tidak di-commit.
+- [ ] Uji Pengurus memilih titik, menyimpan kegiatan melalui API ke MySQL, menutup halaman, lalu membuka ulang titik/radius yang sama. Buktikan lokasi berasal dari data server dan bukan koordinat contoh yang ditanam pada widget.
 - [ ] Uji marker peserta/riwayat sesuai record dan hak akses bersama Khalifa/Daniartha. Periksa regresi radius, alamat pengganti, perpindahan UKM, serta penolakan akses pending/rejected.
-- [ ] Perbarui README, dokumentasi package, Progress PRD, dan bahan demo dengan provider yang benar. Serahkan hasil kepada RIF-07/DAN-06. File tes baru dan log tetap lokal.
+- [ ] Perbarui bahan demo dengan provider Google Maps dan serahkan hasil kepada RIF-07/DAN-06. README, dokumentasi package, dan Progress PRD sudah memakai Google Maps. File tes baru dan log tetap lokal.
+- [ ] Tampilkan bukti simpan/baca ulang lokasi di MySQL pada staging. **Menunggu** staging Affan.
 
-**Selesai ketika** ada dasar penerimaan provider oleh dosen atau implementasi Google Maps yang berjalan, dan siklus simpan/baca ulang lokasi di MySQL berhasil didemonstrasikan. Penyelesaian IBN-04 tidak menggantikan penerimaan API/kegiatan IBN-01.
+**Selesai ketika** implementasi Google Maps berjalan dan siklus simpan/baca ulang lokasi di MySQL berhasil didemonstrasikan pada staging. Penyelesaian IBN-04 tidak menggantikan penerimaan API/kegiatan IBN-01.
