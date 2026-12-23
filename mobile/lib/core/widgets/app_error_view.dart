@@ -104,6 +104,20 @@ class AppErrorView extends StatelessWidget {
             actionLabel ?? 'Coba Lagi',
             onAction ?? onRetry,
           ),
+          AppErrorCode.joinRequestPending => (
+            Icons.hourglass_top_rounded,
+            AppColors.warningText,
+            AppColors.warningTint,
+            actionLabel ?? 'Kembali',
+            onAction,
+          ),
+          AppErrorCode.tooManyRequests => (
+            Icons.timer_outlined,
+            AppColors.warningText,
+            AppColors.warningTint,
+            actionLabel ?? 'Coba Lagi',
+            onAction ?? onRetry,
+          ),
           _ => (
             Icons.error_outline_rounded,
             AppColors.errorText,

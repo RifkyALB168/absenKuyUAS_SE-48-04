@@ -1,4 +1,4 @@
-/// Kode error terstandar absenKuy sesuai PRD v1.0 (bagian 5 & 6).
+/// Kode error terstandar absenKuy sesuai PRD v1.2 (bagian 5, 6, dan 11).
 ///
 /// Dipakai lintas layer (`data`, `domain`, `presentation`) agar penanganan
 /// error konsisten di seluruh fitur (M1–M10, S1–S4).
@@ -7,6 +7,14 @@ enum AppErrorCode {
   windowClosed('WINDOW_CLOSED'),
   mockedLocation('MOCKED_LOCATION'),
   alreadyAttended('ALREADY_ATTENDED'),
+
+  usernameTaken('USERNAME_TAKEN'),
+  invalidJoinCode('INVALID_JOIN_CODE'),
+  groupInactive('GROUP_INACTIVE'),
+  joinRequestPending('JOIN_REQUEST_PENDING'),
+  joinRequestRejected('JOIN_REQUEST_REJECTED'),
+  recoveryFailed('RECOVERY_FAILED'),
+  tooManyRequests('TOO_MANY_REQUESTS'),
 
   unauthorized('UNAUTHORIZED'),
   forbidden('FORBIDDEN'),
@@ -35,8 +43,29 @@ enum AppErrorCode {
     }
 
     return switch (normalized) {
-      'UNAUTHENTICATED' => AppErrorCode.unauthorized,
+      'UNAUTHENTICATED' ||
+      'AUTH_REQUIRED' ||
+      'SESSION_INVALID' => AppErrorCode.unauthorized,
+      'ACCOUNT_INACTIVE' ||
+      'GROUP_ACCESS_DENIED' ||
+      'PENGURUS_REQUIRED' ||
+      'ATTENDANCE_FORBIDDEN' => AppErrorCode.forbidden,
       'INVALID_STATUS' => AppErrorCode.validation,
+      'USERNAME_EXISTS' || 'DUPLICATE_USERNAME' => AppErrorCode.usernameTaken,
+      'JOIN_CODE_INVALID' ||
+      'JOIN_CODE_NOT_FOUND' ||
+      'UKM_CODE_INVALID' => AppErrorCode.invalidJoinCode,
+      'GROUP_SUSPENDED' ||
+      'UKM_INACTIVE' ||
+      'UKM_SUSPENDED' => AppErrorCode.groupInactive,
+      'JOIN_REQUEST_EXISTS' ||
+      'ALREADY_REQUESTED' => AppErrorCode.joinRequestPending,
+      'INVALID_RECOVERY_CODE' ||
+      'RECOVERY_CODE_INVALID' ||
+      'RECOVERY_CODE_USED' ||
+      'RECOVERY_CODE_EXPIRED' ||
+      'RESET_FAILED' => AppErrorCode.recoveryFailed,
+      'RATE_LIMITED' || 'RATE_LIMIT_EXCEEDED' => AppErrorCode.tooManyRequests,
       _ => null,
     };
   }
