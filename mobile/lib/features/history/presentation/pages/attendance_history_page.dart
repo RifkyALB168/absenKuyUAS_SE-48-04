@@ -28,7 +28,10 @@ class AttendanceHistoryPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final effectiveRepository =
+        repository ?? (cubit == null ? const DummyHistoryRepository() : null);
     final view = _AttendanceHistoryView(
+      repository: effectiveRepository,
       authToken: authToken,
       onReauthenticate: onReauthenticate,
     );
@@ -40,17 +43,20 @@ class AttendanceHistoryPage extends StatelessWidget {
       );
     }
     return BlocProvider<HistoryCubit>(
-      create: (_) =>
-          HistoryCubit(repository ?? const DummyHistoryRepository())
-            ..loadHistory(),
+      create: (_) => HistoryCubit(effectiveRepository!)..loadHistory(),
       child: view,
     );
   }
 }
 
 class _AttendanceHistoryView extends StatelessWidget {
-  const _AttendanceHistoryView({this.authToken, this.onReauthenticate});
+  const _AttendanceHistoryView({
+    this.repository,
+    this.authToken,
+    this.onReauthenticate,
+  });
 
+  final HistoryRepository? repository;
   final String? authToken;
   final VoidCallback? onReauthenticate;
 
@@ -59,6 +65,9 @@ class _AttendanceHistoryView extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        toolbarHeight: MediaQuery.textScalerOf(context)
+            .scale(46)
+            .clamp(kToolbarHeight, 108.0),
         backgroundColor: AppColors.surface,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -69,6 +78,8 @@ class _AttendanceHistoryView extends StatelessWidget {
           children: [
             Text(
               'Riwayat Kehadiran',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: AppColors.textPrimary,
                 fontSize: 20,
@@ -78,6 +89,8 @@ class _AttendanceHistoryView extends StatelessWidget {
             SizedBox(height: 2),
             Text(
               'Rekap presensi & izin Anda',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: AppColors.textSecondary,
                 fontSize: 12,
@@ -179,6 +192,8 @@ class _AttendanceHistoryView extends StatelessWidget {
                             itemBuilder: (context, index) => HistoryCard(
                               data: filteredItems[index],
                               authToken: authToken,
+                              repository: repository,
+                              onReauthenticate: onReauthenticate,
                             ),
                           ),
                   ),

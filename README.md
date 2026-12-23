@@ -13,6 +13,36 @@ Tugas besar Pemrograman Perangkat Bergerak, kelas SE-48-04.
 
 Desain UI: [Figma absenKuy](https://www.figma.com/design/xPvBnz7jcfna56oO7WGZ52/absenKuy)
 
+## Masalah, solusi, dan target pengguna
+
+Pengurus UKM membutuhkan catatan peserta kegiatan yang dapat diperiksa kembali bersama bukti dan lokasi. Pencatatan yang tersebar pada daftar hadir dan percakapan menyulitkan pencocokan data serta penyusunan rekap. Kondisi tersebut merupakan hipotesis kebutuhan proyek yang masih perlu dikonfirmasi melalui pilot, bukan hasil survei yang sudah dilakukan.
+
+absenKuy menghubungkan pengelolaan UKM, kegiatan, presensi GPS dan selfie, riwayat pribadi, serta rekap Pengurus. Target awal adalah Anggota dan Pengurus UKM kampus. Admin internal menyiapkan UKM dan hak Pengurus melalui server.
+
+## Fitur dan status implementasi
+
+Acuan audit dokumentasi 22 Desember 2026 adalah `main` pada [5eece34](https://github.com/RifkyALB168/absenKuyUAS_SE-48-04/commit/5eece34). Status berikut menunjukkan kode yang tersedia, bukan pernyataan seluruh alur sudah lulus uji perangkat/server.
+
+| Fitur | Implementasi pada acuan audit | Pekerjaan tersisa |
+| --- | --- | --- |
+| Akun dan sesi | Login Anggota/UKM berbasis email, verifikasi, reset, SQLite dan penyimpanan token aman | Migrasi username/NIM dan pemulihan tanpa email, perapian layer autentikasi |
+| UKM dan anggota | Daftar UKM, anggota, undangan email, dan pencabutan akses | Kode acak permanen, permintaan bergabung, persetujuan Pengurus |
+| Kegiatan dan peta | CRUD kegiatan, jadwal, radius, pemilih lokasi dan peta Google Maps | Uji simpan/baca ulang koordinat dari MySQL |
+| Presensi | GPS, waktu/radius, selfie, multipart dan pencegahan duplikat | Uji GPS lanjutan dan pembuktian alur server sampai riwayat/rekap |
+| Riwayat dan rekap | Riwayat pribadi, foto, titik lokasi, rekap dan CSV | Detail riwayat perlu memakai endpoint detail, konsistensi data dan akses perlu uji lintas UKM |
+| Izin, notifikasi, dan error | Pengajuan izin, pengingat lokal, konfirmasi presensi dan komponen error | Uji perangkat menyeluruh, perubahan akses dan jadwal, serta regresi revisi akun |
+| Skor keaktifan | Ringkasan statistik riwayat tersedia | Definisi dan implementasi skor S3 lintas kegiatan belum ditutup |
+
+Alur produk yang disepakati pada PRD sudah berubah menjadi **tanpa email**. Login menggunakan username, kode UKM acak bersifat permanen, dan keanggotaan memerlukan persetujuan Pengurus. Kode pemulihan akun merupakan kode pribadi sekali pakai. Perubahan ini masih tugas implementasi dan tidak boleh dianggap sudah tersedia hanya karena PRD sudah diperbarui.
+
+## Dokumen proyek dan tiket
+
+- [PRD v1.2, termasuk Problem Statement, prioritas, progres, dan pemetaan pedoman](docs/PRD_absenKuy_v1.0.md)
+- [Rifky](docs/tiket/rifky.md), [Affan](docs/tiket/affan.md), [Ibnu](docs/tiket/ibnu.md), [Daniartha](docs/tiket/daniartha.md), dan [Khalifa](docs/tiket/khalifa.md)
+- [Panduan backend, migrasi MySQL, akun demo, dan pemeriksaan koneksi](backend/README.md)
+
+Nama file PRD dipertahankan agar tautan lama tetap berlaku. Bagian Progress mencatat acuan commit, bukti yang tersedia, kendala, dan langkah berikutnya. Setiap PIC memperbaruinya ketika ada implementasi atau hasil uji baru.
+
 ## Struktur repository
 
 ```
@@ -23,7 +53,7 @@ docs/      Dokumen dan wireframe (docs/design)
 
 ## Menjalankan aplikasi mobile
 
-Butuh Flutter 3.x (stable) dan Android SDK.
+Siapkan Flutter dengan Dart yang memenuhi batas SDK pada [pubspec.yaml](mobile/pubspec.yaml), Android SDK, emulator atau HP Android, serta backend dan MySQL yang sudah berjalan. Batas SDK saat audit adalah Dart `^3.13.4`. Verifikasi instalasi dengan `flutter doctor` dan `flutter devices`.
 
 ```bash
 cd mobile
@@ -38,6 +68,47 @@ flutter run --dart-define=API_BASE_URL=http://192.168.1.10:3000
 ```
 
 HTTP tanpa enkripsi hanya diizinkan di build debug. Build release wajib memakai HTTPS.
+
+Gunakan alamat LAN komputer yang sebenarnya untuk HP fisik, izinkan koneksi pada firewall lokal seperlunya, dan pastikan HP dapat mengakses `/health` serta `/health/db`. Alamat `10.0.2.2` khusus Android Emulator. `localhost` pada HP menunjuk HP itu sendiri. Panduan backend menjelaskan konfigurasi `PUBLIC_BASE_URL` agar foto bukti juga dapat diakses dari perangkat.
+
+Untuk APK debug yang dapat disiapkan sebelum presentasi:
+
+```bash
+cd mobile
+flutter build apk --debug --dart-define=API_BASE_URL=http://192.168.1.10:3000
+```
+
+Ganti alamat contoh dengan server demo. Perintah diasumsikan dimulai dari root repository. APK, AAB, keystore, dan konfigurasi rahasia tetap lokal. Build release membutuhkan signing lokal dan URL HTTPS, lihat [konfigurasi Android](mobile/android/app/build.gradle.kts).
+
+## Demo aplikasi
+
+Demo dijalankan pada aplikasi Android dengan backend Express dan database MySQL yang dapat dijangkau perangkat. Backend lokal di laptop dapat dipakai untuk demonstrasi kelas. Staging publik dan rilis Google Play merupakan target tambahan proyek.
+
+Sebelum demo, Affan menyiapkan UKM A/B, akun Pengurus dan Anggota uji, serta koneksi database. Khalifa menyiapkan keanggotaan. Ibnu memastikan titik kegiatan berada di lokasi demonstrasi dan jendela presensi terbuka. Jangan memakai data pribadi atau menyatakan simulasi API sebagai bukti integrasi server.
+
+| Bagian demo | Langkah dan hasil yang perlu ditunjukkan | PIC |
+| --- | --- | --- |
+| Masalah dan solusi | Jelaskan kebutuhan UKM serta pembagian tugas | Seluruh tim |
+| Navigasi dan sesi | Login, berpindah halaman, tutup dan buka ulang aplikasi | Affan dan Rifky |
+| Kegiatan dan peta | Pengurus memilih titik/radius, menyimpan kegiatan, lalu membuka ulang data yang dibaca dari MySQL | Ibnu |
+| Kamera dan file | Anggota mengambil selfie, melihat pratinjau, mengambil ulang, dan mengirim dari Detail Kegiatan | Rifky |
+| API dan database | Satu presensi tercatat melalui REST API dan hasilnya dibaca kembali | Rifky dan Affan |
+| Riwayat, rekap, dan CSV | Catatan yang sama muncul di kedua peran, foto/titik sesuai, CSV dapat dibagikan | Daniartha dan Khalifa |
+| Error handling | Perlihatkan satu kegagalan jaringan atau input tidak valid dan cara melanjutkan | Daniartha dan PIC fitur |
+| Notification | Tampilkan pengingat nyata atau konfirmasi setelah server mencatat presensi | Khalifa |
+| Logout | Keluar, pastikan sesi/pengingat bersih, lalu buka ulang menuju Login | Affan dan Rifky |
+
+Alokasikan sekitar 10 menit untuk pemaparan dan demo, serta 5 menit untuk tanya jawab. Siapkan aplikasi sebelum masuk ruang dan hadir minimal 10 menit sebelum jadwal. Siapkan build, server, dan data sebelum presentasi agar waktu tidak habis untuk instalasi.
+
+**Status bukti demo:** rekaman menyeluruh untuk acuan audit ini belum dilampirkan. Daniartha menyiapkan tautan video demo yang dapat diakses dosen bersama Rifky melalui DAN-06 dan RIF-07. Rekaman mentah dan file tes tetap lokal. `docs/design` merupakan referensi desain, bukan bukti aplikasi sedang berjalan. Setelah revisi tanpa email selesai, langkah login dan gabung harus didemokan dengan username, kode UKM permanen, serta persetujuan Pengurus. Versi lama berbasis email tidak membuktikan revisi tersebut selesai.
+
+## Kesesuaian pedoman PPB
+
+Implementasi sembilan kategori wajib dipetakan pada [PRD bagian 13](docs/PRD_absenKuy_v1.0.md#13-pemetaan-pedoman-dan-syarat-serah-terima). MySQL adalah database utama berbasis server. SQLite lokal hanya mendukung sesi. Peta memakai Google Maps melalui `google_maps_flutter` pada pemilih titik, detail kegiatan, rekap, dan riwayat. Provider sudah diganti; bukti simpan/baca ulang koordinat di MySQL masih menunggu staging.
+
+Repository mengikuti pola NamaProjectUAS_Kelas dan memuat lima anggota. Pada acuan audit terdapat 207 commit, termasuk 138 non-merge, melebihi batas minimal 40. Setiap anggota tetap harus memiliki kontribusi nyata dan mampu menjelaskan kode serta package yang dipakainya. Akun Git yang memakai alias perlu dipetakan ke nama lengkap oleh pemilik akun tanpa menulis ulang author atau menambah commit kosong untuk mengejar jumlah.
+
+Pengajuan judul maksimal minggu ke-5, pengumpulan repository melalui LMS maksimal minggu ke-6, dan batas commit H-1 presentasi harus dicocokkan dengan kalender dosen. Tanggal kelas serta status penerimaan judul belum diverifikasi dari repository dan dicatat sebagai pekerjaan RIF-07.
 
 ## Arsitektur aplikasi (Clean Architecture)
 
@@ -58,25 +129,37 @@ mobile/lib/
       data/          models, datasources (remote via http, local via sqflite), repositories (impl)
 ```
 
-Aturan ketergantungan: `presentation` -> `domain` <- `data`. Layer `domain` tidak meng-import Flutter, `http`, atau `sqflite`. Repository di `domain` berupa abstract class, sehingga UI bisa dikembangkan dengan data dummy lalu diganti ke REST API tanpa mengubah `presentation`.
+Target ketergantungan adalah `presentation` -> `domain` <- `data`. Widget dan BLoC/Cubit mengelola tampilan dan state, domain mendefinisikan aturan serta kontrak, sedangkan data menangani HTTP, platform, dan penyimpanan. Komponen loading, kosong, error, dan tema digunakan bersama.
+
+Penerapan belum sepenuhnya konsisten. [AuthRepository di domain](mobile/lib/features/auth/domain/repositories/auth_repository.dart) masih mengakses HTTP/JSON dan model data secara langsung. AFF-07 memindahkan implementasi tersebut ke layer data dan menjaga kontrak domain. Jangan menyatakan pemisahan layer sudah tuntas sebelum refactor serta regresinya selesai.
 
 ## Package utama
 
 | Kebutuhan | Package |
 | --- | --- |
-| State management | `flutter_bloc`, `equatable` |
+| State management dan perbandingan nilai state | `flutter_bloc`, `equatable` |
 | REST API | `http` |
-| Sesi lokal | `sqflite`, `path` |
+| Metadata sesi dan path | `sqflite`, `path` |
+| Token sesi aman | `flutter_secure_storage` |
 | Kamera | `image_picker` |
 | Lokasi GPS | `geolocator` |
-| Peta | `google_maps_flutter` |
+| Peta dan koordinat | `google_maps_flutter` (Google Maps; kunci lewat `MAPS_API_KEY` di `mobile/android/local.properties` atau env) |
+| Alamat dari koordinat | `geocoding` |
 | Notifikasi | `flutter_local_notifications`, `timezone` |
 | File | `path_provider` |
+| Membagikan CSV | `share_plus` |
 | Format tanggal | `intl` |
-| Testing | `bloc_test`, `mocktail` |
+| Ikon | `cupertino_icons` |
+| Pengujian dan lint | `flutter_test`, `bloc_test`, `mocktail`, `flutter_lints` |
+
+Backend menggunakan `express` untuk REST API, `mysql2` untuk MySQL, `multer` untuk unggahan, `bcrypt` untuk hash kata sandi, `jsonwebtoken` untuk sesi bertoken, `express-rate-limit` untuk pembatasan permintaan, dan `dotenv` untuk konfigurasi lingkungan. `nodemailer` masih digunakan implementasi email lama dan perlu dilepaskan dari alur baru.
+
+Flutter menyediakan framework UI. Daftar dependensi dan batas versi sebenarnya ada di [pubspec.yaml](mobile/pubspec.yaml), [pubspec.lock](mobile/pubspec.lock), [package.json](backend/package.json), serta [package-lock.json](backend/package-lock.json). Setiap PIC menjelaskan fungsi package yang dipakai, aliran datanya, dan kode yang tetap diimplementasikan sendiri.
 
 ## Aturan kerja Git
 
 - Setiap fitur dikerjakan di branch sendiri, mis. `feature/m4-presensi`.
 - Gabung ke `main` lewat pull request yang ditinjau minimal satu anggota lain.
 - Commit rutin dengan pesan yang jelas.
+- Perbarui Progress PRD dan tiket dengan acuan commit, hasil verifikasi, kendala, dan langkah berikutnya. Kode tersedia, simulasi lokal, uji MySQL, dan uji perangkat memiliki status yang berbeda.
+- File tes baru, log, rekaman mentah, konfigurasi lokal, dan kunci signing tetap lokal sesuai pengaturan proyek. Ringkasan hasil yang sudah diverifikasi boleh dicatat dalam dokumen.

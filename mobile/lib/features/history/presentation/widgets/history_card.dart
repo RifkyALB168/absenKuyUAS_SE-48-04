@@ -2,14 +2,23 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/attendance_history_item.dart';
+import '../../domain/repositories/history_repository.dart';
 import '../pages/attendance_detail_page.dart';
 import 'thumbnail_icon.dart';
 
 class HistoryCard extends StatelessWidget {
   final AttendanceHistoryItem data;
   final String? authToken;
+  final HistoryRepository? repository;
+  final VoidCallback? onReauthenticate;
 
-  const HistoryCard({super.key, required this.data, this.authToken});
+  const HistoryCard({
+    super.key,
+    required this.data,
+    this.authToken,
+    this.repository,
+    this.onReauthenticate,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -48,25 +57,39 @@ class HistoryCard extends StatelessWidget {
           ),
         ],
       ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) =>
-                    AttendanceDetailPage(item: data, authToken: authToken),
-              ),
-            );
-          },
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ThumbnailIcon(type: data.thumbnailType),
+      child: Semantics(
+        button: true,
+        hint: 'Buka detail presensi',
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => AttendanceDetailPage(
+                    attendanceId: data.id,
+                    item: data,
+                    repository: repository,
+                    authToken: authToken,
+                    onReauthenticate: onReauthenticate,
+                  ),
+                ),
+              );
+            },
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ExcludeSemantics(
+                    child: ThumbnailIcon(
+                      type: data.thumbnailType,
+                      photoUrl: data.photoUrl,
+                      authToken: authToken,
+                    ),
+                  ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -106,45 +129,53 @@ class HistoryCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: badgeBgColor,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: badgeTextColor.withValues(alpha: 0.2),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 120),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
                     ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 6,
-                        height: 6,
-                        decoration: BoxDecoration(
-                          color: badgeTextColor,
-                          shape: BoxShape.circle,
-                        ),
+                    decoration: BoxDecoration(
+                      color: badgeBgColor,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: badgeTextColor.withValues(alpha: 0.2),
                       ),
-                      const SizedBox(width: 5),
-                      Text(
-                        data.badgeText,
-                        style: TextStyle(
-                          color: badgeTextColor,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            color: badgeTextColor,
+                            shape: BoxShape.circle,
+                          ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 5),
+                        Flexible(
+                          child: Text(
+                            data.badgeText,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: badgeTextColor,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
             ),
           ),
         ),
+      ),
       ),
     );
   }

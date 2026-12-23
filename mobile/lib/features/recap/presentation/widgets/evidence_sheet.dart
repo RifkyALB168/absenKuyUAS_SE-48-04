@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -15,7 +14,6 @@ Future<void> showEvidenceSheet(
   required RecapParticipant participant,
   required RecapRepository repository,
   RecapEvent? event,
-  TileProvider? mapTileProvider,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -28,7 +26,6 @@ Future<void> showEvidenceSheet(
       participant: participant,
       repository: repository,
       event: event,
-      mapTileProvider: mapTileProvider,
     ),
   );
 }
@@ -39,14 +36,12 @@ class _EvidenceSheet extends StatelessWidget {
     required this.participant,
     required this.repository,
     this.event,
-    this.mapTileProvider,
   });
 
   final String eventId;
   final RecapParticipant participant;
   final RecapRepository repository;
   final RecapEvent? event;
-  final TileProvider? mapTileProvider;
 
   @override
   Widget build(BuildContext context) {
@@ -135,7 +130,6 @@ class _EvidenceSheet extends StatelessWidget {
         radiusMeter: event.radiusMeters ?? 50,
         centerLabel: _centerLabel(event),
         showTooltip: false,
-        tileProvider: mapTileProvider,
         markers: [
           GeofenceMarker(
             latitude: location.latitude,

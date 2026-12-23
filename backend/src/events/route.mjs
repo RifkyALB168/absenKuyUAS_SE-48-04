@@ -9,7 +9,7 @@ const allowedEventStatuses = new Set(['published', 'cancelled']);
 const accessJoinSql = `
    JOIN user_groups g ON g.id = e.group_id AND g.status = 'active'
    JOIN memberships m ON m.group_id = g.id AND m.user_id = ? AND m.status = 'active'
-   JOIN users u ON u.id = m.user_id AND u.status = 'active' AND u.email_verified_at IS NOT NULL
+   JOIN users u ON u.id = m.user_id AND u.status = 'active'
 `;
 
 const eventColumnsSql = `
@@ -235,7 +235,7 @@ async function findMembership({ pool, userId, groupId }) {
     `SELECT m.role
        FROM user_groups g
        JOIN memberships m ON m.group_id = g.id AND m.user_id = ? AND m.status = 'active'
-       JOIN users u ON u.id = m.user_id AND u.status = 'active' AND u.email_verified_at IS NOT NULL
+       JOIN users u ON u.id = m.user_id AND u.status = 'active'
       WHERE g.id = ? LIMIT 1`,
     [userId, groupId],
   );

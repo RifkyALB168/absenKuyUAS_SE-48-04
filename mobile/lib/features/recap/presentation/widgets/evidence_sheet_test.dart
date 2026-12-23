@@ -1,41 +1,15 @@
-import 'dart:ui' as ui;
+import 'dart:typed_data';
 
 import 'package:absen_kuy/features/event/presentation/widgets/geofence_map_preview.dart';
+import 'package:absen_kuy/features/event/presentation/widgets/google_maps_test_platform.dart';
 import 'package:absen_kuy/features/recap/domain/recap.dart';
 import 'package:absen_kuy/features/recap/domain/recap_repository.dart';
 import 'package:absen_kuy/features/recap/presentation/widgets/evidence_sheet.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
 // ignore: depend_on_referenced_packages
 import 'package:flutter_test/flutter_test.dart';
-
-/// Tile provider tanpa jaringan: setiap tile berupa gambar transparan 1x1.
-class _FakeTileProvider extends TileProvider {
-  @override
-  ImageProvider getImage(TileCoordinates coordinates, TileLayer options) =>
-      _TransparentImage();
-}
-
-class _TransparentImage extends ImageProvider<_TransparentImage> {
-  @override
-  Future<_TransparentImage> obtainKey(ImageConfiguration configuration) =>
-      SynchronousFuture<_TransparentImage>(this);
-
-  @override
-  ImageStreamCompleter loadImage(
-    _TransparentImage key,
-    ImageDecoderCallback decode,
-  ) => OneFrameImageStreamCompleter(_load());
-
-  Future<ImageInfo> _load() async {
-    final ui.Codec codec = await ui.instantiateImageCodec(
-      TileProvider.transparentImage,
-    );
-    final ui.FrameInfo frame = await codec.getNextFrame();
-    return ImageInfo(image: frame.image);
-  }
-}
+// ignore: depend_on_referenced_packages
+import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
 
 class _FakeRecapRepository implements RecapRepository {
   @override
@@ -65,6 +39,17 @@ final _event = RecapEvent(
 );
 
 void main() {
+  late GoogleMapsFlutterPlatform originalPlatform;
+
+  setUp(() {
+    originalPlatform = GoogleMapsFlutterPlatform.instance;
+    GoogleMapsFlutterPlatform.instance = FakeGoogleMapsFlutterPlatform();
+  });
+
+  tearDown(() {
+    GoogleMapsFlutterPlatform.instance = originalPlatform;
+  });
+
   testWidgets('peserta dengan titik dan koordinat kegiatan menampilkan peta',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(800, 1600);
@@ -99,7 +84,6 @@ void main() {
                   participant: participant,
                   repository: _FakeRecapRepository(),
                   event: _event,
-                  mapTileProvider: _FakeTileProvider(),
                 ),
                 child: const Text('Buka'),
               ),
