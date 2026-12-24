@@ -24,7 +24,6 @@ class EventListPage extends StatefulWidget {
     super.key,
     this.attendanceRepository,
     this.eventRepository,
-    this.activities,
     this.group,
     this.onReauthenticate,
     this.showBackButton = false,
@@ -32,7 +31,6 @@ class EventListPage extends StatefulWidget {
 
   final AttendanceRepository? attendanceRepository;
   final EventRepository? eventRepository;
-  final List<Kegiatan>? activities;
   final Ukm? group;
   final VoidCallback? onReauthenticate;
   final bool showBackButton;
@@ -117,7 +115,10 @@ class _EventListPageState extends State<EventListPage> {
         ),
       ),
       body: group == null
-          ? _buildList(context, widget.activities ?? daftarKegiatan)
+          ? const AppStateView.empty(
+              title: 'Belum ada UKM aktif',
+              message: 'Gabung ke UKM dari Beranda untuk melihat kegiatan.',
+            )
           : FutureBuilder<List<Event>>(
               future: _events,
               builder: (context, snapshot) {
@@ -151,7 +152,7 @@ class _EventListPageState extends State<EventListPage> {
     physics: const AlwaysScrollableScrollPhysics(),
     padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
     children: <Widget>[
-      if (widget.group?.isManaged ?? true) ...[
+      if (widget.group?.isManaged ?? false) ...[
         SizedBox(
           width: double.infinity,
           height: 46,
