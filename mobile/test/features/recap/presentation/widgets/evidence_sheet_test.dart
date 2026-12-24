@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:absen_kuy/features/event/presentation/widgets/geofence_map_preview.dart';
-import 'package:absen_kuy/features/event/presentation/widgets/google_maps_test_platform.dart';
+import '../../../event/presentation/widgets/google_maps_test_platform.dart';
 import 'package:absen_kuy/features/recap/domain/recap.dart';
 import 'package:absen_kuy/features/recap/domain/recap_repository.dart';
 import 'package:absen_kuy/features/recap/presentation/widgets/evidence_sheet.dart';

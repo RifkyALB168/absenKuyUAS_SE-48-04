@@ -3,7 +3,7 @@ import 'package:absen_kuy/features/event/domain/repositories/event_repository.da
 import 'package:absen_kuy/features/event/presentation/pages/event_detail_page.dart';
 import 'package:absen_kuy/features/event/presentation/pages/event_form_page.dart';
 import 'package:absen_kuy/features/event/presentation/pages/kegiatan.dart';
-import 'package:absen_kuy/features/event/presentation/widgets/google_maps_test_platform.dart';
+import '../widgets/google_maps_test_platform.dart';
 // ignore: depend_on_referenced_packages
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';

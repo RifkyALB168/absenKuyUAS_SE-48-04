@@ -1,5 +1,5 @@
 import 'package:absen_kuy/features/event/presentation/pages/geofence_picker_page.dart';
-import 'package:absen_kuy/features/event/presentation/widgets/google_maps_test_platform.dart';
+import '../widgets/google_maps_test_platform.dart';
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 // ignore: depend_on_referenced_packages
