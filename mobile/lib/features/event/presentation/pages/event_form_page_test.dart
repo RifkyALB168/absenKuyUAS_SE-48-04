@@ -46,6 +46,7 @@ class _FakeEventRepository implements EventRepository {
 
 Event _event({
   int radiusMeters = 50,
+  String? address,
   DateTime? windowOpen,
   DateTime? windowClose,
 }) {
@@ -60,6 +61,7 @@ Event _event({
     windowClose: windowClose ?? DateTime(2026, 12, 18, 17),
     latitude: -6.973210,
     longitude: 107.638400,
+    address: address,
     radiusMeters: radiusMeters,
     status: EventStatus.published,
     creatorId: '3',
@@ -201,6 +203,22 @@ void main() {
       expect(repo.updated.single.radiusMeters, 30);
       expect(popped, isNotNull);
       expect(popped!.radiusMeters, 30);
+    });
+
+    testWidgets('alamat kosong pada ringkasan menampilkan koordinat',
+        (WidgetTester tester) async {
+      final repo = _FakeEventRepository();
+      await _openForm(
+        tester,
+        EventFormPage(
+          repository: repo,
+          initialEvent: _event(address: '   '),
+        ),
+      );
+
+      // Garis alamat memakai koordinat, sama seperti garis koordinat di bawahnya.
+      expect(find.text('-6.973210, 107.638400'), findsNWidgets(2));
+      expect(find.text('   '), findsNothing);
     });
 
     testWidgets('judul kosong ditolak', (WidgetTester tester) async {

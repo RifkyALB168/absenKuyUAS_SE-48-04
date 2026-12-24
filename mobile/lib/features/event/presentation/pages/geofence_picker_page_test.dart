@@ -11,6 +11,10 @@ Future<void> _openPicker(
   WidgetTester tester, {
   required Future<String?> Function(double, double) reverseGeocode,
   Future<({double latitude, double longitude})?> Function()? locate,
+  double? initialLatitude,
+  double? initialLongitude,
+  int? initialRadiusMeters,
+  String? initialAddress,
   void Function(GeofenceSelection?)? onPopped,
 }) async {
   tester.view.physicalSize = const Size(800, 1600);
@@ -30,6 +34,10 @@ Future<void> _openPicker(
                     .push<GeofenceSelection>(
                       MaterialPageRoute<GeofenceSelection>(
                         builder: (_) => GeofencePickerPage(
+                          initialLatitude: initialLatitude,
+                          initialLongitude: initialLongitude,
+                          initialRadiusMeters: initialRadiusMeters,
+                          initialAddress: initialAddress,
                           reverseGeocode: reverseGeocode,
                           locate: locate,
                         ),
@@ -100,10 +108,12 @@ void main() {
 
     testWidgets('geocoding gagal menampilkan koordinat sebagai fallback',
         (WidgetTester tester) async {
+      GeofenceSelection? popped;
       await _openPicker(
         tester,
         reverseGeocode: (double lat, double lng) async =>
             throw Exception('geocoder tidak tersedia'),
+        onPopped: (GeofenceSelection? result) => popped = result,
       );
 
       await tester.tap(find.byKey(const Key('geofence-radius-100')));
@@ -119,6 +129,67 @@ void main() {
         find.byKey(const Key('geofence-address')),
       );
       expect(address.data, matches(RegExp(r'^-?\d+\.\d{6}, -?\d+\.\d{6}$')));
+
+      await tester.tap(find.byKey(const Key('geofence-confirm')));
+      await tester.pumpAndSettle();
+
+      expect(popped, isNotNull);
+      expect(popped!.latitude, closeTo(-6.974000, 1e-9));
+      expect(popped!.longitude, closeTo(107.639000, 1e-9));
+      expect(popped!.address, isNull);
+    });
+
+    testWidgets('picker tersemai dari nilai awal dan konfirmasi tanpa ubah '
+        'mengembalikan nilai yang sama', (WidgetTester tester) async {
+      GeofenceSelection? popped;
+      await _openPicker(
+        tester,
+        reverseGeocode: (double lat, double lng) async => 'Alamat Baru',
+        initialLatitude: -6.900000,
+        initialLongitude: 107.600000,
+        initialRadiusMeters: 120,
+        initialAddress: 'Alamat Tersimpan',
+        onPopped: (GeofenceSelection? result) => popped = result,
+      );
+
+      expect(find.text('Alamat Tersimpan'), findsWidgets);
+      expect(find.text('-6.900000'), findsWidgets);
+      expect(find.text('107.600000'), findsWidgets);
+      expect(find.text('120 Meter'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('geofence-confirm')));
+      await tester.pumpAndSettle();
+
+      expect(popped, isNotNull);
+      expect(popped!.latitude, closeTo(-6.900000, 1e-9));
+      expect(popped!.longitude, closeTo(107.600000, 1e-9));
+      expect(popped!.radiusMeters, 120);
+      expect(popped!.address, 'Alamat Tersimpan');
+    });
+
+    testWidgets('picker tersemai tanpa alamat awal menampilkan koordinat '
+        'dan mengembalikan alamat null', (WidgetTester tester) async {
+      GeofenceSelection? popped;
+      await _openPicker(
+        tester,
+        reverseGeocode: (double lat, double lng) async => 'Alamat Baru',
+        initialLatitude: -6.910000,
+        initialLongitude: 107.610000,
+        initialRadiusMeters: 75,
+        onPopped: (GeofenceSelection? result) => popped = result,
+      );
+
+      final Text address = tester.widget<Text>(
+        find.byKey(const Key('geofence-address')),
+      );
+      expect(address.data, '-6.910000, 107.610000');
+
+      await tester.tap(find.byKey(const Key('geofence-confirm')));
+      await tester.pumpAndSettle();
+
+      expect(popped, isNotNull);
+      expect(popped!.address, isNull);
+      expect(popped!.radiusMeters, 75);
     });
 
     testWidgets('tombol lokasi memindahkan titik ke posisi saat ini',
