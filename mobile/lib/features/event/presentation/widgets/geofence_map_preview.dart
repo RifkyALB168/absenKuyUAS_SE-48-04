@@ -86,6 +86,7 @@ class _GeofenceMapPreviewState extends State<GeofenceMapPreview> {
 
   @override
   void dispose() {
+    _controller?.dispose();
     _controller = null;
     super.dispose();
   }
