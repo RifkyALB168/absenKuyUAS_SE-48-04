@@ -192,19 +192,19 @@ class _EventListPageState extends State<EventListPage> {
   );
 
   Future<void> _openDetail(BuildContext context, Kegiatan kegiatan) async {
-    final group = widget.group;
+    final group = widget.group!;
     final id = kegiatan.id;
     final repository = _repository;
     final closed = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
         builder: (_) => EventDetailPage(
           kegiatan: kegiatan,
-          eventRepository: group == null ? null : repository,
-          groupName: group?.name,
-          isManaged: group?.isManaged ?? false,
+          eventRepository: repository,
+          groupName: group.name,
+          isManaged: group.isManaged,
           attendanceRepository: widget.attendanceRepository,
           onReauthenticate: widget.onReauthenticate,
-          loadEvent: id == null || group == null
+          loadEvent: id == null
               ? null
               : () async {
                   final event = await repository.getEventById(id);
@@ -222,16 +222,16 @@ class _EventListPageState extends State<EventListPage> {
   }
 
   Future<void> _openForm(BuildContext context) async {
-    final group = widget.group;
+    final group = widget.group!;
     final created = await Navigator.of(context).push<Event>(
       MaterialPageRoute<Event>(
         builder: (_) => EventFormPage(
-          repository: group == null ? widget.eventRepository : _repository,
-          groupId: group?.id.toString(),
+          repository: _repository,
+          groupId: group.id.toString(),
         ),
       ),
     );
-    if (mounted && group != null && created != null) await _refresh();
+    if (mounted && created != null) await _refresh();
   }
 }
 
