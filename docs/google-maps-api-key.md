@@ -2,7 +2,7 @@
 
 ## Bukti
 
-Tangkapan layar konsol Google Cloud, 2026-12-24:
+Pesan yang ditampilkan di konsol Google Cloud pada 2026-12-24:
 
 > One-time prepayment required — Your payment method requires you to make a one-time, IDR 500,000 prepayment... this prepayment is refundable if you choose to close your Cloud billing account.
 
