@@ -1,11 +1,38 @@
+import 'dart:ui' as ui;
+
 import 'package:absen_kuy/features/event/presentation/pages/geofence_picker_page.dart';
-import 'package:absen_kuy/features/event/presentation/widgets/google_maps_test_platform.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:flutter_map/flutter_map.dart';
 // ignore: depend_on_referenced_packages
 import 'package:flutter_test/flutter_test.dart';
-// ignore: depend_on_referenced_packages
-import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
+
+/// Tile provider tanpa jaringan: setiap tile berupa gambar transparan 1x1.
+class _FakeTileProvider extends TileProvider {
+  @override
+  ImageProvider getImage(TileCoordinates coordinates, TileLayer options) =>
+      _TransparentImage();
+}
+
+class _TransparentImage extends ImageProvider<_TransparentImage> {
+  @override
+  Future<_TransparentImage> obtainKey(ImageConfiguration configuration) =>
+      SynchronousFuture<_TransparentImage>(this);
+
+  @override
+  ImageStreamCompleter loadImage(
+    _TransparentImage key,
+    ImageDecoderCallback decode,
+  ) => OneFrameImageStreamCompleter(_load());
+
+  Future<ImageInfo> _load() async {
+    final ui.Codec codec = await ui.instantiateImageCodec(
+      TileProvider.transparentImage,
+    );
+    final ui.FrameInfo frame = await codec.getNextFrame();
+    return ImageInfo(image: frame.image);
+  }
+}
 
 Future<void> _openPicker(
   WidgetTester tester, {
@@ -32,6 +59,7 @@ Future<void> _openPicker(
                         builder: (_) => GeofencePickerPage(
                           reverseGeocode: reverseGeocode,
                           locate: locate,
+                          tileProvider: _FakeTileProvider(),
                         ),
                       ),
                     );
@@ -49,17 +77,6 @@ Future<void> _openPicker(
 }
 
 void main() {
-  late GoogleMapsFlutterPlatform originalPlatform;
-
-  setUp(() {
-    originalPlatform = GoogleMapsFlutterPlatform.instance;
-    GoogleMapsFlutterPlatform.instance = FakeGoogleMapsFlutterPlatform();
-  });
-
-  tearDown(() {
-    GoogleMapsFlutterPlatform.instance = originalPlatform;
-  });
-
   group('GeofencePickerPage', () {
     testWidgets('tap peta dan chip radius memperbarui GeofenceSelection',
         (WidgetTester tester) async {
@@ -76,9 +93,7 @@ void main() {
 
       expect(find.text('Lokasi Pilihan'), findsNothing);
 
-      tester
-          .widget<GoogleMap>(find.byType(GoogleMap))
-          .onTap!(const LatLng(-6.974000, 107.639000));
+      await tester.tap(find.byType(FlutterMap));
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pumpAndSettle();
 
@@ -109,9 +124,7 @@ void main() {
       await tester.tap(find.byKey(const Key('geofence-radius-100')));
       await tester.pumpAndSettle();
 
-      tester
-          .widget<GoogleMap>(find.byType(GoogleMap))
-          .onTap!(const LatLng(-6.974000, 107.639000));
+      await tester.tap(find.byType(FlutterMap));
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pumpAndSettle();
 

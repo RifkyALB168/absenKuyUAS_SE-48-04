@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- REST API backend & Google Geocoding API -->
+    <!-- REST API backend & tile OpenStreetMap -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
@@ -10,10 +10,6 @@
         android:label="absenKuy"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
-        <!-- Kunci Google Maps dari android/local.properties (MAPS_API_KEY) atau env -->
-        <meta-data
-            android:name="com.google.android.geo.API_KEY"
-            android:value="${MAPS_API_KEY}" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
