@@ -55,6 +55,7 @@ class ErrorMapper {
     if (statusCode == 403) return AppErrorCode.forbidden;
     if (statusCode == 404) return AppErrorCode.notFound;
     if (statusCode == 408 || statusCode == 504) return AppErrorCode.timeout;
+    if (statusCode == 429) return AppErrorCode.tooManyRequests;
     if (statusCode == 400 || statusCode == 422) return AppErrorCode.validation;
     if (statusCode >= 500) return AppErrorCode.serverError;
     return AppErrorCode.unknown;
@@ -105,6 +106,63 @@ class ErrorMapper {
         'Kehadiran Anda untuk kegiatan ini sudah tercatat. Buka menu Riwayat untuk melihat bukti presensi.',
         null,
         false,
+        false,
+        false,
+      ),
+      AppErrorCode.usernameTaken => (
+        'Username Sudah Dipakai',
+        'Username ini sudah digunakan akun lain. Pilih username lain lalu coba lagi.',
+        409,
+        false,
+        false,
+        false,
+      ),
+      AppErrorCode.invalidJoinCode => (
+        'Kode UKM Tidak Valid',
+        'Kode UKM tidak ditemukan. Pastikan Anda memasukkan Kode UKM permanen dari Pengurus (bukan Kode Pemulihan Akun pribadi).',
+        404,
+        false,
+        false,
+        false,
+      ),
+      AppErrorCode.groupInactive => (
+        'UKM Tidak Aktif',
+        'UKM ini sedang nonaktif atau ditangguhkan sehingga belum menerima permintaan bergabung.',
+        403,
+        false,
+        false,
+        true,
+      ),
+      AppErrorCode.joinRequestPending => (
+        'Permintaan Masih Menunggu',
+        'Permintaan bergabung Anda ke UKM ini masih menunggu persetujuan Pengurus. Periksa status permintaan secara berkala.',
+        409,
+        false,
+        false,
+        true,
+      ),
+      AppErrorCode.joinRequestRejected => (
+        'Permintaan Bergabung Ditolak',
+        'Permintaan bergabung Anda sebelumnya ditolak Pengurus. Anda dapat mengajukan ulang atau menghubungi Pengurus UKM terkait.',
+        403,
+        false,
+        false,
+        true,
+      ),
+      // Pesan generik wajib non-leaking agar tidak membocorkan keberadaan akun.
+      AppErrorCode.recoveryFailed => (
+        'Pemulihan Kata Sandi Gagal',
+        'Username atau Kode Pemulihan Akun pribadi tidak valid atau sudah digunakan. Pastikan Anda memakai Kode Pemulihan pribadi (bukan Kode UKM), atau hubungi dukungan Admin jika keduanya hilang.',
+        400,
+        false,
+        false,
+        false,
+      ),
+      AppErrorCode.tooManyRequests => (
+        'Terlalu Banyak Percobaan',
+        'Permintaan dibatasi sementara karena terlalu banyak percobaan. Tunggu beberapa saat lalu coba lagi.',
+        429,
+        true,
         false,
         false,
       ),
@@ -190,15 +248,28 @@ class ErrorMapper {
         ? serverMessage
         : defaultMessage;
 
+    final resolvedFieldErrors = switch (code) {
+      AppErrorCode.validation || AppErrorCode.unknown => fieldErrors,
+      AppErrorCode.usernameTaken =>
+        fieldErrors.containsKey('username')
+            ? fieldErrors
+            : Map<String, String>.unmodifiable({
+                ...fieldErrors,
+                'username': message,
+              }),
+      AppErrorCode.invalidJoinCode =>
+        fieldErrors.isNotEmpty
+            ? fieldErrors
+            : Map<String, String>.unmodifiable({'code': message}),
+      _ => const <String, String>{},
+    };
+
     return AppFailure(
       code: code,
       title: title,
       message: message,
       statusCode: statusCode ?? defaultStatus,
-      fieldErrors:
-          code == AppErrorCode.validation || code == AppErrorCode.unknown
-          ? fieldErrors
-          : const {},
+      fieldErrors: resolvedFieldErrors,
       canRetry: canRetry,
       retrySameRequest: retrySame,
     );

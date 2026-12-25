@@ -15,7 +15,7 @@ Dampak langsung pada DAN-01/03/05. Desain login berubah ke username, registrasi 
 ## Sudah tersedia
 
 - Tema, UI riwayat/filter/detail, serta API riwayat/foto tersedia. `main_page.dart` memakai `HistoryRemoteDataSource`, `AttendanceDetailPage` memuat ulang detail lewat `GET /attendances/:id` (PR #58), menyegarkan token foto lewat `authTokenLoader`, menangani retensi foto/koordinat `NULL`, dan lolos verifikasi E2E terhadap `server.mjs` + MySQL lokal (23 Desember 2026). Uji perangkat Android fisik + staging HTTPS tetap dijadwalkan bersama Rifky dan Affan.
-- Komponen loading, kosong, retry, akses ditolak, offline, dan sesi berakhir digunakan pada fitur aplikasi, dan audit aksesibilitas/error lintas fitur telah dicatat di [generalNotes.md](../generalNotes.md) (PR #59). Pemetaan error alur tanpa email dan perbaikan temuan PIC lain masih perlu ditutup.
+- Komponen loading, kosong, retry, akses ditolak, offline, sesi berakhir, serta pemetaan error alur tanpa email dan rate limit `429` tersedia di `core/error/` dan `core/widgets/` (`feat/DAN-03-a11y-error-audit` @ `73fe1b0`). Audit aksesibilitas dan error lintas fitur sudah diperbarui di [generalNotes.md](../generalNotes.md) (`38/38` tes `test/core/` lulus). Pemasangan dan perbaikan temuan pada layar milik Affan/Ibnu masih mengikuti tiket PIC terkait.
 - Referensi desain revisi tanpa email (10 layar baru berakhiran `-v2` dan layar ganti kode pemulihan) sudah ditambahkan pada branch `feat/DAN-01-UI` di `docs/design` (basis `main` `ddc3ebe`). Gambar `docs/design` merupakan referensi desain, bukan bukti screenshot runtime.
 
 ## DAN-01 — Revisi Figma untuk alur Anggota dan Pengurus
@@ -68,12 +68,25 @@ Pengujian dilakukan pada branch `feat/DAN-02-detail-riwayat-api` pada commit `30
 
 ## DAN-03 — Penanganan error dan aksesibilitas lintas fitur (M9)
 
-- [ ] Samakan pemetaan error API dan penggunaan komponen umum pada login, kegiatan, presensi, UKM, riwayat, dan rekap bersama PIC. Cakup loading, error kolom, offline, sesi habis, akses ditolak, data kosong, dan coba lagi.
-- [ ] Cakup username sudah dipakai, kode UKM salah, UKM nonaktif, permintaan masih menunggu/ditolak, dan kode pemulihan gagal/terpakai. Reset tidak membocorkan keberadaan akun. Jangan menampilkan kode UKM sebagai kode pemulihan.
-- [ ] Uji jaringan lambat dan putus. Pertahankan input yang masih relevan. Koordinasikan dengan PIC agar retry setelah timeout tidak menggandakan presensi atau aksi lain yang sudah tersimpan.
-- [ ] Uji layar kecil, teks besar, label ikon untuk pembaca layar, kontras, dan informasi status dalam teks. Catat temuan dan perubahan yang dibutuhkan tiap PIC.
+- [ ] Samakan pemetaan error API dan penggunaan komponen umum pada login, kegiatan, presensi, UKM, riwayat, dan rekap bersama PIC. Cakup loading, error kolom, offline, sesi habis, akses ditolak, data kosong, dan coba lagi. *(Komponen bersama, `ErrorMapper`, dan panduan `core/widgets/README.md` sudah siap; penerapan perbaikan pada layar Affan dan Ibnu menunggu tindak lanjut temuan di [generalNotes.md](../generalNotes.md).)*
+- [x] Cakup username sudah dipakai, kode UKM salah, UKM nonaktif, permintaan masih menunggu/ditolak, dan kode pemulihan gagal/terpakai. Reset tidak membocorkan keberadaan akun. Jangan menampilkan kode UKM sebagai kode pemulihan.
+- [x] Uji jaringan lambat dan putus. Pertahankan input yang masih relevan. Koordinasikan dengan PIC agar retry setelah timeout tidak menggandakan presensi atau aksi lain yang sudah tersimpan.
+- [x] Uji layar kecil, teks besar, label ikon untuk pembaca layar, kontras, dan informasi status dalam teks. Catat temuan dan perubahan yang dibutuhkan tiap PIC.
 
 **Selesai ketika** pesan menjelaskan tindakan berikutnya, pengguna dapat melanjutkan alur setelah kegagalan yang bisa dipulihkan, dan layar utama dapat dipakai pada ukuran teks yang diperbesar.
+
+### Hasil verifikasi DAN-03 (23 Desember 2026)
+
+Pengujian dilakukan pada branch `feat/DAN-03-a11y-error-audit` di commit `73fe1b0` (23 Desember 2026). File tes lokal di `mobile/test/core/` tetap lokal sesuai aturan repo.
+
+- **Perubahan yang diverifikasi:**
+  - `AppErrorCode` dan `ErrorMapper` kini memetakan `USERNAME_TAKEN` (auto-isi `fieldErrors['username']`), `INVALID_JOIN_CODE` (auto-isi `fieldErrors['code']` dan menegaskan bukan Kode Pemulihan), `GROUP_INACTIVE`, `JOIN_REQUEST_PENDING`, `JOIN_REQUEST_REJECTED`, `RECOVERY_FAILED` (`allowServerMessage: false` agar non-leaking dan tidak menyebut Kode UKM sebagai Kode Pemulihan), HTTP `429` (`TOO_MANY_REQUESTS`), serta alias kode sesi/akses backend (`AUTH_REQUIRED`, `SESSION_INVALID`, `ACCOUNT_INACTIVE`, `GROUP_ACCESS_DENIED`, `PENGURUS_REQUIRED`, `ATTENDANCE_FORBIDDEN`).
+  - `AppErrorView` mendukung ikon/warna peringatan untuk `joinRequestPending` dan `tooManyRequests`; panduan [core/widgets/README.md](../../mobile/lib/core/widgets/README.md) diperbarui ke alur tanpa email PRD v1.2.
+  - Suite `a11y_error_audit_test.dart` dimigrasikan ke `google_maps_flutter` (`FakeGoogleMapsFlutterPlatform`) dan ditambah skenario offline mempertahankan input (`PrivacyDeletionPage`) serta uji `320×568` @ `1.8x` untuk kode error baru.
+- **Hasil uji:**
+  - `flutter analyze lib/core/ test/core/`: **0 issue**.
+  - `flutter test -r expanded test/core/`: **38/38 lulus** (seluruh layar milik Daniartha dan `EventDetailPage` pasca PR #64 Google Maps kini 0 overflow).
+- **Batas & tindak lanjut lintas PIC:** temuan pada `LoginPage` (overflow 64px, 1 tooltip), `RegisterPage` (2 tooltip), `BerandaEventsSection` (overflow 461px), kontras chip `EventCard`, dan penerapan kode error baru saat implementasi AFF-03/04 serta KHA-02 tercatat di [generalNotes.md](../generalNotes.md) untuk ditutup bersama PIC terkait.
 
 ## DAN-04 — Skor keaktifan (S3)
 
