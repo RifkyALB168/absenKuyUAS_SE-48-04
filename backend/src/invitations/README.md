@@ -1,4 +1,6 @@
-# Undangan anggota per email (M2, KHA-02)
+# Undangan anggota per email (M2, KHA-02) — tidak dipakai lagi
+
+> **Diganti Kode UKM permanen.** Sesuai PRD revisi tanpa email, `server.mjs` tidak lagi memasang `createInvitationsRouter`. Semua endpoint di bawah dijawab `410 INVITATIONS_REPLACED` oleh `retired.mjs`, dan migrasi `010` mencabut undangan yang belum diterima. Lihat bagian Kode UKM di `src/groups/README.md`. Dokumentasi di bawah disimpan sebagai catatan alur lama.
 
 Butuh migrasi `008_create_group_invitations.sql`. Semua endpoint memerlukan sesi Bearer token.
 
