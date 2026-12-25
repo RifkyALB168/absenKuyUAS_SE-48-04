@@ -229,3 +229,88 @@ test('anggota aktif tanpa email_verified_at tetap bisa mengakses events; user no
     );
   }
 });
+
+for (const status of ['pending', 'rejected']) {
+  test(`keanggotaan ${status} ditolak pada daftar, detail, buat, dan ubah kegiatan`, async () => {
+    const event = await createAsArif();
+    await api.pool.execute(
+      'UPDATE memberships SET status = ? WHERE user_id = ? AND group_id = 1',
+      [status, ids.budi],
+    );
+
+    const list = await api.call('budi', '/groups/1/events');
+    assert.equal(list.status, 403);
+
+    const detail = await api.call('budi', `/events/${event.id}`);
+    assert.equal(detail.status, 403);
+
+    const create = await api.call('budi', '/groups/1/events', {
+      method: 'POST',
+      body: eventBody({ title: 'Tidak boleh' }),
+    });
+    assert.equal(create.status, 403);
+
+    const patch = await api.call('budi', `/events/${event.id}`, {
+      method: 'PATCH',
+      body: { title: 'Diubah anggota' },
+    });
+    assert.equal(patch.status, 403);
+
+    const [[row]] = await api.pool.query(
+      'SELECT title, status, group_id FROM events WHERE id = ?',
+      [event.id],
+    );
+    assert.deepEqual(
+      { title: row.title, status: row.status, group_id: row.group_id },
+      { title: 'Rapat Pleno UKM A', status: 'published', group_id: 1 },
+    );
+    const [[{ total }]] = await api.pool.query('SELECT COUNT(*) AS total FROM events');
+    assert.equal(total, 1);
+  });
+}
+
+test('pengurus UKM dengan keanggotaan pending ditolak sampai keanggotaan aktif', async () => {
+  const event = await createAsArif();
+  await api.pool.execute(
+    `INSERT INTO memberships (user_id, group_id, role, status, joined_at)
+     VALUES (?, 1, 'pengurus_ukm', 'pending', ?)`,
+    [ids.citra, utc(-50)],
+  );
+
+  const listPending = await api.call('citra', '/groups/1/events');
+  assert.equal(listPending.status, 403);
+
+  const detailPending = await api.call('citra', `/events/${event.id}`);
+  assert.equal(detailPending.status, 403);
+
+  const createPending = await api.call('citra', '/groups/1/events', {
+    method: 'POST',
+    body: eventBody({ title: 'Tidak boleh' }),
+  });
+  assert.equal(createPending.status, 403);
+
+  const patchPending = await api.call('citra', `/events/${event.id}`, {
+    method: 'PATCH',
+    body: { title: 'Diubah pengurus pending' },
+  });
+  assert.equal(patchPending.status, 403);
+
+  await api.pool.execute(
+    `UPDATE memberships SET status = 'active' WHERE user_id = ? AND group_id = 1`,
+    [ids.citra],
+  );
+
+  const listActive = await api.call('citra', '/groups/1/events');
+  assert.equal(listActive.status, 200);
+  assert.deepEqual(
+    listActive.body.data.map((item) => item.id),
+    [event.id],
+  );
+
+  const createActive = await api.call('citra', '/groups/1/events', {
+    method: 'POST',
+    body: eventBody({ title: 'Kegiatan pengurus baru' }),
+  });
+  assert.equal(createActive.status, 201);
+  assert.equal(createActive.body.data.creator_id, ids.citra);
+});
