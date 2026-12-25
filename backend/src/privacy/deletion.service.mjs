@@ -339,6 +339,18 @@ export async function anonymizeUser(pool, photoStore, userId, now) {
     [userId]
   );
 
+  // Permintaan bergabung lewat Kode UKM (KHA-02) ikut dihapus, dan
+  // keputusan yang pernah dibuat akun ini tidak lagi menunjuk ke akunnya.
+  await pool.execute(
+    'DELETE FROM group_join_requests WHERE user_id = ?',
+    [userId]
+  );
+
+  await pool.execute(
+    'UPDATE group_join_requests SET decided_by = NULL WHERE decided_by = ?',
+    [userId]
+  );
+
   // Kata sandi '!' bukan hash bcrypt sah, jadi tidak dapat dipakai login.
   await pool.execute(
     `UPDATE users
