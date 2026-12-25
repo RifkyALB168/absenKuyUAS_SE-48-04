@@ -67,59 +67,6 @@ class Kegiatan {
 /// Status kegiatan pada daftar M3.
 enum StatusKegiatan { berlangsung, dijadwalkan, ditutup, dibatalkan }
 
-// Jendela kegiatan demo dimulai saat aplikasi memuat daftar contoh.
-final _waktuContoh = DateTime.now();
-final _bukaContoh = _waktuContoh.subtract(const Duration(hours: 1));
-final _tutupContoh = _waktuContoh.add(const Duration(hours: 1));
-
-/// Tiga kegiatan yang tampil di halaman daftar.
-final List<Kegiatan> daftarKegiatan = <Kegiatan>[
-  Kegiatan(
-    judul: 'Rapat Pleno & Evaluasi Mingguan',
-    kelompok: 'UKM Robotika',
-    tanggal: DateFormat('dd/MM/yyyy').format(_waktuContoh),
-    jam:
-        '${DateFormat('HH:mm').format(_bukaContoh)} – '
-        '${DateFormat('HH:mm').format(_tutupContoh)}',
-    lokasi: 'Titik contoh kampus',
-    radiusMeter: 50,
-    status: StatusKegiatan.berlangsung,
-    hadir: 28,
-    total: 32,
-    presensi: AttendanceEvent(
-      id: 'demo-pleno',
-      latitude: -6.973210,
-      longitude: 107.638400,
-      radiusMeters: 50,
-      opensAt: _bukaContoh.toUtc(),
-      closesAt: _tutupContoh.toUtc(),
-      isDemo: true,
-    ),
-  ),
-  const Kegiatan(
-    judul: 'Weekly Riset & Development',
-    kelompok: 'UKM CCI',
-    tanggal: '24 Okt 2026',
-    jam: '15:30 – 17:30 WIB',
-    lokasi: 'Gedung Student Center, Jl. Telekomunikasi',
-    radiusMeter: 50,
-    status: StatusKegiatan.dijadwalkan,
-    hadir: 0,
-    total: 24,
-  ),
-  const Kegiatan(
-    judul: 'Latihan Gabungan Antar Kampus',
-    kelompok: 'UKM Basket',
-    tanggal: '10 Okt 2026',
-    jam: '16:20 WIB',
-    lokasi: 'Lapangan Basket Kampus',
-    radiusMeter: 100,
-    status: StatusKegiatan.ditutup,
-    hadir: 19,
-    total: 26,
-  ),
-];
-
 /// Isi awal untuk isian panjang di form.
 const String deskripsiKegiatan =
     'Riset Pasar dan Analisis Kebutuhan: Mengamati tren industri, perilaku '
