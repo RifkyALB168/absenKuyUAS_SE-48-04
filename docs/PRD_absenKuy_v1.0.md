@@ -57,7 +57,7 @@ Keberhasilan solusi dibuktikan oleh hasil uji penerimaan, bukan hanya jumlah lay
 | Could Have | Perluasan presentasi statistik dan kenyamanan tambahan yang tidak mengubah kelayakan alur inti, setelah seluruh Must Have lulus. Tidak mengurangi waktu penyelesaian fitur wajib. |
 | Won't Have pada penilaian awal | SSO kampus, push notification, dashboard web, iOS, pengenalan wajah, export PDF, multi-sesi, leaderboard, dan dark mode. Publikasi Google Play bukan syarat eksplisit pedoman dan tetap menjadi target distribusi lanjutan proyek. |
 
-Kriteria peta pedoman menyebut Google Maps. Implementasi kini memakai Google Maps melalui `google_maps_flutter` pada pemilih titik, detail, rekap, dan riwayat. Bukti simpan/baca ulang koordinat di MySQL masih menunggu staging (IBN-04).
+Kriteria peta pedoman menyebut Google Maps. Setelah dosen menyetujui penggunaan OpenStreetMap (Indra Al Fauzan, 25 Desember 2026, "dipersilahkan"), implementasi kini memakai OpenStreetMap melalui `flutter_map` pada pemilih titik, detail, rekap, dan riwayat, tanpa kunci API. Pengalihan ini diperlukan karena Google Maps memerlukan akun billing prabayar, dan saldo Google Cloud sebesar Rp500.000 tidak dapat dipakai kembali untuk proyek ini. Bukti simpan/baca ulang koordinat di MySQL masih menunggu staging (IBN-04).
 
 ### Tahapan rilis proyek
 
@@ -169,7 +169,7 @@ PIC fitur mengerjakan alur dari tampilan sampai integrasi API dan menyertakan bu
 
 - Hubungkan daftar dan detail kegiatan ke UKM aktif. Sediakan form Pengurus untuk membuat, mengubah, dan membatalkan kegiatan, dengan validasi jadwal serta radius.
 - Gunakan keanggotaan aktif hasil persetujuan. Permintaan pending/rejected belum memberi akses kegiatan atau titik UKM. Segarkan data setelah persetujuan dan pencabutan akses.
-- Implementasikan pemilihan titik di Google Maps, marker dan lingkaran radius, serta pengisian alamat hasil geocoding. Jika pencarian alamat gagal, tampilkan koordinat sebagai pengganti.
+- Implementasikan pemilihan titik di peta OpenStreetMap (`flutter_map`), marker dan lingkaran radius, serta pengisian alamat hasil geocoding. Jika pencarian alamat gagal, tampilkan koordinat sebagai pengganti.
 - Serahkan kontrak ID UKM/kegiatan, koordinat, radius meter, dan jadwal UTC ke Rifky. Bekerja dengan Khalifa pada peta rekap dan Daniartha pada peta detail riwayat.
 - Kriteria serah terima: kegiatan test yang dibuat Pengurus tampil pada anggota UKM yang sama, data lokasi dapat dipakai oleh M4, dan Pengurus UKM lain gagal membaca atau mengubah kegiatan tersebut.
 
@@ -343,7 +343,7 @@ Pembaruan 22 Desember 2026 berdasarkan inspeksi `main` pada [5eece34](https://gi
 | M3 kegiatan | Dalam proses verifikasi penerimaan | Form dan endpoint list/detail/create/update/cancel tersedia. | Uji simpan-baca ulang MySQL, dua UKM, dan konteks keanggotaan sesudah persetujuan. | Ibnu |
 | M4 GPS dan selfie | Kamera selesai pada cakupan uji fisik, GPS dan integrasi lanjut masih terbuka | RIF-03 mencatat kamera/pratinjau pada HP. PR #54 memperbaiki klasifikasi GPS. | HP belum mendapat koordinat saat Location Accuracy ditolak. Uji perangkat lain dan lanjutkan sampai selfie. | Rifky |
 | M4 submit dan anti-duplikat | Dalam proses verifikasi penerimaan | Multipart, rute server, idempotensi, dan unique key tersedia. | Buktikan satu catatan MySQL pada retry dan konsistensi hasil/foto di riwayat/rekap. | Rifky dan Affan |
-| M5 peta | Provider Google Maps terpasang, bukti server belum ditutup | `google_maps_flutter` pada pemilih titik, detail, dan rekap/riwayat; kunci API dari `MAPS_API_KEY` lokal. | IBN-04 menguji simpan/baca ulang lokasi di MySQL pada staging. | Ibnu |
+| M5 peta | Provider OpenStreetMap terpasang, bukti server belum ditutup | `flutter_map` pada pemilih titik, detail, dan rekap/riwayat; tanpa kunci API. | IBN-04 menguji simpan/baca ulang lokasi di MySQL pada staging. | Ibnu |
 | M6 riwayat | Selesai pada cakupan uji otomatis dan E2E MySQL lokal (23 Des 2026, `feat/DAN-02-detail-riwayat-api` @ `30760e6`); uji perangkat fisik/staging belum ditutup | Detail memuat `GET /attendances/:id` (PR #58), token foto disegarkan (`7ceb731`), retensi `NULL`/`404` (`c673bd1`) & filter `ditolak` selaras (`30760e6`). 31/31 tes Flutter, 7/7 tes Node, 4/4 E2E `server.mjs` + MySQL lokal (`absenkuy_db`) lulus (termasuk 403 lintas akun). | Uji ulang pada HP Android fisik, staging HTTPS, dan pasca migrasi akun tanpa email bersama Affan/Rifky. | Daniartha |
 | M7 rekap dan CSV | Dalam proses verifikasi penerimaan | Endpoint, tampilan, ekspor, dan pembagian file lokal tersedia. | KHA-07 membandingkan catatan server, layar, file, serta akses Pengurus dua UKM. | Khalifa |
 | M8 notifikasi | Dalam proses verifikasi penerimaan | Penjadwal Android dan konfirmasi sesudah hasil presensi tersedia. | Buktikan tampil di HP, perubahan jadwal, pembatalan, pencabutan akses, dan logout. | Khalifa |
@@ -358,7 +358,7 @@ Pembaruan 22 Desember 2026 berdasarkan inspeksi `main` pada [5eece34](https://gi
 ### Kendala lintas tim dan langkah penyelesaian
 
 1. Affan menyerahkan kontrak akun username, migrasi, sesi/reset dan lingkungan MySQL yang dapat dipakai tim. Khalifa menyerahkan kode/permintaan/persetujuan. Selama belum tersedia, Rifky dan Ibnu dapat menyiapkan simulasi lokal dengan label yang jelas, tanpa menyatakan integrasi server lulus.
-2. Peta sudah memakai Google Maps melalui `google_maps_flutter`. Ibnu menutup bukti simpan/baca ulang koordinat di MySQL melalui IBN-04 pada staging.
+2. Peta sudah memakai OpenStreetMap melalui `flutter_map` tanpa kunci API, setelah dosen menghapus syarat Google Maps (25 Desember 2026). Ibnu menutup bukti simpan/baca ulang koordinat di MySQL melalui IBN-04 pada staging.
 3. Bukti demo menyeluruh belum dilampirkan. Daniartha menyiapkan video yang dapat diakses dosen, Rifky mengoordinasikan build/perangkat dan urutan. Rekaman mentah dan file tes tetap lokal, ringkasan serta tautan bukti ditulis setelah tersedia.
 4. Clean Architecture autentikasi belum konsisten. AFF-07 memisahkan kontrak domain dari implementasi HTTP/JSON dan model data, lalu menjalankan regresi login, sesi, reset, presensi, serta pengingat.
 5. Jadwal pengumpulan, hasil validasi judul, kesamaan dengan kelompok lain, dan tanggal presentasi belum dibuktikan oleh kode. RIF-07 mencatat konfirmasi dari kelas/LMS sebelum menyatakan serah terima lengkap.
@@ -378,7 +378,7 @@ Pedoman acuan adalah Pedoman Project Akhir PPB 2026/2027 yang diberikan tim. Dok
 | D.5 Camera | `image_picker`, kamera langsung, pratinjau, ambil ulang. | Uji fisik tercatat. RIF-07 mengulang pada build demo. |
 | D.6 State Management | BLoC/Cubit pada login, selfie, UKM, riwayat, rekap, dan penghapusan akun. | Kode tersedia. Setiap PIC menjelaskan state dan tanggung jawabnya saat wawancara. |
 | D.7 Error Handling | Komponen bersama, validasi, offline, timeout, kosong, dan sesi/akses. | Kode tersedia. DAN-03/DAN-06 menutup regresi lintas fitur. |
-| D.8 Google Maps | Koordinat disimpan melalui API; peta memakai `google_maps_flutter` dengan kunci API lokal. | Provider terpasang. Bukti simpan/baca ulang koordinat di MySQL menunggu staging (IBN-04). |
+| D.8 Peta (Google Maps pada pedoman) | Koordinat disimpan melalui API; peta memakai OpenStreetMap melalui `flutter_map` tanpa kunci API. Dosen menyetujui penggantian ini pada 25 Desember 2026 karena Google Maps memerlukan akun billing prabayar. | Provider terpasang. Bukti simpan/baca ulang koordinat di MySQL menunggu staging (IBN-04). |
 | D.9 Notification | Pengingat kegiatan dan konfirmasi presensi melalui plugin Android. | Kode tersedia. KHA-07 membuktikan tampil, penjadwalan, dan pembatalan. |
 | C.3 PRD | Problem Statement, Proposed Solution, Feature List & Prioritization, dan Progress tersedia pada revisi ini. | Terus diperbarui oleh PIC dan diperiksa dosen sesuai mekanisme kelas. |
 | C.4 GitHub/README | Nama repo sesuai pola, lima anggota, 207 commit dan 138 non-merge pada acuan audit. README memuat fitur, panduan dan skenario demo. | RIF-07 memeriksa kontribusi nyata, akses dosen dan bukti LMS. DAN-06 melampirkan tautan rekaman demo setelah tersedia. |
