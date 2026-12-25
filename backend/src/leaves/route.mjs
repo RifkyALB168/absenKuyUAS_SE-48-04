@@ -1,5 +1,4 @@
 import express from 'express';
-
 import { imageType, maxPhotoBytes } from '../attendance/route.mjs';
 import { jsonErrorHandler } from '../common/error-handler.mjs';
 import { createRequirePengurus, isValidId } from '../groups/access.mjs';
@@ -121,8 +120,8 @@ export function createLeavesRouter({ authenticate, multer, pool, photoStore }) {
   return router;
 }
 
-function createSubmitHandler({ pool, photoStore }) {
-  return async (req, res) => {
+export function createSubmitHandler({ pool, photoStore }) {
+    return async (req, res) => {
     const { id: eventId } = req.params;
     const requestId = req.get('Idempotency-Key');
     if (!isValidId(eventId) || !/^[a-f0-9]{32}$/.test(requestId ?? '')) {

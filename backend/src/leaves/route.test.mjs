@@ -9,7 +9,7 @@ import { authenticate } from '../auth/auth.middleware.mjs';
 import { registerHistoryRoutes } from '../history/route.mjs';
 import { createRecapRouter } from '../recap/route.mjs';
 import { startApi, useMysql } from '../testing/api-harness.mjs';
-import { createLeavesRouter } from './route.mjs';
+import { createLeavesRouter, createSubmitHandler } from './route.mjs';
 
 const ids = { arif: 1, budi: 2, citra: 3, dewi: 4 };
 const jpeg = Buffer.concat([Buffer.from([255, 216, 255]), Buffer.alloc(20, 7)]);
@@ -232,4 +232,101 @@ test('keputusan dan pengajuan serentak hanya berlaku sekali', { skip: !useMysql 
     decide('arif', id, 'izin_ditolak'),
   ]);
   assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
+});
+
+test('bukti izin dihapus ketika INSERT leave_requests gagal', async () => {
+  const storedFiles = new Map();
+  const requestId = randomBytes(16).toString('hex');
+
+  let removedKey;
+  let insertCount = 0;
+  let rolledBack = false;
+  let released = false;
+
+  const connection = {
+    async beginTransaction() {},
+
+    async execute(sql) {
+      if (/SELECT DATE_FORMAT/i.test(sql)) {
+        return [[{
+          window_close: new Date(Date.now() + hour).toISOString(),
+        }]];
+      }
+
+      if (/SELECT l\.id/i.test(sql)) {
+        return [[]];
+      }
+
+      if (/INSERT INTO attendances/i.test(sql)) {
+        insertCount++;
+        return [{ insertId: 123, affectedRows: 1 }];
+      }
+
+      if (/INSERT INTO leave_requests/i.test(sql)) {
+        insertCount++;
+        throw new Error('simulated leave insert failure');
+      }
+
+      throw new Error(`Unexpected query: ${sql}`);
+    },
+
+    async commit() {
+      throw new Error('commit tidak seharusnya dijalankan');
+    },
+
+    async rollback() {
+      rolledBack = true;
+    },
+
+    release() {
+      released = true;
+    },
+
+    destroy() {},
+  };
+
+  const handler = createSubmitHandler({
+    pool: {
+      getConnection: async () => connection,
+    },
+    photoStore: {
+      async put(buffer, mimeType) {
+        storedFiles.set('private-evidence-key', { buffer, mimeType });
+        return 'private-evidence-key';
+      },
+
+      async remove(key) {
+        removedKey = key;
+        storedFiles.delete(key);
+      },
+    },
+  });
+
+  const req = {
+    params: { id: '1' },
+    user: { id: ids.budi },
+    get: () => requestId,
+    body: { type: 'sakit', reason: 'Demam' },
+    file: { buffer: jpeg },
+  };
+
+  const res = {
+    status() {
+      return this;
+    },
+    json() {
+      return this;
+    },
+  };
+
+  await assert.rejects(
+    handler(req, res),
+    /simulated leave insert failure/,
+  );
+
+  assert.equal(insertCount, 2);
+  assert.equal(removedKey, 'private-evidence-key');
+  assert.equal(storedFiles.size, 0);
+  assert.equal(rolledBack, true);
+  assert.equal(released, true);
 });

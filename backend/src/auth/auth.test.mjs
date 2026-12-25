@@ -7,6 +7,9 @@ import { startApi, useMysql } from '../testing/api-harness.mjs';
 import authRouter from './auth.routes.mjs';
 
 const PASSWORD = 'rahasia123';
+const VERIFIED_AT = useMysql
+  ? '2025-12-31T17:00:00.000Z'
+  : '2026-01-01 00:00:00';
 const ids = { arif: 1 };
 
 let api;
@@ -71,7 +74,7 @@ test('GET /auth/me mengembalikan profil untuk token sah dan 401 tanpa token', as
       email: 'arif@contoh.test',
       status: 'active',
       emailVerified: true,
-      emailVerifiedAt: '2026-01-01 00:00:00',
+      emailVerifiedAt: VERIFIED_AT,
     },
     memberships: [],
     canManage: false,
@@ -106,7 +109,7 @@ test('login menolak password salah dan menerima password benar', async () => {
     email: 'dina@contoh.test',
     status: 'active',
     emailVerified: true,
-    emailVerifiedAt: '2026-01-01 00:00:00',
+    emailVerifiedAt: VERIFIED_AT,
   });
 });
 

@@ -6,7 +6,7 @@ import multer from 'multer';
 
 import { authenticate } from '../auth/auth.middleware.mjs';
 import { startApi } from '../testing/api-harness.mjs';
-import { registerAttendanceRoute } from './route.mjs';
+import { createAttendanceHandler, registerAttendanceRoute } from './route.mjs';
 
 const ids = { arif: 1, budi: 2, citra: 3 };
 const jpeg = Buffer.concat([Buffer.from([255, 216, 255]), Buffer.alloc(20, 7)]);
@@ -146,4 +146,98 @@ test('lokasi palsu, foto hilang, dan UKM lain ditolak dengan kode yang sesuai', 
   assert.equal(cross.body.code, 'ATTENDANCE_FORBIDDEN');
 
   assert.equal(files.size, 0);
+});
+
+test('foto dihapus ketika INSERT presensi gagal', async () => {
+  const storedFiles = new Map();
+  let removedKey;
+  let insertAttempted = false;
+  let committed = false;
+  let rolledBack = false;
+  let released = false;
+  let forwardedError;
+
+  let queryCount = 0;
+
+  const connection = {
+    async beginTransaction() {},
+    async execute(sql) {
+      queryCount++;
+
+      if (queryCount === 1) {
+        return [[{
+          lat: -6.97,
+          lng: 107.63,
+          radius_m: 50,
+          window_open: new Date(Date.now() - hour).toISOString(),
+          window_close: new Date(Date.now() + hour).toISOString(),
+        }]];
+      }
+
+      if (queryCount === 2) return [[]];
+
+      insertAttempted = true;
+      throw new Error('simulated insert failure');
+    },
+    async commit() {
+      committed = true;
+    },
+    async rollback() {
+      rolledBack = true;
+    },
+    release() {
+      released = true;
+    },
+    destroy() {},
+  };
+
+  const handler = createAttendanceHandler({
+    pool: {
+      getConnection: async () => connection,
+    },
+    photoStore: {
+      async put(buffer, mimeType) {
+        storedFiles.set('private-photo-key', { buffer, mimeType });
+        return 'private-photo-key';
+      },
+      async remove(key) {
+        removedKey = key;
+        storedFiles.delete(key);
+      },
+    },
+  });
+
+  const req = {
+    user: { id: ids.budi },
+    params: { id: '1' },
+    get: (name) => name === 'Idempotency-Key' ? newKey() : undefined,
+    body: {
+      latitude: '-6.97',
+      longitude: '107.63',
+      accuracy: '5',
+      is_mocked: 'false',
+    },
+    file: { buffer: jpeg },
+  };
+
+  const res = {
+    status() {
+      return this;
+    },
+    json() {
+      return this;
+    },
+  };
+
+  await handler(req, res, (error) => {
+    forwardedError = error;
+  });
+
+  assert.equal(insertAttempted, true);
+  assert.equal(committed, false);
+  assert.equal(removedKey, 'private-photo-key');
+  assert.equal(storedFiles.size, 0);
+  assert.equal(forwardedError?.message, 'simulated insert failure');
+  assert.equal(rolledBack, true);
+  assert.equal(released, true);
 });
