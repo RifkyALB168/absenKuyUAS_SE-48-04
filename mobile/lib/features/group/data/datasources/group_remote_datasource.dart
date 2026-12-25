@@ -1,5 +1,5 @@
 import '../../../../core/network/api_client.dart';
-import '../../domain/entities/invitation.dart';
+import '../../domain/entities/join_request.dart';
 import '../../domain/entities/ukm.dart';
 import '../../domain/repositories/group_repository.dart';
 
@@ -48,46 +48,90 @@ class GroupRemoteDataSource implements GroupRepository {
       );
 
   @override
-  Future<List<Invitation>> getInvitations(int groupId) => api.sendJson(
+  Future<JoinCode> getJoinCode(int groupId) => api.sendJson(
     'GET',
-    '/groups/$groupId/invitations',
+    '/groups/$groupId/join-code',
+    (data) => JoinCode(
+      groupId: data['group_id'] as int,
+      code: data['join_code'] as String,
+      displayCode: data['display_code'] as String,
+    ),
+  );
+
+  // Kode dikirim lewat body supaya tidak tercatat di log URL.
+  @override
+  Future<JoinCodePreview> lookupJoinCode(String code) => api.sendJson(
+    'POST',
+    '/groups/lookup-code',
+    (data) => JoinCodePreview(
+      code: code,
+      groupId: data['group_id'] as int,
+      groupName: data['group_name'] as String,
+      description: data['description'] as String?,
+      isMember: data['is_member'] as bool,
+      requestStatus: JoinRequestStatus.tryParse(data['request_status']),
+    ),
+    body: {'code': code},
+  );
+
+  @override
+  Future<MyJoinRequest> submitJoinRequest(String code) => api.sendJson(
+    'POST',
+    '/group-join-requests',
+    (data) => _myRequest(data as Map),
+    body: {'code': code},
+  );
+
+  @override
+  Future<List<MyJoinRequest>> getMyJoinRequests() => api.sendJson(
+    'GET',
+    '/me/group-join-requests',
+    (data) => [for (final json in data as List) _myRequest(json as Map)],
+  );
+
+  @override
+  Future<List<GroupJoinRequest>> getJoinRequests(int groupId) => api.sendJson(
+    'GET',
+    '/groups/$groupId/join-requests',
     (data) => [
       for (final json in data as List)
-        Invitation(
+        GroupJoinRequest(
           id: json['id'] as int,
+          userId: json['user_id'] as int,
+          name: json['name'] as String,
           email: json['email'] as String,
-          status: InvitationStatus.values.byName(json['status'] as String),
-          expiresAt: DateTime.parse(json['expires_at'] as String),
+          status: _status(json['status']),
+          requestedAt: DateTime.parse(json['requested_at'] as String),
         ),
     ],
   );
 
   @override
-  Future<void> invite({required int groupId, required String email}) =>
-      api.send('POST', '/groups/$groupId/invitations', body: {'email': email});
-
-  @override
-  Future<void> revokeInvitation({
+  Future<void> decideJoinRequest({
     required int groupId,
-    required int invitationId,
-  }) => api.send('DELETE', '/groups/$groupId/invitations/$invitationId');
-
-  @override
-  Future<InvitationPreview> previewInvitation(String token) => api.sendJson(
-    'POST',
-    '/invitations/preview',
-    (data) => InvitationPreview(
-      groupId: data['group_id'] as int,
-      groupName: data['group_name'] as String,
-      invitedBy: data['invited_by'] as String?,
-      expiresAt: DateTime.parse(data['expires_at'] as String),
-    ),
-    body: {'token': token},
+    required int requestId,
+    required bool approve,
+  }) => api.send(
+    'PATCH',
+    '/groups/$groupId/join-requests/$requestId',
+    body: {'status': approve ? 'approved' : 'rejected'},
   );
 
-  @override
-  Future<void> acceptInvitation(String token) =>
-      api.send('POST', '/invitations/accept', body: {'token': token});
+  static MyJoinRequest _myRequest(Map json) => MyJoinRequest(
+    id: json['id'] as int,
+    groupId: json['group_id'] as int,
+    groupName: json['group_name'] as String,
+    status: _status(json['status']),
+    requestedAt: DateTime.parse(json['requested_at'] as String),
+    decidedAt: switch (json['decided_at']) {
+      final String value => DateTime.parse(value),
+      _ => null,
+    },
+  );
+
+  // Status yang tidak dikenal dianggap belum disetujui.
+  static JoinRequestStatus _status(Object? raw) =>
+      JoinRequestStatus.tryParse(raw) ?? JoinRequestStatus.pending;
 
   // Nilai yang tidak dikenal tidak boleh memberi tampilan Pengurus.
   static UkmRole _role(Object? raw) =>
