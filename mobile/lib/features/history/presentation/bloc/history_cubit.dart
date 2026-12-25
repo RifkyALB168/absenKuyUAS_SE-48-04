@@ -39,6 +39,7 @@ class HistoryCubit extends Cubit<HistoryState> {
           status: HistoryLoadStatus.loaded,
           items: items,
           score: score,
+          clearScore: score == null,
           clearError: true,
         ),
       );

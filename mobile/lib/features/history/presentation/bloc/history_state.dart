@@ -44,6 +44,7 @@ class HistoryState extends Equatable {
     List<AttendanceHistoryItem>? items,
     HistoryFilter? selectedFilter,
     ActivityScore? score,
+    bool clearScore = false,
     AppFailure? failure,
     bool clearError = false,
   }) {
@@ -51,7 +52,7 @@ class HistoryState extends Equatable {
       status: status ?? this.status,
       items: items ?? this.items,
       selectedFilter: selectedFilter ?? this.selectedFilter,
-      score: score ?? this.score,
+      score: clearScore ? null : (score ?? this.score),
       failure: clearError ? null : (failure ?? this.failure),
     );
   }

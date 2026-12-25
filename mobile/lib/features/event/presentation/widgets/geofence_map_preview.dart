@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../../../core/theme/app_colors.dart';
 
@@ -18,8 +19,8 @@ class GeofenceMarker {
   final IconData icon;
 }
 
-/// Peta titik & radius geofence memakai [GoogleMap]. Kunci API Google Maps
-/// dibaca dari `MAPS_API_KEY` pada `android/local.properties` atau environment.
+/// Peta titik & radius geofence memakai [FlutterMap] dengan tile
+/// OpenStreetMap. Tidak butuh API key.
 class GeofenceMapPreview extends StatefulWidget {
   const GeofenceMapPreview({
     super.key,
@@ -30,6 +31,7 @@ class GeofenceMapPreview extends StatefulWidget {
     this.latitude = -6.973210,
     this.longitude = 107.638400,
     this.onTap,
+    this.tileProvider,
     this.markers = const <GeofenceMarker>[],
   });
 
@@ -52,6 +54,10 @@ class GeofenceMapPreview extends StatefulWidget {
   /// Dipanggil saat peta disentuh; menerima koordinat titik yang disentuh.
   final void Function(LatLng point)? onTap;
 
+  /// Penyedia tile; bawaan [NetworkTileProvider]. Test memakai provider tanpa
+  /// jaringan.
+  final TileProvider? tileProvider;
+
   /// Titik tambahan selain pin tengah.
   final List<GeofenceMarker> markers;
 
@@ -67,7 +73,11 @@ class _GeofenceMapPreviewState extends State<GeofenceMapPreview> {
   double get _latitude => widget.latitude ?? _defaultLatitude;
   double get _longitude => widget.longitude ?? _defaultLongitude;
 
-  GoogleMapController? _controller;
+  final MapController _controller = MapController();
+  TileProvider? _ownProvider;
+
+  TileProvider get _tileProvider =>
+      widget.tileProvider ?? (_ownProvider ??= NetworkTileProvider());
 
   @override
   void didUpdateWidget(GeofenceMapPreview oldWidget) {
@@ -76,84 +86,77 @@ class _GeofenceMapPreviewState extends State<GeofenceMapPreview> {
         oldWidget.longitude != widget.longitude) {
       final LatLng target = LatLng(_latitude, _longitude);
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        final GoogleMapController? controller = _controller;
-        if (controller == null) return;
-        controller.moveCamera(CameraUpdate.newLatLng(target));
+        if (mounted) _controller.move(target, _controller.camera.zoom);
       });
     }
   }
 
   @override
   void dispose() {
-    _controller = null;
+    _controller.dispose();
     super.dispose();
-  }
-
-  /// Warna pin bawaan Google Maps dari warna [GeofenceMarker].
-  static double _markerHue(Color color) {
-    if (color == AppColors.success) return BitmapDescriptor.hueGreen;
-    if (color == AppColors.primary) return BitmapDescriptor.hueAzure;
-    return BitmapDescriptor.hueRed;
   }
 
   @override
   Widget build(BuildContext context) {
     final LatLng center = LatLng(_latitude, _longitude);
-    final Set<Marker> markers = <Marker>{
-      Marker(
-        markerId: const MarkerId('geofence-center'),
-        position: center,
-        icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed),
-        infoWindow: InfoWindow(title: widget.centerLabel),
-      ),
-      for (int i = 0; i < widget.markers.length; i++)
-        Marker(
-          markerId: MarkerId('geofence-marker-$i'),
-          position: LatLng(
-            widget.markers[i].latitude,
-            widget.markers[i].longitude,
-          ),
-          icon: BitmapDescriptor.defaultMarkerWithHue(
-            _markerHue(widget.markers[i].color),
-          ),
-        ),
-    };
     return Stack(
       clipBehavior: Clip.hardEdge,
       children: <Widget>[
         Positioned.fill(
-          child: GoogleMap(
-            initialCameraPosition: CameraPosition(
-              target: center,
-              zoom: _initialZoom,
+          child: FlutterMap(
+            mapController: _controller,
+            options: MapOptions(
+              initialCenter: center,
+              initialZoom: _initialZoom,
+              onTap: widget.onTap == null
+                  ? null
+                  : (TapPosition _, LatLng point) => widget.onTap!(point),
             ),
-            onMapCreated: (GoogleMapController controller) =>
-                _controller = controller,
-            onTap: widget.onTap,
-            circles: <Circle>{
-              Circle(
-                circleId: const CircleId('geofence-radius'),
-                center: center,
-                radius: widget.radiusMeter.toDouble(),
-                fillColor: AppColors.primary.withValues(alpha: 0.07),
-                strokeColor: AppColors.primary,
-                strokeWidth: 2,
+            children: <Widget>[
+              TileLayer(
+                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                userAgentPackageName: 'com.absenkuy.app',
+                maxNativeZoom: 19,
+                tileProvider: _tileProvider,
               ),
-            },
-            markers: markers,
-            myLocationEnabled: false,
-          ),
-        ),
-        Positioned.fill(
-          child: IgnorePointer(
-            child: Align(
-              alignment: Alignment.center,
-              child: FractionalTranslation(
-                translation: const Offset(0, -1),
-                child: _CenterPin(label: widget.centerLabel),
+              CircleLayer(
+                circles: <CircleMarker>[
+                  CircleMarker(
+                    point: center,
+                    radius: widget.radiusMeter.toDouble(),
+                    useRadiusInMeter: true,
+                    color: AppColors.primary.withValues(alpha: 0.07),
+                    borderColor: AppColors.primary,
+                    borderStrokeWidth: 2,
+                  ),
+                ],
               ),
-            ),
+              MarkerLayer(
+                markers: <Marker>[
+                  Marker(
+                    point: center,
+                    width: 150,
+                    height: 54,
+                    alignment: Alignment.bottomCenter,
+                    child: IgnorePointer(child: _CenterPin(label: widget.centerLabel)),
+                  ),
+                  for (final GeofenceMarker marker in widget.markers)
+                    Marker(
+                      point: LatLng(marker.latitude, marker.longitude),
+                      width: 30,
+                      height: 30,
+                      child: IgnorePointer(child: _PointMarker(marker: marker)),
+                    ),
+                ],
+              ),
+              SimpleAttributionLayer.singleLink(
+                text: '© OpenStreetMap contributors',
+                alignment: Alignment.bottomRight,
+                backgroundColor: AppColors.surface.withValues(alpha: 0.85),
+                foregroundColor: AppColors.textPrimary,
+              ),
+            ],
           ),
         ),
         if (widget.showTooltip || widget.showRadiusLabel)
@@ -213,6 +216,30 @@ class _CenterPin extends StatelessWidget {
       ),
       const Icon(Icons.location_on, size: 32, color: AppColors.primary),
     ],
+  );
+}
+
+/// Penanda titik tambahan (mis. posisi presensi peserta).
+class _PointMarker extends StatelessWidget {
+  const _PointMarker({required this.marker});
+
+  final GeofenceMarker marker;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: AppColors.surface,
+      shape: BoxShape.circle,
+      border: Border.all(color: marker.color, width: 2),
+      boxShadow: const <BoxShadow>[
+        BoxShadow(
+          color: Color(0x1A0F172A),
+          blurRadius: 6,
+          offset: Offset(0, 2),
+        ),
+      ],
+    ),
+    child: Icon(marker.icon, size: 18, color: marker.color),
   );
 }
 
