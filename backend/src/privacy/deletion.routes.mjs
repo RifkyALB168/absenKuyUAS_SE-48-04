@@ -146,7 +146,7 @@ function requestForm(error) {
 <ul>
   <li>Nama, alamat email, dan kata sandi.</li>
   <li>Foto selfie dan koordinat lokasi dari semua presensi Anda.</li>
-  <li>Sesi login, undangan, dan keanggotaan UKM (dinonaktifkan).</li>
+  <li>Sesi login, undangan, permintaan bergabung UKM, dan keanggotaan UKM (dinonaktifkan).</li>
 </ul>
 
 <h2>Data yang tetap disimpan</h2>
