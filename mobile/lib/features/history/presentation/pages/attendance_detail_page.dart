@@ -12,6 +12,7 @@ class AttendanceDetailPage extends StatefulWidget {
   final AttendanceHistoryItem? item;
   final HistoryRepository? repository;
   final String? authToken;
+  final Future<String?> Function()? authTokenLoader;
   final VoidCallback? onReauthenticate;
 
   const AttendanceDetailPage({
@@ -20,6 +21,7 @@ class AttendanceDetailPage extends StatefulWidget {
     this.item,
     this.repository,
     this.authToken,
+    this.authTokenLoader,
     this.onReauthenticate,
   });
 
@@ -29,8 +31,10 @@ class AttendanceDetailPage extends StatefulWidget {
 
 class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
   AttendanceHistoryItem? _record;
+  String? _authToken;
   bool _isLoading = false;
   AppFailure? _failure;
+  int _photoReloadTick = 0;
 
   String get _resolvedId =>
       (widget.attendanceId ?? widget.item?.id ?? '').trim();
@@ -41,6 +45,8 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
   void initState() {
     super.initState();
     _record = widget.item;
+    _authToken = widget.authToken;
+    _refreshAuthToken();
     if (_canFetch) {
       _loadDetail(showLoading: _record == null);
     }
@@ -49,14 +55,35 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
   @override
   void didUpdateWidget(covariant AttendanceDetailPage oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.authToken != widget.authToken) {
+      _authToken = widget.authToken;
+    }
     final oldId = (oldWidget.attendanceId ?? oldWidget.item?.id ?? '').trim();
     if (oldId != _resolvedId || oldWidget.repository != widget.repository) {
       _record = widget.item;
       _failure = null;
       _isLoading = false;
+      _refreshAuthToken();
       if (_canFetch) {
         _loadDetail(showLoading: _record == null);
       }
+    }
+  }
+
+  Future<void> _refreshAuthToken() async {
+    final loader = widget.authTokenLoader;
+    if (loader == null) return;
+    try {
+      final fresh = (await loader())?.trim();
+      if (!mounted || fresh == null || fresh.isEmpty || fresh == _authToken) {
+        return;
+      }
+      setState(() {
+        _authToken = fresh;
+        _photoReloadTick++;
+      });
+    } catch (_) {
+      // Abaikan jika penyimpanan sesi belum tersedia.
     }
   }
 
@@ -73,12 +100,14 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
     }
 
     try {
+      await _refreshAuthToken();
       final fresh = await repo.getHistoryDetail(id);
       if (!mounted) return;
       setState(() {
         _record = fresh;
         _isLoading = false;
         _failure = null;
+        _photoReloadTick++;
       });
     } catch (error) {
       if (!mounted) return;
@@ -120,8 +149,10 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
   Widget build(BuildContext context) {
     final record = _record;
     final status = record?.status ?? AttendanceStatus.hadir;
-    final isIzin = HistoryFilter.izin.matches(status);
-    final isDitolak = status == AttendanceStatus.ditolak;
+    final isIzin = status.isLeave;
+    final isDitolak =
+        status == AttendanceStatus.ditolak ||
+        status == AttendanceStatus.izinDitolak;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -441,6 +472,22 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
                   fontWeight: FontWeight.w600,
                 ),
               ),
+            )
+          else if (!isIzin && !isDitolak)
+            _buildInfoTile(
+              icon: Icons.location_off_outlined,
+              iconColor: AppColors.textSecondary,
+              iconBg: AppColors.background,
+              title: 'KOORDINAT PRESENSI',
+              subtitle: const Text(
+                'Koordinat presensi telah dibersihkan sesuai kebijakan retensi.',
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  height: 1.4,
+                ),
+              ),
             ),
           if (!isIzin && reason != null && reason.isNotEmpty)
             _buildInfoTile(
@@ -479,18 +526,27 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
     );
   }
 
+  Future<void> _reloadPhoto(String url, Map<String, String>? headers) async {
+    NetworkImage(url, headers: headers).evict();
+    await _refreshAuthToken();
+    if (!mounted) return;
+    setState(() => _photoReloadTick++);
+  }
+
   Widget _buildProofPhoto({
     required AttendanceHistoryItem record,
     required bool isDocument,
   }) {
     final url = record.photoUrl?.trim();
     if (url != null && url.isNotEmpty) {
-      final token = widget.authToken?.trim();
+      final token = _authToken?.trim();
+      final headers = token != null && token.isNotEmpty
+          ? {'Authorization': 'Bearer $token'}
+          : null;
       return Image.network(
         url,
-        headers: token != null && token.isNotEmpty
-            ? {'Authorization': 'Bearer $token'}
-            : null,
+        key: ValueKey('$url#$_photoReloadTick'),
+        headers: headers,
         width: double.infinity,
         height: 300,
         fit: BoxFit.cover,
@@ -504,29 +560,36 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
             child: const AppLoadingView(compact: true),
           );
         },
-        errorBuilder: (context, error, stackTrace) =>
-            _buildPhotoFallback(isDocument: isDocument, failed: true),
+        errorBuilder: (context, error, stackTrace) => _buildPhotoFallback(
+          isDocument: isDocument,
+          failed: true,
+          onRetry: () => _reloadPhoto(url, headers),
+        ),
       );
     }
 
-    if (isDocument) {
-      return _buildPhotoFallback(isDocument: true, failed: false);
-    }
-
-    return Image.asset(
-      'assets/images/selfie_proof.jpg',
-      width: double.infinity,
-      height: 300,
-      fit: BoxFit.cover,
-      errorBuilder: (context, error, stackTrace) =>
-          _buildPhotoFallback(isDocument: false, failed: true),
-    );
+    return _buildPhotoFallback(isDocument: isDocument, failed: false);
   }
 
-  Widget _buildPhotoFallback({required bool isDocument, required bool failed}) {
+  Widget _buildPhotoFallback({
+    required bool isDocument,
+    required bool failed,
+    VoidCallback? onRetry,
+  }) {
+    final icon = failed
+        ? Icons.broken_image_outlined
+        : isDocument
+        ? Icons.description_outlined
+        : Icons.hide_image_outlined;
+    final message = failed
+        ? 'Foto bukti gagal dimuat atau sudah tidak tersedia di server.'
+        : isDocument
+        ? 'Pratinjau foto surat izin belum tersedia.'
+        : 'Foto bukti telah dibersihkan sesuai kebijakan retensi.';
+
     return Container(
       width: double.infinity,
-      height: isDocument ? 180 : 300,
+      constraints: BoxConstraints(minHeight: isDocument ? 160 : 200),
       padding: const EdgeInsets.all(16),
       color: isDocument ? AppColors.warningTint : AppColors.background,
       alignment: Alignment.center,
@@ -534,19 +597,13 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            isDocument
-                ? Icons.description_outlined
-                : failed
-                ? Icons.broken_image_outlined
-                : Icons.person,
-            size: 56,
+            icon,
+            size: 48,
             color: isDocument ? AppColors.warningText : AppColors.textSecondary,
           ),
           const SizedBox(height: 8),
           Text(
-            failed
-                ? 'Foto bukti gagal dimuat'
-                : 'Pratinjau foto surat izin belum tersedia',
+            message,
             textAlign: TextAlign.center,
             style: TextStyle(
               color: isDocument
@@ -554,8 +611,17 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
                   : AppColors.textSecondary,
               fontSize: 13,
               fontWeight: FontWeight.w600,
+              height: 1.4,
             ),
           ),
+          if (failed && onRetry != null) ...[
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: const Text('Muat Ulang'),
+            ),
+          ],
         ],
       ),
     );
@@ -622,12 +688,43 @@ class _HistoryMapCard extends StatelessWidget {
     final hasCoords = userLat != null && userLng != null;
     final centerLat = eventLat ?? userLat;
     final centerLng = eventLng ?? userLng;
+    final hasCenter = centerLat != null && centerLng != null;
     final summary = [
       if (distanceMeters != null && radiusMeters != null)
         'Jarak ${distanceMeters!.toStringAsFixed(0)}m / Radius ${radiusMeters}m',
       if (hasCoords)
-        '${userLat!.toStringAsFixed(5)}, ${userLng!.toStringAsFixed(5)}',
+        '${userLat!.toStringAsFixed(5)}, ${userLng!.toStringAsFixed(5)}'
+      else if (hasCenter)
+        'Titik presensi dibersihkan sesuai retensi',
     ].join(' • ');
+
+    if (!hasCenter) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: const Row(
+          children: [
+            Icon(Icons.map_outlined, color: AppColors.textSecondary, size: 22),
+            SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Peta lokasi tidak tersedia untuk catatan ini.',
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
 
     return Container(
       height: 210,

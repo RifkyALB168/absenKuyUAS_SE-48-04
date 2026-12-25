@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:geocoding/geocoding.dart' as geo;
 import 'package:geolocator/geolocator.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -21,7 +22,7 @@ typedef GeofenceSelection = ({
 /// Titik awal, radius, dan alamat awal diambil dari parameter `initial*`
 /// bila diberikan (mis. nilai tersimpan saat mode ubah); bila tidak,
 /// konstanta demo di [kegiatan.dart] dipakai. Peta memakai
-/// [GeofenceMapPreview] (Google Maps). Mengetuk peta
+/// [GeofenceMapPreview] (OpenStreetMap/flutter_map). Mengetuk peta
 /// atau tombol lokasi memindahkan titik tengah lalu menjalankan reverse
 /// geocoding; bila geocoding gagal, alamat kosong (`null`) dan koordinat
 /// ditampilkan sebagai gantinya.
@@ -36,6 +37,7 @@ class GeofencePickerPage extends StatefulWidget {
     this.initialAddress,
     this.reverseGeocode,
     this.locate,
+    this.tileProvider,
   });
 
   /// Titik awal opsional; konstanta demo dipakai bila tidak diberikan.
@@ -55,6 +57,9 @@ class GeofencePickerPage extends StatefulWidget {
 
   /// Pengganti penunjuk lokasi saat ini (geolocator) untuk test.
   final Future<({double latitude, double longitude})?> Function()? locate;
+
+  /// Penyedia tile peta untuk test (tanpa jaringan); null memakai bawaan.
+  final TileProvider? tileProvider;
 
   @override
   State<GeofencePickerPage> createState() => _GeofencePickerPageState();
@@ -200,6 +205,7 @@ class _GeofencePickerPageState extends State<GeofencePickerPage> {
                   : (_address ?? _coordinateText),
               onTap: (LatLng point) =>
                   _moveTo(point.latitude, point.longitude),
+              tileProvider: widget.tileProvider,
             ),
           ),
           _LocationSheet(

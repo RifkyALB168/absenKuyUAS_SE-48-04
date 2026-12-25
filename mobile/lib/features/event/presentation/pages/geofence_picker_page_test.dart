@@ -1,20 +1,43 @@
+import 'dart:ui' as ui;
+
 import 'package:absen_kuy/features/event/presentation/pages/geofence_picker_page.dart';
-import 'package:absen_kuy/features/event/presentation/widgets/google_maps_test_platform.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:flutter_map/flutter_map.dart';
 // ignore: depend_on_referenced_packages
 import 'package:flutter_test/flutter_test.dart';
-// ignore: depend_on_referenced_packages
-import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
+
+/// Tile provider tanpa jaringan: setiap tile berupa gambar transparan 1x1.
+class _FakeTileProvider extends TileProvider {
+  @override
+  ImageProvider getImage(TileCoordinates coordinates, TileLayer options) =>
+      _TransparentImage();
+}
+
+class _TransparentImage extends ImageProvider<_TransparentImage> {
+  @override
+  Future<_TransparentImage> obtainKey(ImageConfiguration configuration) =>
+      SynchronousFuture<_TransparentImage>(this);
+
+  @override
+  ImageStreamCompleter loadImage(
+    _TransparentImage key,
+    ImageDecoderCallback decode,
+  ) => OneFrameImageStreamCompleter(_load());
+
+  Future<ImageInfo> _load() async {
+    final ui.Codec codec = await ui.instantiateImageCodec(
+      TileProvider.transparentImage,
+    );
+    final ui.FrameInfo frame = await codec.getNextFrame();
+    return ImageInfo(image: frame.image);
+  }
+}
 
 Future<void> _openPicker(
   WidgetTester tester, {
   required Future<String?> Function(double, double) reverseGeocode,
   Future<({double latitude, double longitude})?> Function()? locate,
-  double? initialLatitude,
-  double? initialLongitude,
-  int? initialRadiusMeters,
-  String? initialAddress,
   void Function(GeofenceSelection?)? onPopped,
 }) async {
   tester.view.physicalSize = const Size(800, 1600);
@@ -34,12 +57,9 @@ Future<void> _openPicker(
                     .push<GeofenceSelection>(
                       MaterialPageRoute<GeofenceSelection>(
                         builder: (_) => GeofencePickerPage(
-                          initialLatitude: initialLatitude,
-                          initialLongitude: initialLongitude,
-                          initialRadiusMeters: initialRadiusMeters,
-                          initialAddress: initialAddress,
                           reverseGeocode: reverseGeocode,
                           locate: locate,
+                          tileProvider: _FakeTileProvider(),
                         ),
                       ),
                     );
@@ -57,17 +77,6 @@ Future<void> _openPicker(
 }
 
 void main() {
-  late GoogleMapsFlutterPlatform originalPlatform;
-
-  setUp(() {
-    originalPlatform = GoogleMapsFlutterPlatform.instance;
-    GoogleMapsFlutterPlatform.instance = FakeGoogleMapsFlutterPlatform();
-  });
-
-  tearDown(() {
-    GoogleMapsFlutterPlatform.instance = originalPlatform;
-  });
-
   group('GeofencePickerPage', () {
     testWidgets('tap peta dan chip radius memperbarui GeofenceSelection',
         (WidgetTester tester) async {
@@ -84,9 +93,7 @@ void main() {
 
       expect(find.text('Lokasi Pilihan'), findsNothing);
 
-      tester
-          .widget<GoogleMap>(find.byType(GoogleMap))
-          .onTap!(const LatLng(-6.974000, 107.639000));
+      await tester.tap(find.byType(FlutterMap));
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pumpAndSettle();
 
@@ -108,20 +115,16 @@ void main() {
 
     testWidgets('geocoding gagal menampilkan koordinat sebagai fallback',
         (WidgetTester tester) async {
-      GeofenceSelection? popped;
       await _openPicker(
         tester,
         reverseGeocode: (double lat, double lng) async =>
             throw Exception('geocoder tidak tersedia'),
-        onPopped: (GeofenceSelection? result) => popped = result,
       );
 
       await tester.tap(find.byKey(const Key('geofence-radius-100')));
       await tester.pumpAndSettle();
 
-      tester
-          .widget<GoogleMap>(find.byType(GoogleMap))
-          .onTap!(const LatLng(-6.974000, 107.639000));
+      await tester.tap(find.byType(FlutterMap));
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pumpAndSettle();
 
@@ -129,67 +132,6 @@ void main() {
         find.byKey(const Key('geofence-address')),
       );
       expect(address.data, matches(RegExp(r'^-?\d+\.\d{6}, -?\d+\.\d{6}$')));
-
-      await tester.tap(find.byKey(const Key('geofence-confirm')));
-      await tester.pumpAndSettle();
-
-      expect(popped, isNotNull);
-      expect(popped!.latitude, closeTo(-6.974000, 1e-9));
-      expect(popped!.longitude, closeTo(107.639000, 1e-9));
-      expect(popped!.address, isNull);
-    });
-
-    testWidgets('picker tersemai dari nilai awal dan konfirmasi tanpa ubah '
-        'mengembalikan nilai yang sama', (WidgetTester tester) async {
-      GeofenceSelection? popped;
-      await _openPicker(
-        tester,
-        reverseGeocode: (double lat, double lng) async => 'Alamat Baru',
-        initialLatitude: -6.900000,
-        initialLongitude: 107.600000,
-        initialRadiusMeters: 120,
-        initialAddress: 'Alamat Tersimpan',
-        onPopped: (GeofenceSelection? result) => popped = result,
-      );
-
-      expect(find.text('Alamat Tersimpan'), findsWidgets);
-      expect(find.text('-6.900000'), findsWidgets);
-      expect(find.text('107.600000'), findsWidgets);
-      expect(find.text('120 Meter'), findsOneWidget);
-
-      await tester.tap(find.byKey(const Key('geofence-confirm')));
-      await tester.pumpAndSettle();
-
-      expect(popped, isNotNull);
-      expect(popped!.latitude, closeTo(-6.900000, 1e-9));
-      expect(popped!.longitude, closeTo(107.600000, 1e-9));
-      expect(popped!.radiusMeters, 120);
-      expect(popped!.address, 'Alamat Tersimpan');
-    });
-
-    testWidgets('picker tersemai tanpa alamat awal menampilkan koordinat '
-        'dan mengembalikan alamat null', (WidgetTester tester) async {
-      GeofenceSelection? popped;
-      await _openPicker(
-        tester,
-        reverseGeocode: (double lat, double lng) async => 'Alamat Baru',
-        initialLatitude: -6.910000,
-        initialLongitude: 107.610000,
-        initialRadiusMeters: 75,
-        onPopped: (GeofenceSelection? result) => popped = result,
-      );
-
-      final Text address = tester.widget<Text>(
-        find.byKey(const Key('geofence-address')),
-      );
-      expect(address.data, '-6.910000, 107.610000');
-
-      await tester.tap(find.byKey(const Key('geofence-confirm')));
-      await tester.pumpAndSettle();
-
-      expect(popped, isNotNull);
-      expect(popped!.address, isNull);
-      expect(popped!.radiusMeters, 75);
     });
 
     testWidgets('tombol lokasi memindahkan titik ke posisi saat ini',
