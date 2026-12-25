@@ -18,7 +18,8 @@ import '../../domain/repositories/group_repository.dart';
 import '../bloc/groups_cubit.dart';
 import '../bloc/members_cubit.dart';
 import '../widgets/group_card.dart';
-import 'invitations_page.dart';
+import '../widgets/join_code_card.dart';
+import 'join_requests_page.dart';
 
 /// Kelola UKM untuk Pengurus (M2).
 ///
@@ -51,16 +52,19 @@ class ManageGroupPage extends StatelessWidget {
   /// halaman utama, pengingat sudah disinkronkan di sana.
   final ReminderSync? reminders;
 
-  void _openInvitations(BuildContext context, Ukm group) {
-    Navigator.of(context).push<void>(
+  Future<void> _openJoinRequests(BuildContext context, Ukm group) async {
+    final members = context.read<MembersCubit>();
+    await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
-        builder: (_) => InvitationsPage(
+        builder: (_) => JoinRequestsPage(
           group: group,
           repository: repository,
           onReauthenticate: onReauthenticate,
         ),
       ),
     );
+    // Permintaan yang disetujui menambah daftar anggota.
+    if (!members.isClosed) await members.refresh();
   }
 
   void _openRecap(BuildContext context, Ukm group) {
@@ -141,28 +145,32 @@ class ManageGroupPage extends StatelessWidget {
                   // Cubit baru per UKM, jadi data UKM lain tidak ikut tampil.
                   key: ValueKey(group.id),
                   create: (_) => MembersCubit(repository, group.id)..load(),
-                  child: _ManageGroupView(
-                    group: group,
-                    managed: state.managed,
-                    onReauthenticate: onReauthenticate,
-                    shortcuts: [
-                      (
-                        'Undangan',
-                        Icons.mail_outline_rounded,
-                        (group) => _openInvitations(context, group),
-                      ),
-                      ('Kegiatan', Icons.event_outlined, onOpenEvents),
-                      (
-                        'Izin',
-                        Icons.assignment_outlined,
-                        (group) => _openLeaves(context, group),
-                      ),
-                      (
-                        'Rekap',
-                        Icons.bar_chart_rounded,
-                        (group) => _openRecap(context, group),
-                      ),
-                    ],
+                  // Builder memberi context di bawah MembersCubit.
+                  child: Builder(
+                    builder: (context) => _ManageGroupView(
+                      group: group,
+                      managed: state.managed,
+                      repository: repository,
+                      onReauthenticate: onReauthenticate,
+                      shortcuts: [
+                        (
+                          'Permintaan',
+                          Icons.how_to_reg_outlined,
+                          (group) => _openJoinRequests(context, group),
+                        ),
+                        ('Kegiatan', Icons.event_outlined, onOpenEvents),
+                        (
+                          'Izin',
+                          Icons.assignment_outlined,
+                          (group) => _openLeaves(context, group),
+                        ),
+                        (
+                          'Rekap',
+                          Icons.bar_chart_rounded,
+                          (group) => _openRecap(context, group),
+                        ),
+                      ],
+                    ),
                   ),
                 );
               },
@@ -181,12 +189,14 @@ class _ManageGroupView extends StatelessWidget {
     required this.group,
     required this.managed,
     required this.shortcuts,
+    required this.repository,
     this.onReauthenticate,
   });
 
   final Ukm group;
   final List<Ukm> managed;
   final List<_Shortcut> shortcuts;
+  final GroupRepository repository;
   final VoidCallback? onReauthenticate;
 
   Future<void> _refresh(BuildContext context) => Future.wait([
@@ -204,7 +214,8 @@ class _ManageGroupView extends StatelessWidget {
         title: Text('Cabut akses ${member.name}?'),
         content: Text(
           '${member.name} tidak bisa lagi melihat kegiatan ${group.name}. '
-          'Untuk bergabung kembali, kirim undangan baru.',
+          'Untuk bergabung kembali, dia perlu mengajukan ulang dengan Kode '
+          'UKM dan menunggu persetujuan Anda.',
         ),
         actions: [
           TextButton(
@@ -245,6 +256,14 @@ class _ManageGroupView extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             children: [
               _GroupHeader(group: group, managed: managed),
+              const SizedBox(height: 12),
+              JoinCodeCard(
+                // Kode dibaca ulang hanya saat UKM yang dikelola berganti.
+                key: ValueKey('join-code-${group.id}'),
+                groupId: group.id,
+                groupName: group.name,
+                repository: repository,
+              ),
               const SizedBox(height: 16),
               for (var i = 0; i < shortcuts.length; i += 2) ...[
                 IntrinsicHeight(

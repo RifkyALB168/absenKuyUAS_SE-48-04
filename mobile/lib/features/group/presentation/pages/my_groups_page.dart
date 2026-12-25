@@ -7,13 +7,14 @@ import '../../../attendance/domain/repositories/attendance_repository.dart';
 import '../../../event/domain/repositories/event_repository.dart';
 import '../../../history/domain/repositories/history_repository.dart';
 import '../../../history/presentation/widgets/activity_score_card.dart';
-import '../../domain/entities/invitation.dart';
 import '../../domain/entities/ukm.dart';
 import '../../domain/repositories/group_repository.dart';
 import '../bloc/groups_cubit.dart';
+import '../bloc/my_join_requests_cubit.dart';
 import '../widgets/beranda_events_section.dart';
 import '../widgets/group_card.dart';
-import 'accept_invitation_page.dart';
+import '../widgets/join_code_card.dart';
+import 'join_group_page.dart';
 import 'manage_group_page.dart';
 
 /// Daftar UKM yang diikuti dan pemilihan UKM aktif (M2).
@@ -51,32 +52,40 @@ class MyGroupsPage extends StatelessWidget {
     if (!cubit.isClosed) await cubit.refresh();
   }
 
-  // Sementara tautan ditempel manual sampai tautan email membuka aplikasi.
-  Future<void> _openInvitation(BuildContext context) async {
-    final cubit = context.read<GroupsCubit>();
-    final navigator = Navigator.of(context);
-    final token = await showDialog<String>(
-      context: context,
-      builder: (_) => const _InvitationLinkDialog(),
-    );
-    if (token == null || !navigator.mounted) return;
-    final groupId = await navigator.push<int>(
-      MaterialPageRoute<int>(
-        builder: (_) => AcceptInvitationPage(
-          token: token,
+  Future<void> _openJoin(BuildContext context) async {
+    final groups = context.read<GroupsCubit>();
+    final requests = context.read<MyJoinRequestsCubit>();
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => JoinGroupPage(
           repository: repository,
           onReauthenticate: onReauthenticate,
         ),
       ),
     );
-    if (cubit.isClosed) return;
-    if (groupId != null) cubit.select(groupId);
-    // Penerimaan yang terputus bisa saja sudah tercatat di server.
-    await cubit.refresh();
+    // Pengiriman yang terputus bisa saja sudah tercatat, dan Pengurus bisa
+    // menyetujui selama halaman dibuka.
+    await Future.wait([
+      if (!requests.isClosed) requests.refresh(),
+      if (!groups.isClosed) groups.refresh(),
+    ]);
   }
 
+  /// Persetujuan Pengurus terlihat setelah daftar UKM dan status permintaan
+  /// dibaca ulang bersamaan.
+  Future<void> _refreshAll(BuildContext context) => Future.wait([
+    context.read<GroupsCubit>().refresh(),
+    context.read<MyJoinRequestsCubit>().refresh(),
+  ]);
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => BlocProvider<MyJoinRequestsCubit>(
+    create: (_) => MyJoinRequestsCubit(repository)..load(),
+    // Builder memberi context di bawah MyJoinRequestsCubit.
+    child: Builder(builder: _buildPage),
+  );
+
+  Widget _buildPage(BuildContext context) {
     final cubit = context.read<GroupsCubit>();
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -84,9 +93,9 @@ class MyGroupsPage extends StatelessWidget {
         title: const Text('UKM Saya'),
         actions: [
           IconButton(
-            onPressed: () => _openInvitation(context),
-            tooltip: 'Buka undangan',
-            icon: const Icon(Icons.mail_outline_rounded),
+            onPressed: () => _openJoin(context),
+            tooltip: 'Gabung UKM dengan kode',
+            icon: const Icon(Icons.group_add_outlined),
           ),
           const SizedBox(width: 8),
         ],
@@ -116,22 +125,31 @@ class MyGroupsPage extends StatelessWidget {
                   ),
                 Expanded(
                   child: RefreshIndicator(
-                    onRefresh: cubit.refresh,
+                    onRefresh: () => _refreshAll(context),
                     child: state.groups.isEmpty
-                        ? AppStateView.empty(
-                            icon: Icons.groups_outlined,
-                            title: 'Belum Bergabung ke UKM',
-                            message:
-                                'Minta Pengurus UKM mengirim undangan ke email '
-                                'akun Anda. Salin tautannya, lalu ketuk ikon '
-                                'amplop di kanan atas.',
-                            actionLabel: 'Periksa Lagi',
-                            onAction: cubit.load,
+                        ? ListView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            padding: const EdgeInsets.all(16),
+                            children: [
+                              const _JoinRequestsSection(),
+                              AppStateView.empty(
+                                icon: Icons.groups_outlined,
+                                title: 'Belum Bergabung ke UKM',
+                                message:
+                                    'Minta Kode UKM ke Pengurus, lalu kirim '
+                                    'permintaan bergabung. Kegiatan muncul '
+                                    'setelah Pengurus menyetujui.',
+                                actionLabel: 'Gabung UKM',
+                                onAction: () => _openJoin(context),
+                                physics: const NeverScrollableScrollPhysics(),
+                              ),
+                            ],
                           )
                         : ListView(
                             physics: const AlwaysScrollableScrollPhysics(),
                             padding: const EdgeInsets.all(16),
                             children: [
+                              const _JoinRequestsSection(),
                               if (state.active != null &&
                                   historyRepository != null)
                                 ActivityScoreCard(
@@ -143,8 +161,7 @@ class MyGroupsPage extends StatelessWidget {
                               if (state.active != null)
                                 BerandaEventsSection(
                                   group: state.active!,
-                                  attendanceRepository:
-                                      attendanceRepository,
+                                  attendanceRepository: attendanceRepository,
                                   eventRepository: eventRepository,
                                   onReauthenticate: onReauthenticate,
                                 ),
@@ -170,62 +187,66 @@ class MyGroupsPage extends StatelessWidget {
   }
 }
 
-class _InvitationLinkDialog extends StatefulWidget {
-  const _InvitationLinkDialog();
+/// Permintaan bergabung yang belum menjadi keanggotaan aktif (KHA-02).
+class _JoinRequestsSection extends StatelessWidget {
+  const _JoinRequestsSection();
 
   @override
-  State<_InvitationLinkDialog> createState() => _InvitationLinkDialogState();
-}
-
-class _InvitationLinkDialogState extends State<_InvitationLinkDialog> {
-  final _controller = TextEditingController();
-  String? _error;
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _submit() {
-    final token = invitationTokenFrom(_controller.text);
-    if (token == null) {
-      setState(() => _error = 'Tautan undangan tidak dikenali.');
-      return;
-    }
-    Navigator.of(context).pop(token);
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-    backgroundColor: AppColors.surface,
-    scrollable: true,
-    title: const Text('Buka Undangan'),
-    content: TextField(
-      controller: _controller,
-      autofocus: true,
-      autocorrect: false,
-      onChanged: (_) {
-        if (_error != null) setState(() => _error = null);
+  Widget build(BuildContext context) {
+    return BlocBuilder<MyJoinRequestsCubit, MyJoinRequestsState>(
+      builder: (context, state) {
+        final open = state.open;
+        if (open.isEmpty) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: GroupCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Permintaan Bergabung',
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  state.hasPending
+                      ? 'Akses UKM terbuka setelah Pengurus menyetujui. '
+                            'Tarik ke bawah untuk memeriksa lagi.'
+                      : 'Anda dapat mengajukan ulang dengan Kode UKM.',
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 13,
+                  ),
+                ),
+                for (final request in open) ...[
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          request.groupName,
+                          style: const TextStyle(
+                            color: AppColors.textPrimary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      JoinRequestStatusBadge(status: request.status),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
       },
-      onSubmitted: (_) => _submit(),
-      decoration: InputDecoration(
-        labelText: 'Tautan undangan',
-        helperText: 'Tempel tautan dari email undangan.',
-        helperMaxLines: 2,
-        errorText: _error,
-        errorMaxLines: 2,
-        border: const OutlineInputBorder(),
-      ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.of(context).pop(),
-        child: const Text('Batal'),
-      ),
-      TextButton(onPressed: _submit, child: const Text('Buka')),
-    ],
-  );
+    );
+  }
 }
 
 class _GroupItem extends StatelessWidget {

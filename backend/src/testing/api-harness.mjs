@@ -119,7 +119,11 @@ function createSqlitePool() {
     CREATE TABLE sessions (user_id INTEGER, token_hash TEXT, expires_at TEXT,
       revoked_at TEXT);
     CREATE TABLE user_groups (id INTEGER PRIMARY KEY, name TEXT,
-      description TEXT, status TEXT);
+      description TEXT, join_code TEXT UNIQUE, status TEXT);
+    CREATE TABLE group_join_requests (id INTEGER PRIMARY KEY AUTOINCREMENT,
+      group_id INTEGER, user_id INTEGER, status TEXT DEFAULT 'pending',
+      requested_at TEXT, decided_at TEXT, decided_by INTEGER,
+      UNIQUE (group_id, user_id));
     CREATE TABLE memberships (user_id INTEGER, group_id INTEGER, role TEXT,
       status TEXT, joined_at TEXT, left_at TEXT,
       created_at TEXT DEFAULT CURRENT_TIMESTAMP, UNIQUE (user_id, group_id));

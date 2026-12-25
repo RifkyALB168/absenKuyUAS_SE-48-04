@@ -69,8 +69,9 @@ export function createListMembersHandler({ pool }) {
 }
 
 /**
- * Pengurus hanya boleh mencabut akses Anggota. Bergabung kembali lewat undangan
- * dan hak Pengurus diubah Admin di server, jadi status lain ditolak.
+ * Pengurus hanya boleh mencabut akses Anggota. Bergabung kembali lewat Kode UKM
+ * dan persetujuan Pengurus, sedangkan hak Pengurus diubah Admin di server, jadi
+ * status lain ditolak.
  */
 export function createRevokeMemberHandler({ pool }) {
   return async (req, res, next) => {
