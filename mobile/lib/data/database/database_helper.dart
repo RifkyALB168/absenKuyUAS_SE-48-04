@@ -65,7 +65,7 @@ class DatabaseHelper implements SessionStorage {
 
   // Build lama menyimpan token polos di kolom `token`. Pindahkan ke
   // penyimpanan aman lalu kosongkan kolomnya. Jika pemindahan gagal, sesi
-  // dihapus supaya token tidak tertinggal polos; pengguna cukup login ulang.
+  // dibersihkan beserta token aman dan pengingat; pengguna cukup login ulang.
   Future<void> _upgradeSessionSchema(Database db) async {
     final columns = (await db.rawQuery('PRAGMA table_info(sessions)'))
         .map((column) => column['name'])
@@ -97,7 +97,7 @@ class DatabaseHelper implements SessionStorage {
       await tokenStore.write(legacyToken);
       await db.update('sessions', {'token': ''});
     } catch (_) {
-      await db.delete('sessions');
+      await _clearStoredSession(db);
     }
   }
 
@@ -190,6 +190,12 @@ class DatabaseHelper implements SessionStorage {
   @override
   Future<void> clearSession() async {
     final db = await database;
+    await _clearStoredSession(db);
+  }
+
+  // Pakai database yang sedang dibuka saat migrasi agar tidak membuka ulang
+  // koneksi melalui getter database di dalam onUpgrade.
+  Future<void> _clearStoredSession(DatabaseExecutor db) async {
     await db.delete('sessions');
 
     try {
