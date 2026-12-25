@@ -1,37 +1,33 @@
 # Desain absenKuy
 
-Ekspor PNG 2x dari area "INI YG BARU" di [Figma absenKuy](https://www.figma.com/design/xPvBnz7jcfna56oO7WGZ52/absenKuy), 20 Desember 2026, setelah revisi Daniartha. Nomor 09 dan 12 sengaja kosong: layar kode undangan dan Ajukan UKM tidak masuk cakupan PRD v1.0 terbaru. Jika berbeda, Figma yang berlaku.
+Indeks referensi desain revisi tanpa email dari Daniartha. Berkas PNG merupakan rancangan UI, bukan bukti runtime. Nomor file dipertahankan sesuai ekspor yang tersedia. Implementasi dan referensi mengikuti PRD yang disepakati; perbedaan desain dibahas bersama PIC.
 
 ## Akun
 
 | File | Isi | Nama frame di Figma |
 | --- | --- | --- |
-| [01-login.png](01-login.png) | Login | 01-login |
-| [31-signup.png](31-signup.png) | Daftar akun | 31-signup |
-| [02-verifikasi-email.png](02-verifikasi-email.png) | Verifikasi email | 02-Verifikasi Email |
-| [03-toast-verifikasi-terkirim.png](03-toast-verifikasi-terkirim.png) | Pemberitahuan email verifikasi terkirim | Toast/State Banner Notification:margin |
-| [04-lupa-kata-sandi.png](04-lupa-kata-sandi.png) | Atur ulang kata sandi | lupa sandi |
-| [05-toast-reset-terkirim.png](05-toast-reset-terkirim.png) | Pemberitahuan tautan reset terkirim | toast lupa pw |
+| [01-login-v2.png](01-login-v2.png) | Login | 01-login |
+| [31-signup-v2.png](31-signup-v2.png) | Daftar akun | 31-signup |
 | [06-sesi-berakhir-akses-ditolak.png](06-sesi-berakhir-akses-ditolak.png) | Sesi berakhir dan akses ditolak | Sesi Berakhir & Akses Ditolak - absenKuy |
 
 ## Beranda dan UKM
 
 | File | Isi | Nama frame di Figma |
 | --- | --- | --- |
-| [07-beranda-tanpa-ukm.png](07-beranda-tanpa-ukm.png) | Beranda, belum tergabung di UKM | 07-Home Belom ada UKM |
+| [07-beranda-tanpa-ukm-v2.png](07-beranda-tanpa-ukm-v2.png) | Beranda, belum tergabung di UKM | 07-Home Belom ada UKM |
 | [08-beranda.png](08-beranda.png) | Beranda | Beranda Kegiatan - absenKuy |
 | [10-kegiatan.png](10-kegiatan.png) | Tab Kegiatan | 10-kegiatan |
-| [11-kelola-ukm.png](11-kelola-ukm.png) | Kelola UKM | 11-Kelola UKM |
+| [11-Kelola-UKM-v2.png](11-Kelola-UKM-v2.png) | Kelola UKM | 11-Kelola UKM |
 
-## Undangan
+## Gabung UKM dan pemulihan akun
 
-| File | Isi | Nama frame di Figma |
-| --- | --- | --- |
-| [32-buka-undangan.png](32-buka-undangan.png) | Dialog Buka Undangan | Dialog Buka Undangan - absenKuy |
-| [33-memeriksa-undangan.png](33-memeriksa-undangan.png) | Memeriksa undangan | Memeriksa Undangan - absenKuy |
-| [34-konfirmasi-undangan.png](34-konfirmasi-undangan.png) | Konfirmasi bergabung | Konfirmasi Undangan - absenKuy |
-| [35-undangan-berhasil.png](35-undangan-berhasil.png) | Berhasil bergabung | Undangan Berhasil - absenKuy |
-| [36-undangan-ditolak.png](36-undangan-ditolak.png) | Undangan tidak dapat dipakai | Undangan Tidak Dapat Dipakai - absenKuy |
+| File | Isi |
+| --- | --- |
+| [32-gabung-ukm-kode-v2.png](32-gabung-ukm-kode-v2.png) | Gabung melalui kode UKM permanen |
+| [33-simpan-kode-pemulihan-v2.png](33-simpan-kode-pemulihan-v2.png) | Simpan kode pemulihan akun pribadi |
+| [34-lupa-kata-sandi-v2.png](34-lupa-kata-sandi-v2.png) | Pemulihan kata sandi tanpa email |
+| [29b-ganti-kode-pemulihan.png](29b-ganti-kode-pemulihan.png) | Ganti kode pemulihan akun |
+| [16b-error-state-revisi-v2.png](16b-error-state-revisi-v2.png) | Referensi keadaan error dan akses revisi |
 
 ## Kegiatan
 
@@ -63,5 +59,5 @@ Ekspor PNG 2x dari area "INI YG BARU" di [Figma absenKuy](https://www.figma.com/
 | [26-riwayat.png](26-riwayat.png) | Riwayat kehadiran | Riwayat Kehadiran - absenKuy |
 | [27-detail-riwayat.png](27-detail-riwayat.png) | Detail presensi dari riwayat | Mobile Container (Max 420px for high-density academic precision layout) |
 | [28-rekap-audit.png](28-rekap-audit.png) | Rekap dan audit Pengurus | Organisasi |
-| [29-profil.png](29-profil.png) | Profil | 29-Profil |
+| [29-Profi-v2.png](29-Profi-v2.png) | Profil | 29-Profil |
 | [30-privasi-hapus-akun.png](30-privasi-hapus-akun.png) | Privasi dan penghapusan akun | Halaman Privasi & delete akun |

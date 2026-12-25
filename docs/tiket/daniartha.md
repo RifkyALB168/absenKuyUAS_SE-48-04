@@ -14,29 +14,57 @@ Dampak langsung pada DAN-01/03/05. Desain login berubah ke username, registrasi 
 
 ## Sudah tersedia
 
-- Tema, UI riwayat/filter/detail, serta API riwayat/foto tersedia. `main_page.dart` memakai `HistoryRemoteDataSource`, bukan repository dummy. Halaman detail masih menerima item list dan belum mengambil ulang lewat endpoint detail.
-- Komponen loading, kosong, retry, akses ditolak, offline, dan sesi berakhir digunakan pada fitur aplikasi. Regresi lintas fitur serta tampilan revisi akun masih perlu ditutup.
-- Referensi desain autentikasi lama, kegiatan, selfie, riwayat, rekap, dan privasi tersedia di `docs/design` serta Figma. Audit ini tidak menyatakan frame Figma live sudah diperbarui ke alur tanpa email.
+- Tema, UI riwayat/filter/detail, serta API riwayat/foto tersedia. `main_page.dart` memakai `HistoryRemoteDataSource`, `AttendanceDetailPage` memuat ulang detail lewat `GET /attendances/:id` (PR #58), menyegarkan token foto lewat `authTokenLoader`, menangani retensi foto/koordinat `NULL`, dan lolos verifikasi E2E terhadap `server.mjs` + MySQL lokal (23 Desember 2026). Uji perangkat Android fisik + staging HTTPS tetap dijadwalkan bersama Rifky dan Affan.
+- Komponen loading, kosong, retry, akses ditolak, offline, dan sesi berakhir digunakan pada fitur aplikasi, dan audit aksesibilitas/error lintas fitur telah dicatat di [generalNotes.md](../generalNotes.md) (PR #59). Pemetaan error alur tanpa email dan perbaikan temuan PIC lain masih perlu ditutup.
+- Referensi desain revisi tanpa email (10 layar baru berakhiran `-v2` dan layar ganti kode pemulihan) sudah ditambahkan pada branch `feat/DAN-01-UI` di `docs/design` (basis `main` `ddc3ebe`). Gambar `docs/design` merupakan referensi desain, bukan bukti screenshot runtime.
 
 ## DAN-01 — Revisi Figma untuk alur Anggota dan Pengurus
 
-- [ ] Finalkan Login dengan pilihan **Anggota** dan **UKM** serta username/kata sandi. Registrasi khusus Anggota meminta nama, username, NIM, dan kata sandi. Keluarkan verifikasi/kirim ulang email dari alur pilot. Cocokkan Splash, empat tab Anggota, dan tujuan Kelola UKM dengan Rifky dan Affan.
-- [ ] Desain penyimpanan kode pemulihan setelah registrasi/akses awal, penggantian kode dari sesi aktif dengan kata sandi, Lupa Kata Sandi menggunakan username/kode pribadi, serta bantuan dukungan jika keduanya hilang. Kode pengganti dan petunjuk tidak dicampur dengan kode UKM.
-- [ ] Finalkan keadaan tanpa UKM, input kode UKM, pratinjau nama UKM sebelum konfirmasi, dan status menunggu/disetujui/ditolak. Kelola UKM memuat kode permanen dengan Salin, daftar permintaan, data identitas, serta keputusan setuju/tolak. Tidak perlu QR, kedaluwarsa kode UKM, atau tombol generate ulang otomatis.
-- [ ] Finalkan perpindahan UKM dan pembaruan halaman setelah persetujuan/pencabutan. Keluarkan frame Ajukan UKM, undangan email, dan peninjauan Admin dari rancangan pilot. Tandai frame lama sebagai arsip agar PIC tidak mengikuti alur yang sudah diganti.
-- [ ] Lengkapi keadaan sesi habis, akses ditolak, jaringan gagal, dan data kosong. Untuk presensi, cek desain saat izin ditolak, GPS mati, radius atau waktu tidak sesuai, unggah gagal, dan lokasi palsu terdeteksi.
-- [ ] Tinjau konsistensi riwayat, detail, rekap, status izin, data peta, dan privasi bersama pemilik fitur. Tandai versi layar pilot agar implementasi memakai referensi yang sama.
+- [ ] Finalkan Login dengan pilihan **Anggota** dan **UKM** serta username/kata sandi. Registrasi khusus Anggota meminta nama, username, NIM, dan kata sandi. Keluarkan verifikasi/kirim ulang email dari alur pilot. Cocokkan Splash, empat tab Anggota, dan tujuan Kelola UKM dengan Rifky dan Affan. *(Referensi `01-login-v2.png` dan `31-signup-v2.png` sudah sesuai; masih perlu menghapus sisa file `02`/`03` lama di `docs/design`, memperbarui `docs/design/README.md`, serta mencocokkan Splash dan tujuan Kelola UKM bersama Rifky dan Affan.)*
+- [ ] Desain penyimpanan kode pemulihan setelah registrasi/akses awal, penggantian kode dari sesi aktif dengan kata sandi, Lupa Kata Sandi menggunakan username/kode pribadi, serta bantuan dukungan jika keduanya hilang. Kode pengganti dan petunjuk tidak dicampur dengan kode UKM. *(Referensi `33-simpan-kode-pemulihan-v2.png`, `29b-ganti-kode-pemulihan.png`, dan `34-lupa-kata-sandi-v2.png` sudah tersedia dan membedakan Kode Pemulihan dari Kode UKM; blok bantuan dukungan jika kata sandi dan kode pemulihan sama-sama hilang belum tampak pada `34-lupa-kata-sandi-v2.png`, dan file `04`/`05` lama masih ada di `docs/design`.)*
+- [x] Finalkan keadaan tanpa UKM, input kode UKM, pratinjau nama UKM sebelum konfirmasi, dan status menunggu/disetujui/ditolak. Kelola UKM memuat kode permanen dengan Salin, daftar permintaan, data identitas, serta keputusan setuju/tolak. Tidak perlu QR, kedaluwarsa kode UKM, atau tombol generate ulang otomatis.
+- [ ] Finalkan perpindahan UKM dan pembaruan halaman setelah persetujuan/pencabutan. Keluarkan frame Ajukan UKM, undangan email, dan peninjauan Admin dari rancangan pilot. Tandai frame lama sebagai arsip agar PIC tidak mengikuti alur yang sudah diganti. *(Undangan email `32`–`36` sudah dihapus dan `07-beranda-tanpa-ukm-v2.png`, `16b-error-state-revisi-v2.png`, serta `29-Profi-v2.png` sudah tersedia; masih perlu merapikan nama file `29-Profi-v2.png`/`11-Kelola-UKM-v2.png`, memastikan tombol Keluar pada Profil, menghapus sisa file email `02`–`05`, dan menandai arsip di Figma live.)*
+- [x] Lengkapi keadaan sesi habis, akses ditolak, jaringan gagal, dan data kosong. Untuk presensi, cek desain saat izin ditolak, GPS mati, radius atau waktu tidak sesuai, unggah gagal, dan lokasi palsu terdeteksi.
+- [x] Tinjau konsistensi riwayat, detail, rekap, status izin, data peta, dan privasi bersama pemilik fitur. Tandai versi layar pilot agar implementasi memakai referensi yang sama.
 
 **Selesai ketika** tiap PIC dapat mengikuti frame terbaru dari Login hingga hasil presensi dan rekap, termasuk kondisi gagal dan kosong. **Bersama** [Rifky](rifky.md), [Affan](affan.md), [Ibnu](ibnu.md), dan [Khalifa](khalifa.md).
 
+### Catatan revisi desain DAN-01 (23 Desember 2026)
+
+Perubahan dilakukan pada branch `feat/DAN-01-UI` (basis `main` pada `ddc3ebe`, sebelum commit) untuk memperbarui referensi desain di `docs/design/` sesuai [PRD v1.2](../PRD_absenKuy_v1.0.md) alur tanpa email. Seluruh berkas di `docs/design/` adalah referensi desain, bukan screenshot runtime aplikasi berjalan.
+
+- **Referensi desain baru yang ditambahkan (10 file):** `01-login-v2.png`, `31-signup-v2.png`, `33-simpan-kode-pemulihan-v2.png`, `34-lupa-kata-sandi-v2.png`, `07-beranda-tanpa-ukm-v2.png`, `32-gabung-ukm-kode-v2.png`, `11-Kelola-UKM-v2.png`, `29-Profi-v2.png`, `29b-ganti-kode-pemulihan.png`, dan `16b-error-state-revisi-v2.png`.
+- **Referensi desain lama yang dihapus (10 file):** `01-login.png`, `07-beranda-tanpa-ukm.png`, `11-kelola-ukm.png`, `29-profil.png`, `31-signup.png`, serta seluruh alur undangan email `32-buka-undangan.png` sampai `36-undangan-ditolak.png`.
+- **Cakupan yang sudah diverifikasi pada audit desain:** alur Login Anggota/UKM berbasis username, Registrasi Anggota (nama/username/NIM/kata sandi), simpan & ganti kode pemulihan pribadi dengan pembedaan tegas dari Kode UKM, Beranda tanpa UKM beserta status menunggu/disetujui/ditolak, Gabung UKM kode permanen + pratinjau nama UKM, Kelola UKM kode permanen + Salin + antrean persetujuan tanpa QR/kedaluwarsa, serta papan state error/pencabutan akses revisi tanpa email.
+- **Batas, temuan terbuka, dan langkah berikutnya:**
+  1. Hapus sisa 4 file alur email lama yang masih berada di `docs/design/`: `02-verifikasi-email.png`, `03-toast-verifikasi-terkirim.png`, `04-lupa-kata-sandi.png`, dan `05-toast-reset-terkirim.png`.
+  2. Rapikan nama file `29-Profi-v2.png` → `29-profil-v2.png` dan `11-Kelola-UKM-v2.png` → `11-kelola-ukm-v2.png`, lalu perbarui indeks [docs/design/README.md](../design/README.md) agar tidak ada tautan putus.
+  3. Tambahkan blok bantuan dukungan (ketika kata sandi dan kode pemulihan sama-sama hilang) pada `34-lupa-kata-sandi-v2.png`, pastikan tombol **Keluar dari Akun** tampil di `29-profil-v2.png`, dan hindari ikon menyerupai QR pada tombol `Coba Kode Lain` di `16b-error-state-revisi-v2.png` saat implementasi Flutter.
+  4. Konfirmasi pengarsipan frame lama di Figma live serta lakukan tinjauan bersama [Rifky](rifky.md), [Affan](affan.md), [Ibnu](ibnu.md), dan [Khalifa](khalifa.md) untuk mengunci versi pilot sebelum menutup sisa kotak DAN-01.
+
 ## DAN-02 — Riwayat asli dan akses bukti (M6)
 
-- [ ] Hubungkan Flutter dengan `GET /attendances/me` serta `GET /attendances/:id` melalui sesi yang sah. Gunakan hasil server untuk daftar terbaru, filter, status, dan penyegaran setelah presensi.
-- [ ] Perbaiki alur `HistoryCard` menuju `AttendanceDetailPage` agar detail dimuat lewat repository berdasarkan ID. Jangan hanya mengandalkan item list yang dapat usang. Tangani loading, 403/404, jaringan gagal, dan foto yang sudah dibersihkan oleh retensi.
-- [ ] Tampilkan kegiatan, UKM, tanggal, status, foto, koordinat, dan jarak pada tampilan yang sesuai. Hubungkan titik peta bersama Ibnu dan status izin dari Khalifa.
-- [ ] Pasang modul riwayat/foto bersama Affan dan uji hak pemilik, termasuk permintaan detail atau bukti untuk rekaman akun lain. Samakan perlakuan status penolakan dengan keputusan data presensi di PRD.
+- [x] Hubungkan Flutter dengan `GET /attendances/me` serta `GET /attendances/:id` melalui sesi yang sah. Gunakan hasil server untuk daftar terbaru, filter, status, dan penyegaran setelah presensi.
+- [x] Perbaiki alur `HistoryCard` menuju `AttendanceDetailPage` agar detail dimuat lewat repository berdasarkan ID. Jangan hanya mengandalkan item list yang dapat usang. Tangani loading, 403/404, jaringan gagal, dan foto yang sudah dibersihkan oleh retensi.
+- [x] Tampilkan kegiatan, UKM, tanggal, status, foto, koordinat, dan jarak pada tampilan yang sesuai. Hubungkan titik peta bersama Ibnu dan status izin dari Khalifa.
+- [x] Pasang modul riwayat/foto bersama Affan dan uji hak pemilik, termasuk permintaan detail atau bukti untuk rekaman akun lain. Samakan perlakuan status penolakan dengan keputusan data presensi di PRD.
 
-**Selesai ketika** satu hasil presensi asli atau izin tampil setelah disegarkan, foto dapat dilihat pemilik, dan akses rekaman akun lain ditolak. **Menunggu** [Affan](affan.md) untuk pemasangan rute, sesi, dan penyimpanan privat serta [Rifky](rifky.md) untuk hasil presensi asli.
+**Selesai ketika** satu hasil presensi asli atau izin tampil setelah disegarkan, foto dapat dilihat pemilik, dan akses rekaman akun lain ditolak. **Menunggu** [Affan](affan.md) untuk staging HTTPS/revisi tanpa email serta [Rifky](rifky.md) untuk uji perangkat Android fisik bersama pada demo.
+
+### Hasil verifikasi DAN-02 (23 Desember 2026)
+
+Pengujian dilakukan pada branch `feat/DAN-02-detail-riwayat-api` pada commit `30760e6` (mencakup `c673bd1`, `7ceb731`, dan `30760e6` di atas `main` `ddc3ebe`, 23 Desember 2026).
+
+- **Perubahan yang diverifikasi:**
+  - `AttendanceDetailPage` menghapus fallback dummy `assets/images/selfie_proof.jpg`, menampilkan placeholder retensi saat foto/koordinat `NULL`, tombol **Muat Ulang** saat gambar gagal dimuat, serta fallback aman saat seluruh koordinat kosong.
+  - `MainPage` selalu menyegarkan token sesi saat tab Riwayat dibuka dan meneruskan `authTokenLoader` ke `AttendanceDetailPage` agar header `Authorization` foto tidak memakai token basi.
+  - `backend/src/history/route.mjs` menyembunyikan `leave_type`/`reason` lama saat status menjadi `'hadir'`, mengembalikan `photo_url: null` & `404 PHOTO_NOT_FOUND` untuk data retensi, serta menyelaraskan filter `izin` (`izin_pending`, `izin_disetujui`) dan `ditolak` (`ditolak`, `izin_ditolak`) dengan mobile dan [PRD v1.2](../PRD_absenKuy_v1.0.md) bagian 6.
+- **Hasil uji otomatis dan E2E nyata:**
+  - `flutter analyze lib/features/history/ test/features/history/`: **0 issue**.
+  - `flutter test test/features/history/`: **31/31 lulus** (termasuk retensi `NULL`, fallback koordinat kosong, reload foto, rotasi `authTokenLoader`, dan keselarasan filter status).
+  - `node --test src/history/route.test.mjs`: **7/7 lulus** (unit + integrasi harness `node:sqlite`).
+  - Uji E2E lokal terhadap proses nyata `backend/server.mjs` + **MySQL lokal (`absenkuy_db`)** dengan 2 akun terisolasi (skrip uji lokal di luar repo, data & file uji dibersihkan setelah selesai): **4/4 skenario lulus** (`/health` & `/health/db` 200; presensi multipart asli → `/attendances/me`, `/:id`, `/:id/photo` 200 pemilik & 403 akun lain & 401 tanpa sesi; izin asli + perubahan ke `izin_ditolak` → filter `?status=izin` & `?status=ditolak` + bukti foto 200/403; simulasi retensi `photo_path/lat/lng/jarak_m = NULL` → `photo_url: null` & `404 PHOTO_NOT_FOUND`).
+- **Batas pengujian & langkah berikutnya:** uji E2E memakai MySQL dan `server.mjs` lokal dengan akun email lama (`email_verified_at` aktif). Uji ulang pada HP Android fisik, staging HTTPS, dan pasca migrasi akun tanpa email tetap menjadi syarat serah terima demo ([DAN-06](#dan-06--bukti-demo-dan-dokumentasi-ui-sesuai-pedoman-c1c4-d7-f), [RIF-07](rifky.md)).
 
 ## DAN-03 — Penanganan error dan aksesibilitas lintas fitur (M9)
 
