@@ -6,7 +6,10 @@ enum AttendanceStatus {
   izinPending,
   izinDisetujui,
   izinDitolak,
-  ditolak,
+  ditolak;
+
+  bool get isLeave =>
+      this == izinPending || this == izinDisetujui || this == izinDitolak;
 }
 
 /// Filter kategori daftar riwayat.
@@ -21,9 +24,10 @@ enum HistoryFilter {
     HistoryFilter.hadir => status == AttendanceStatus.hadir,
     HistoryFilter.izin =>
       status == AttendanceStatus.izinPending ||
-          status == AttendanceStatus.izinDisetujui ||
+          status == AttendanceStatus.izinDisetujui,
+    HistoryFilter.ditolak =>
+      status == AttendanceStatus.ditolak ||
           status == AttendanceStatus.izinDitolak,
-    HistoryFilter.ditolak => status == AttendanceStatus.ditolak,
   };
 }
 
@@ -75,8 +79,8 @@ class AttendanceHistoryItem extends Equatable {
   ThumbnailType get thumbnailType => switch (status) {
     AttendanceStatus.hadir => ThumbnailType.selfie,
     AttendanceStatus.izinPending ||
-    AttendanceStatus.izinDisetujui ||
-    AttendanceStatus.izinDitolak => ThumbnailType.document,
+    AttendanceStatus.izinDisetujui => ThumbnailType.document,
+    AttendanceStatus.izinDitolak ||
     AttendanceStatus.ditolak => ThumbnailType.alert,
   };
 

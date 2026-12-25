@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 
 import '../../../../core/error/error.dart';
+import '../../domain/entities/activity_score.dart';
 import '../../domain/entities/attendance_history_item.dart';
 import '../../domain/repositories/history_repository.dart';
 import '../models/attendance_history_model.dart';
@@ -72,6 +73,47 @@ class HistoryRemoteDataSource implements HistoryRepository {
       );
     }
     return AttendanceHistoryModel.fromJson(rawMap);
+  }
+
+  @override
+  Future<ActivityScore> getMyScore({int? groupId}) async {
+    final query = groupId != null ? {'group_id': '$groupId'} : null;
+    final payload = await _getJson(['attendances', 'me', 'score'], query: query);
+    final rawMap = payload is Map<String, dynamic> && payload['data'] is Map
+        ? Map<String, dynamic>.from(payload['data'] as Map)
+        : payload is Map<String, dynamic>
+        ? payload
+        : null;
+    if (rawMap == null) {
+      throw const AppFailure(
+        code: AppErrorCode.invalidResponse,
+        title: 'Format Data Tidak Sesuai',
+        message: 'Format skor keaktifan tidak valid.',
+      );
+    }
+    int readInt(String key) => switch (rawMap[key]) {
+      final num v => v.toInt(),
+      final String s => int.tryParse(s) ?? 0,
+      _ => 0,
+    };
+    double? readDouble(String key) => switch (rawMap[key]) {
+      final num v => v.toDouble(),
+      final String s => double.tryParse(s),
+      _ => null,
+    };
+    final rawGroupId = rawMap['group_id'];
+    return ActivityScore(
+      groupId: rawGroupId is num ? rawGroupId.toInt() : groupId,
+      eligibleEvents: readInt('eligible_events'),
+      countedEvents: readInt('counted_events'),
+      hadir: readInt('hadir'),
+      izinDisetujui: readInt('izin_disetujui'),
+      izinPending: readInt('izin_pending'),
+      izinDitolak: readInt('izin_ditolak'),
+      ditolak: readInt('ditolak'),
+      tidakHadir: readInt('tidak_hadir'),
+      scorePercent: readDouble('score_percent'),
+    );
   }
 
   Future<Object?> _getJson(
@@ -166,6 +208,41 @@ class DummyHistoryRepository implements HistoryRepository {
       orElse: () => throw const AppFailure.notFound(
         message: 'Data riwayat kehadiran tidak ditemukan.',
       ),
+    );
+  }
+
+  @override
+  Future<ActivityScore> getMyScore({int? groupId}) async {
+    final hadir = dummyHistoryItems
+        .where((i) => i.status == AttendanceStatus.hadir)
+        .length;
+    final izinDisetujui = dummyHistoryItems
+        .where((i) => i.status == AttendanceStatus.izinDisetujui)
+        .length;
+    final izinPending = dummyHistoryItems
+        .where((i) => i.status == AttendanceStatus.izinPending)
+        .length;
+    final izinDitolak = dummyHistoryItems
+        .where((i) => i.status == AttendanceStatus.izinDitolak)
+        .length;
+    final ditolak = dummyHistoryItems
+        .where((i) => i.status == AttendanceStatus.ditolak)
+        .length;
+    final eligible = dummyHistoryItems.length;
+    final counted = eligible - izinDisetujui;
+    return ActivityScore(
+      groupId: groupId,
+      eligibleEvents: eligible,
+      countedEvents: counted,
+      hadir: hadir,
+      izinDisetujui: izinDisetujui,
+      izinPending: izinPending,
+      izinDitolak: izinDitolak,
+      ditolak: ditolak,
+      tidakHadir: 0,
+      scorePercent: counted > 0
+          ? double.parse(((hadir / counted) * 100).toStringAsFixed(1))
+          : null,
     );
   }
 }

@@ -1,24 +1,41 @@
+import 'dart:ui' as ui;
+
 import 'package:absen_kuy/features/event/presentation/widgets/geofence_map_preview.dart';
-import 'package:absen_kuy/features/event/presentation/widgets/google_maps_test_platform.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 // ignore: depend_on_referenced_packages
 import 'package:flutter_test/flutter_test.dart';
-// ignore: depend_on_referenced_packages
-import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
+
+/// Tile provider tanpa jaringan: setiap tile berupa gambar transparan 1x1.
+class _FakeTileProvider extends TileProvider {
+  @override
+  ImageProvider getImage(TileCoordinates coordinates, TileLayer options) =>
+      _TransparentImage();
+}
+
+class _TransparentImage extends ImageProvider<_TransparentImage> {
+  @override
+  Future<_TransparentImage> obtainKey(ImageConfiguration configuration) =>
+      SynchronousFuture<_TransparentImage>(this);
+
+  @override
+  ImageStreamCompleter loadImage(
+    _TransparentImage key,
+    ImageDecoderCallback decode,
+  ) => OneFrameImageStreamCompleter(_load());
+
+  Future<ImageInfo> _load() async {
+    final ui.Codec codec = await ui.instantiateImageCodec(
+      TileProvider.transparentImage,
+    );
+    final ui.FrameInfo frame = await codec.getNextFrame();
+    return ImageInfo(image: frame.image);
+  }
+}
 
 void main() {
-  late GoogleMapsFlutterPlatform originalPlatform;
-
-  setUp(() {
-    originalPlatform = GoogleMapsFlutterPlatform.instance;
-    GoogleMapsFlutterPlatform.instance = FakeGoogleMapsFlutterPlatform();
-  });
-
-  tearDown(() {
-    GoogleMapsFlutterPlatform.instance = originalPlatform;
-  });
-
   Future<void> pumpPreview(
     WidgetTester tester, {
     required int radiusMeter,
@@ -38,14 +55,16 @@ void main() {
             markers: markers,
             centerLabel: 'Student Center',
             onTap: onTap,
+            tileProvider: _FakeTileProvider(),
           ),
         ),
       ),
     ),
   );
 
-  testWidgets('kamera awal, lingkaran radius, dan jumlah marker sesuai',
-      (WidgetTester tester) async {
+  testWidgets('pusat awal, lingkaran radius, marker, dan layer sesuai', (
+    WidgetTester tester,
+  ) async {
     await pumpPreview(
       tester,
       radiusMeter: 75,
@@ -60,31 +79,38 @@ void main() {
     );
     await tester.pump();
 
-    final GoogleMap map = tester.widget<GoogleMap>(find.byType(GoogleMap));
-    expect(
-      map.initialCameraPosition.target,
-      const LatLng(-6.973210, 107.638400),
-    );
-    expect(map.initialCameraPosition.zoom, 16);
-    expect(map.circles, hasLength(1));
-    final Circle circle = map.circles.single;
-    expect(circle.center, const LatLng(-6.973210, 107.638400));
+    expect(find.byType(FlutterMap), findsOneWidget);
+    expect(find.byType(TileLayer), findsOneWidget);
+    expect(find.byType(CircleLayer), findsOneWidget);
+    expect(find.byType(MarkerLayer), findsOneWidget);
+
+    final FlutterMap map = tester.widget<FlutterMap>(find.byType(FlutterMap));
+    expect(map.options.initialCenter, const LatLng(-6.973210, 107.638400));
+    expect(map.options.initialZoom, 16);
+
+    final CircleMarker circle = tester
+        .widget<CircleLayer>(find.byType(CircleLayer))
+        .circles
+        .single;
+    expect(circle.point, const LatLng(-6.973210, 107.638400));
     expect(circle.radius, 75);
-    expect(map.markers, hasLength(3));
-    expect(map.myLocationEnabled, isFalse);
+    expect(circle.useRadiusInMeter, isTrue);
+
+    final MarkerLayer markerLayer = tester.widget<MarkerLayer>(
+      find.byType(MarkerLayer),
+    );
+    expect(markerLayer.markers, hasLength(3));
+    expect(markerLayer.markers.first.point, const LatLng(-6.973210, 107.638400));
   });
 
   testWidgets('tap peta diteruskan ke callback', (WidgetTester tester) async {
     final taps = <LatLng>[];
-    await pumpPreview(
-      tester,
-      radiusMeter: 50,
-      onTap: taps.add,
-    );
+    await pumpPreview(tester, radiusMeter: 50, onTap: taps.add);
     await tester.pump();
 
     const LatLng point = LatLng(-6.974500, 107.639500);
-    tester.widget<GoogleMap>(find.byType(GoogleMap)).onTap!(point);
+    final FlutterMap map = tester.widget<FlutterMap>(find.byType(FlutterMap));
+    map.options.onTap!(const TapPosition(Offset.zero, Offset.zero), point);
     await tester.pump();
 
     expect(taps, <LatLng>[point]);

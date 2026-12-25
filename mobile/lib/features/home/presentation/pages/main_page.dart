@@ -117,6 +117,7 @@ class _MainPageState extends State<MainPage> {
       page: MyGroupsPage(
         repository: widget.groupRepository,
         attendanceRepository: _attendance,
+        historyRepository: _historyRepository,
         onReauthenticate: _reauthenticate,
       ),
     ),
@@ -165,6 +166,7 @@ class _MainPageState extends State<MainPage> {
         cubit: _historyCubit,
         repository: _historyRepository,
         authToken: _authToken,
+        authTokenLoader: _sessionToken,
         onReauthenticate: _reauthenticate,
       ),
     ),
@@ -192,9 +194,7 @@ class _MainPageState extends State<MainPage> {
   void _onTabTapped(int index) {
     setState(() => _currentIndex = index);
     if (index == _historyTabIndex) {
-      if (_authToken == null || _authToken!.trim().isEmpty) {
-        _loadAuthToken();
-      }
+      _loadAuthToken();
       if (_historyCubit.state.status != HistoryLoadStatus.loading) {
         if (_historyCubit.state.items.isEmpty) {
           _historyCubit.loadHistory();
