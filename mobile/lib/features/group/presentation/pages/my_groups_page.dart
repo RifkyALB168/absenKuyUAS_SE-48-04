@@ -5,6 +5,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../attendance/domain/repositories/attendance_repository.dart';
 import '../../../event/domain/repositories/event_repository.dart';
+import '../../../history/domain/repositories/history_repository.dart';
+import '../../../history/presentation/widgets/activity_score_card.dart';
 import '../../domain/entities/invitation.dart';
 import '../../domain/entities/ukm.dart';
 import '../../domain/repositories/group_repository.dart';
@@ -24,12 +26,14 @@ class MyGroupsPage extends StatelessWidget {
     required this.repository,
     this.attendanceRepository,
     this.eventRepository,
+    this.historyRepository,
     this.onReauthenticate,
   });
 
   final GroupRepository repository;
   final AttendanceRepository? attendanceRepository;
   final EventRepository? eventRepository;
+  final HistoryRepository? historyRepository;
   final VoidCallback? onReauthenticate;
 
   Future<void> _openManage(BuildContext context, Ukm group) async {
@@ -128,6 +132,14 @@ class MyGroupsPage extends StatelessWidget {
                             physics: const AlwaysScrollableScrollPhysics(),
                             padding: const EdgeInsets.all(16),
                             children: [
+                              if (state.active != null &&
+                                  historyRepository != null)
+                                ActivityScoreCard(
+                                  groupId: state.active!.id,
+                                  groupName: state.active!.name,
+                                  repository: historyRepository!,
+                                  onReauthenticate: onReauthenticate,
+                                ),
                               if (state.active != null)
                                 BerandaEventsSection(
                                   group: state.active!,

@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/error/error_mapper.dart';
+import '../../domain/entities/activity_score.dart';
 import '../../domain/entities/attendance_history_item.dart';
 import '../../domain/repositories/history_repository.dart';
 import 'history_state.dart';
@@ -25,12 +26,20 @@ class HistoryCubit extends Cubit<HistoryState> {
     }
     try {
       final raw = await _repository.getMyHistory();
+      ActivityScore? score;
+      try {
+        score = await _repository.getMyScore();
+      } catch (_) {
+        // Skor bersifat pelengkap di tab Riwayat; jangan memblokir daftar.
+      }
       final items = [...raw]
         ..sort((a, b) => b.recordedAt.compareTo(a.recordedAt));
       emit(
         state.copyWith(
           status: HistoryLoadStatus.loaded,
           items: items,
+          score: score,
+          clearScore: score == null,
           clearError: true,
         ),
       );
