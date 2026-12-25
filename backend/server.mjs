@@ -14,8 +14,8 @@ import { registerAttendanceRoute } from './src/attendance/route.mjs';
 import { registerEventsRoutes } from './src/events/route.mjs';
 import { registerHistoryRoutes } from './src/history/route.mjs';
 import { createGroupsRouter } from './src/groups/route.mjs';
-import { sendInvitation } from './src/invitations/mailer.mjs';
-import { createInvitationsRouter } from './src/invitations/route.mjs';
+import { createJoinRequestsRouter } from './src/groups/join-requests.mjs';
+import { createRetiredInvitationsRouter } from './src/invitations/retired.mjs';
 import { createLeavesRouter } from './src/leaves/route.mjs';
 import { createRecapRouter } from './src/recap/route.mjs';
 import { deletionApiRouter, deletionPagesRouter } from './src/privacy/deletion.routes.mjs';
@@ -59,8 +59,12 @@ registerHistoryRoutes(apiRouter, {
 // Daftarkan seluruh endpoint API.
 app.use(apiRouter);
 // Route UKM dan keanggotaan.
+// Kode UKM dan permintaan bergabung dipasang lebih dulu supaya
+// `/groups/lookup-code` tidak tertangkap route `/groups/:groupId`.
+app.use(createJoinRequestsRouter({ authenticate, pool }));
 app.use('/groups', createGroupsRouter({ authenticate, pool }));
-app.use(createInvitationsRouter({ authenticate, pool, sendInvitation }));
+// Undangan email diganti kode UKM (KHA-02).
+app.use(createRetiredInvitationsRouter({ authenticate }));
 
 // Rekap kegiatan.
 app.use(createRecapRouter({ authenticate, pool, photoStore }));
