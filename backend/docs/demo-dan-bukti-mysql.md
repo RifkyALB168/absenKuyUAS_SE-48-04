@@ -38,8 +38,14 @@ Pada database lama, ID akun, hash kata sandi, status, keanggotaan, dan presensi 
 
 Pengujian ini menemukan bahwa pengajuan bergabung yang terkirim bersamaan bisa dijawab `500` di MySQL walaupun permintaannya tersimpan. Penyebabnya sudah diperbaiki di `src/groups/join-requests.mjs`.
 
+## Server dan HP, 26 Desember 2026
+
+- Kode `a773734` terpasang di `https://api.absenkuy.site`. Migrasi 001–013 berhasil pada database kosong di MariaDB 10.11.14, dan `/health/db` berhasil lewat HTTPS.
+- Affan menguji APK debug di HP fisik terhadap server tersebut dan melaporkan seluruh langkah lancar: registrasi, gabung dengan Kode UKM, persetujuan, pembuatan kegiatan, presensi GPS dengan selfie, notifikasi presensi, riwayat, pemulihan sesi, rekap, CSV, dan pembatasan antar-UKM.
+
 ## Belum diuji
 
-- HP fisik ke server, termasuk kamera, GPS, dan notifikasi.
-- Staging HTTPS dan database staging.
+- Lupa kata sandi dan hapus akun dari HP.
+- Pengingat kegiatan terjadwal di HP.
+- Build rilis (AAB).
 - MariaDB 10.4 bawaan XAMPP.

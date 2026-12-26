@@ -117,6 +117,8 @@ Semua rute utama dipasang pada [server.mjs](server.mjs). Mayoritas fitur memerlu
 
 Foto disimpan melalui [photo-store.mjs](src/storage/photo-store.mjs), dengan unggahan yang diatur [upload.mjs](src/storage/upload.mjs). Direktori upload lokal bukan file yang perlu dipush. Pengambilan bukti harus melewati endpoint dengan pemeriksaan akses, bukan membuka direktori upload sebagai file publik.
 
+Backup, pemulihan, tugas berkala, dan pembaruan server dijelaskan di [Operasional server](docs/operasional-server.md).
+
 ## Pengujian lokal dan batas bukti
 
 Dari `backend`, `npm test` menjalankan suite yang tersedia. Tes API tertentu memakai SQLite di memori sebagai harness. Hasil itu tidak menggantikan uji database utama MySQL. Untuk uji MySQL, atur `TEST_DB_HOST`, `TEST_DB_PORT`, `TEST_DB_USER`, dan `TEST_DB_PASSWORD` pada sesi terminal lokal dengan akun tes yang sesuai, lalu jalankan `npm test`.
