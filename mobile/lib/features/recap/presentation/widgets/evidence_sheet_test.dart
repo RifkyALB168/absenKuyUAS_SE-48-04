@@ -77,7 +77,8 @@ void main() {
     final participant = RecapParticipant(
       userId: 2,
       name: 'Budi',
-      email: 'budi@contoh.test',
+      username: 'budi',
+      nim: 'N1',
       status: RecapStatus.hadir,
       location: const RecapLocation(
         latitude: -6.9701,
@@ -127,7 +128,8 @@ void main() {
     final participant = RecapParticipant(
       userId: 3,
       name: 'Citra',
-      email: 'citra@contoh.test',
+      username: 'citra',
+      nim: 'N1',
       status: RecapStatus.izinDisetujui,
     );
 
@@ -164,7 +166,8 @@ void main() {
     final participant = RecapParticipant(
       userId: 2,
       name: 'Budi',
-      email: 'budi@contoh.test',
+      username: 'budi',
+      nim: 'N1',
       status: RecapStatus.hadir,
       location: const RecapLocation(
         latitude: -6.9701,

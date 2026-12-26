@@ -91,7 +91,7 @@ class _ExportButtonState extends State<_ExportButton> {
     }
   }
 
-  // CSV memuat email anggota, jadi salinannya tidak ditinggalkan di cache.
+  // CSV memuat identitas anggota, jadi salinannya tidak ditinggalkan di cache.
   Future<void> _share(String name, Uint8List bytes) async {
     final directory = Directory.systemTemp.createTempSync('rekap');
     try {

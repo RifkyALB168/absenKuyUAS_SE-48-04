@@ -115,7 +115,8 @@ class GroupJoinRequest extends Equatable {
     required this.id,
     required this.userId,
     required this.name,
-    required this.email,
+    required this.username,
+    required this.nim,
     required this.status,
     required this.requestedAt,
   });
@@ -124,11 +125,14 @@ class GroupJoinRequest extends Equatable {
   final int userId;
   final String name;
 
-  /// Identitas sementara sampai username/NIM tersedia dari migrasi akun.
-  final String email;
+  /// Null jika akun sudah dihapus.
+  final String? username;
+
+  /// Null jika akun lama belum melengkapi NIM.
+  final String? nim;
   final JoinRequestStatus status;
   final DateTime requestedAt;
 
   @override
-  List<Object?> get props => [id, userId, name, email, status, requestedAt];
+  List<Object?> get props => [id, userId, name, username, nim, status, requestedAt];
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/utils/account_identity.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../event/presentation/widgets/geofence_map_preview.dart';
 import '../../domain/recap.dart';
@@ -100,10 +101,12 @@ class _EvidenceSheet extends StatelessWidget {
               fontWeight: FontWeight.w700,
             ),
           ),
-          Text(
-            participant.email,
-            style: const TextStyle(color: AppColors.textSecondary),
-          ),
+          if (accountIdentity(participant.username, participant.nim)
+              case final identity?)
+            Text(
+              identity,
+              style: const TextStyle(color: AppColors.textSecondary),
+            ),
           const SizedBox(height: 16),
           if (participant.hasPhoto)
             EvidencePhoto(

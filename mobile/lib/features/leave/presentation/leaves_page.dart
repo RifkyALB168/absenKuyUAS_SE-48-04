@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/error/error.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/account_identity.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../group/domain/entities/ukm.dart';
 import '../../group/presentation/widgets/group_card.dart';
@@ -207,10 +208,12 @@ class _LeaveSheetState extends State<_LeaveSheet> {
               fontWeight: FontWeight.w700,
             ),
           ),
-          Text(
-            leave.email,
-            style: const TextStyle(color: AppColors.textSecondary),
-          ),
+          if (accountIdentity(leave.username, leave.nim)
+              case final identity?)
+            Text(
+              identity,
+              style: const TextStyle(color: AppColors.textSecondary),
+            ),
           const SizedBox(height: 16),
           EvidencePhoto(
             load: () => widget.repository.getEvidence(leave.id),

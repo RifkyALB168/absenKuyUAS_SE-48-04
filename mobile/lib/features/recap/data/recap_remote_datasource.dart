@@ -80,7 +80,8 @@ class RecapRemoteDataSource implements RecapRepository {
     return RecapParticipant(
       userId: json['user_id'] as int,
       name: json['name'] as String,
-      email: json['email'] as String,
+      username: json['username'] as String?,
+      nim: json['nim'] as String?,
       status: RecapStatus.fromKey(json['status'] as String),
       attendanceId: json['attendance_id'] as int?,
       recordedAt: recordedAt == null ? null : DateTime.parse(recordedAt),

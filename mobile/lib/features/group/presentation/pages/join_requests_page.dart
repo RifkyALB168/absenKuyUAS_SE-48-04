@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/account_identity.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../domain/entities/join_request.dart';
 import '../../domain/entities/ukm.dart';
@@ -221,13 +222,15 @@ class _RequestTile extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 2),
-            Text(
-              request.email,
-              style: const TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 13,
+            if (accountIdentity(request.username, request.nim)
+                case final identity?)
+              Text(
+                identity,
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 13,
+                ),
               ),
-            ),
             const SizedBox(height: 2),
             Text(
               'Diajukan $requestedAt',
