@@ -9,7 +9,9 @@
     "provision:ukm": "node scripts/provision-ukm.mjs",
     "backfill:join-code": "node scripts/backfill-join-codes.mjs",
     "seed:test-event": "node scripts/seed-test-event.mjs",
-    "reset:password": "node scripts/reset-user-password.mjs"
+    "access:manage": "node scripts/manage-access.mjs",
+    "recovery:issue": "node scripts/issue-recovery-code.mjs",
+    "migrate": "node scripts/migrate.mjs"
   },
   "keywords": [],
   "type": "module",

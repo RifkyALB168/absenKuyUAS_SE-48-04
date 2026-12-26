@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../data/database/database_helper.dart';
+import '../../data/repositories/http_auth_repository.dart';
 import '../../domain/repositories/auth_repository.dart';
 import 'login_page.dart';
 
@@ -34,7 +35,7 @@ class _ProfilePageState extends State<ProfilePage> {
         try {
           // Mencabut sesi di server. Jika gagal (mis. offline), pengguna
           // tetap keluar dari perangkat ini.
-          await (widget.repository ?? AuthRepository()).logout(token);
+          await (widget.repository ?? HttpAuthRepository()).logout(token);
         } on AuthApiException {
           // Diabaikan: sesi lokal tetap dihapus di bawah.
         }
@@ -62,7 +63,7 @@ class _ProfilePageState extends State<ProfilePage> {
         future: _session,
         builder: (context, snapshot) {
           final nama = snapshot.data?['nama']?.toString() ?? '';
-          final email = snapshot.data?['email']?.toString() ?? '';
+          final username = snapshot.data?['username']?.toString() ?? '';
 
           return ListView(
             padding: const EdgeInsets.all(24),
@@ -81,9 +82,9 @@ class _ProfilePageState extends State<ProfilePage> {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-              if (email.isNotEmpty) ...[
+              if (username.isNotEmpty) ...[
                 const SizedBox(height: 4),
-                Text(email, style: textTheme.bodyMedium),
+                Text(username, style: textTheme.bodyMedium),
               ],
               const SizedBox(height: 32),
               SizedBox(

@@ -1,10 +1,8 @@
 import 'dotenv/config';
 import express from 'express';
-
 import pool from './config/database.mjs';
 import { authenticate } from './src/auth/auth.middleware.mjs';
 import authRouter from './src/auth/auth.routes.mjs';
-import authPagesRouter from './src/auth/auth.pages.mjs';
 import {
   photoStore,
   upload as multer,
@@ -18,7 +16,11 @@ import { createJoinRequestsRouter } from './src/groups/join-requests.mjs';
 import { createRetiredInvitationsRouter } from './src/invitations/retired.mjs';
 import { createLeavesRouter } from './src/leaves/route.mjs';
 import { createRecapRouter } from './src/recap/route.mjs';
-import { deletionApiRouter, deletionPagesRouter } from './src/privacy/deletion.routes.mjs';
+import { createHealthRouter } from './src/health/route.mjs';
+import {
+  deletionApiRouter,
+  deletionPagesRouter,
+} from './src/privacy/deletion.routes.mjs';
 import { jsonErrorHandler } from './src/common/error-handler.mjs';
 
 const app = express();
@@ -32,9 +34,9 @@ app.set('trust proxy', Number(process.env.TRUST_PROXY ?? 0));
 
 // Route autentikasi.
 app.use('/auth', authRouter);
-app.use(authPagesRouter);
 app.use('/me', deletionApiRouter);
 app.use(deletionPagesRouter);
+
 // Router API utama.
 const apiRouter = express.Router();
 
@@ -58,6 +60,7 @@ registerHistoryRoutes(apiRouter, {
 
 // Daftarkan seluruh endpoint API.
 app.use(apiRouter);
+
 // Route UKM dan keanggotaan.
 // Kode UKM dan permintaan bergabung dipasang lebih dulu supaya
 // `/groups/lookup-code` tidak tertangkap route `/groups/:groupId`.
@@ -72,35 +75,8 @@ app.use(createRecapRouter({ authenticate, pool, photoStore }));
 // Pengajuan izin dan sakit.
 app.use(createLeavesRouter({ authenticate, multer, pool, photoStore }));
 
-// Pemeriksaan server.
-app.get('/health', (req, res) => {
-  res.status(200).json({
-    status: 'success',
-    message: 'absenKuy API is running',
-  });
-});
-
-// Pemeriksaan koneksi database.
-app.get('/health/db', async (req, res) => {
-  try {
-    const [rows] = await pool.query(
-      'SELECT DATABASE() AS database_name'
-    );
-
-    res.status(200).json({
-      status: 'success',
-      message: 'Database connection is healthy',
-      database: rows[0].database_name,
-    });
-  } catch (error) {
-    console.error('Database connection error:', error.message);
-
-    res.status(503).json({
-      status: 'error',
-      message: 'Database connection failed',
-    });
-  }
-});
+// Pemeriksaan server dan koneksi database.
+app.use(createHealthRouter({ pool }));
 
 // Penanganan error tak terduga dalam bentuk JSON.
 app.use(jsonErrorHandler);

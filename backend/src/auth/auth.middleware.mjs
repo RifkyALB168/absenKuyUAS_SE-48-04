@@ -1,10 +1,10 @@
+
 import jwt from 'jsonwebtoken';
 import { hashToken, sendError } from './auth.access.mjs';
 
 export { hashToken };
 
-// Middleware untuk memeriksa autentikasi pengguna.
-// Mengisi req.user = { id, nama, email, status, emailVerified, emailVerifiedAt }.
+// Memeriksa sesi dan status akun pada setiap permintaan.
 export async function authenticate(req, res, next) {
   const authorization = req.headers.authorization;
 
@@ -41,10 +41,13 @@ export async function authenticate(req, res, next) {
   }
 
   try {
-    // Sesi dan status akun diperiksa di database pada setiap permintaan,
-    // sehingga pencabutan sesi atau penangguhan akun langsung berlaku.
     const [rows] = await req.app.locals.pool.execute(
-      `SELECT u.id, u.name, u.email, u.status, u.email_verified_at
+      `SELECT
+         u.id,
+         u.name,
+         u.username,
+         u.nim,
+         u.status
        FROM sessions s
        JOIN users u ON u.id = s.user_id
        WHERE s.user_id = ?
@@ -63,20 +66,20 @@ export async function authenticate(req, res, next) {
     }
 
     const row = rows[0];
+
     if (row.status !== 'active') {
       return sendError(
         res, 403, 'ACCOUNT_INACTIVE',
-        'Akun tidak aktif. Hubungi pengelola UKM atau dukungan absenKuy.'
+        'Akun tidak aktif. Hubungi pengelola absenKuy.'
       );
     }
 
     req.user = {
       id: row.id,
       nama: row.name,
-      email: row.email,
+      username: row.username,
+      nim: row.nim,
       status: row.status,
-      emailVerified: row.email_verified_at != null,
-      emailVerifiedAt: row.email_verified_at ?? null,
     };
   } catch (error) {
     console.error('Authentication database error:', error.message);
@@ -88,23 +91,11 @@ export async function authenticate(req, res, next) {
   return next();
 }
 
-// Hanya akun dengan email terverifikasi. Pasang setelah authenticate.
-export function requireVerified(req, res, next) {
-  if (!req.user?.emailVerified) {
-    return sendError(
-      res, 403, 'EMAIL_NOT_VERIFIED',
-      'Verifikasi email diperlukan sebelum menggunakan fitur ini.'
-    );
-  }
-
-  return next();
-}
-
 function parseId(value) {
   return /^\d+$/.test(String(value)) ? Number(value) : null;
 }
 
-// Memeriksa keanggotaan aktif user pada UKM aktif. Hasilnya {role} atau null.
+// Memeriksa keanggotaan aktif pengguna pada UKM aktif.
 async function findActiveMembership(pool, userId, groupId) {
   const [rows] = await pool.execute(
     `SELECT m.role
@@ -121,16 +112,7 @@ async function findActiveMembership(pool, userId, groupId) {
   return rows[0] ?? null;
 }
 
-// Pemeriksaan umum: terverifikasi, anggota aktif UKM, dan (opsional) Pengurus.
 async function checkGroupAccess(req, res, groupId, pengurusOnly) {
-  if (!req.user?.emailVerified) {
-    sendError(
-      res, 403, 'EMAIL_NOT_VERIFIED',
-      'Verifikasi email diperlukan sebelum menggunakan fitur ini.'
-    );
-    return false;
-  }
-
   const membership = await findActiveMembership(
     req.app.locals.pool, req.user.id, groupId
   );
@@ -182,25 +164,18 @@ function groupGuard({ param, pengurusOnly }) {
   };
 }
 
-// Anggota atau Pengurus aktif pada UKM di parameter rute (default :groupId).
 export function requireGroupMember(param = 'groupId') {
   return groupGuard({ param, pengurusOnly: false });
 }
 
-// Pengurus aktif pada UKM di parameter rute (default :groupId).
 export function requireGroupPengurus(param = 'groupId') {
   return groupGuard({ param, pengurusOnly: true });
 }
 
-// Objek yang boleh diperiksa. Nama tabel dan kolom tidak berasal dari input.
-// Tambahkan resource lain di sini saat tabelnya sudah punya group_id.
 const GROUP_SCOPED_RESOURCES = {
   event: { sql: 'SELECT group_id FROM events WHERE id = ? LIMIT 1' },
 };
 
-// Menemukan UKM pemilik objek (mis. kegiatan), lalu memeriksa akses user
-// ke UKM tersebut. 404 jika objek tidak ada, 403 jika bukan hak user.
-// Mengisi req.membership dan req.objectGroupId.
 export function requireObjectInGroup({
   resource,
   idParam = 'id',

@@ -31,7 +31,7 @@ export function isParticipant(row, event) {
 /** Data rekap satu kegiatan, sumber bersama untuk layar dan CSV. */
 export async function loadRecap({ pool, event, now = new Date() }) {
   const [rows] = await pool.execute(
-    `SELECT u.id AS user_id, u.name, u.email, u.status AS user_status,
+    `SELECT u.id AS user_id, u.name, u.username, u.nim, u.status AS user_status,
             m.status AS member_status, m.joined_at, m.left_at,
             m.created_at AS member_since,
             a.id AS attendance_id, a.status, a.lat, a.lng,
@@ -67,7 +67,8 @@ function toParticipant(row, absentStatus) {
   return {
     user_id: row.user_id,
     name: row.name,
-    email: row.email,
+    username: row.username ?? null,
+    nim: row.nim ?? null,
     status,
     attendance_id: row.attendance_id ?? null,
     recorded_at: row.recorded_at ?? null,
@@ -94,11 +95,12 @@ export function recapToCsv({ event, summary, participants }) {
     ...Object.entries(statusLabels).map(([key, label]) => [label, summary[key]]),
     ['Total peserta', summary.total],
     [],
-    ['No', 'Nama', 'Email', 'Status', 'Waktu tercatat (WIB)', 'Jarak (m)'],
+    ['No', 'Nama', 'Username', 'NIM', 'Status', 'Waktu tercatat (WIB)', 'Jarak (m)'],
     ...participants.map((item, index) => [
       index + 1,
       item.name,
-      item.email,
+      item.username ?? '',
+      item.nim ?? '',
       statusLabels[item.status],
       item.recorded_at ? toWib(item.recorded_at) : '',
       item.location ? Math.round(item.location.distance_m) : '',

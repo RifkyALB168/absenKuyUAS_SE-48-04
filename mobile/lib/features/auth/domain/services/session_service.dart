@@ -1,4 +1,4 @@
-import '../../data/models/user_model.dart';
+import '../entities/auth_user.dart';
 import '../repositories/auth_repository.dart';
 
 // Penyimpanan sesi yang dibutuhkan SessionService (diimplementasi
@@ -6,10 +6,20 @@ import '../repositories/auth_repository.dart';
 abstract class SessionStorage {
   Future<Map<String, dynamic>?> getSession();
 
+  Future<void> saveSession({
+    required String token,
+    required int userId,
+    required String nama,
+    required String username,
+    String? nim,
+    String? expiresAt,
+    String loginMode,
+  });
+
   Future<void> updateProfile({
     required String nama,
-    required String email,
-    required bool emailVerified,
+    required String username,
+    required String? nim,
   });
 
   Future<void> replaceToken({required String token, String? expiresAt});
@@ -93,8 +103,8 @@ class SessionService {
 
       await storage.updateProfile(
         nama: profile.user.nama,
-        email: profile.user.email,
-        emailVerified: profile.user.emailVerified,
+        username: profile.user.username,
+        nim: profile.user.nim,
       );
 
       await _refreshIfNeeded(token, expiresAt);
@@ -105,7 +115,7 @@ class SessionService {
         profile: profile,
       );
     } on AuthApiException catch (error) {
-      if (_isSessionRejected(error)) {
+      if (error.isSessionRejected) {
         await storage.clearSession();
         return SessionCheck(status: SessionStatus.invalid, error: error);
       }
@@ -114,13 +124,6 @@ class SessionService {
       // belum terbukti salah, jadi tidak dihapus.
       return SessionCheck(status: SessionStatus.unreachable, error: error);
     }
-  }
-
-  // Hanya penolakan eksplisit dari server yang menghapus sesi.
-  bool _isSessionRejected(AuthApiException error) {
-    if (error.isNetworkError) return false;
-    if (error.statusCode == 401) return true;
-    return error.statusCode == 403 && error.code == 'ACCOUNT_INACTIVE';
   }
 
   Future<void> _refreshIfNeeded(String token, DateTime? expiresAt) async {
@@ -133,7 +136,9 @@ class SessionService {
         token: renewed.token,
         expiresAt: renewed.expiresAt,
       );
-    } on AuthApiException {
+    } on AuthApiException catch (error) {
+      // Token dicabut di antara dua permintaan, mis. karena reset kata sandi.
+      if (error.isSessionRejected) rethrow;
       // Token lama masih sah; coba lagi pada pembukaan berikutnya.
     }
   }

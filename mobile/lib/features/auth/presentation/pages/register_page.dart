@@ -2,10 +2,15 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../data/repositories/http_auth_repository.dart';
+import '../../domain/identity_rules.dart';
 import '../../domain/repositories/auth_repository.dart';
+import 'save_recovery_code_page.dart';
 
 class RegisterPage extends StatefulWidget {
-  const RegisterPage({super.key});
+  const RegisterPage({super.key, this.repository});
+
+  final AuthRepository? repository;
 
   @override
   State<RegisterPage> createState() => _RegisterPageState();
@@ -13,10 +18,12 @@ class RegisterPage extends StatefulWidget {
 
 class _RegisterPageState extends State<RegisterPage> {
   final namaController = TextEditingController();
-  final emailController = TextEditingController();
+  final usernameController = TextEditingController();
+  final nimController = TextEditingController();
   final passwordController = TextEditingController();
 
-  final AuthRepository authRepository = AuthRepository();
+  late final AuthRepository authRepository =
+      widget.repository ?? HttpAuthRepository();
 
   bool isPasswordVisible = false;
   bool isLoading = false;
@@ -24,7 +31,8 @@ class _RegisterPageState extends State<RegisterPage> {
   @override
   void dispose() {
     namaController.dispose();
-    emailController.dispose();
+    usernameController.dispose();
+    nimController.dispose();
     passwordController.dispose();
     super.dispose();
   }
@@ -34,7 +42,8 @@ class _RegisterPageState extends State<RegisterPage> {
     final navigator = Navigator.of(context);
 
     final nama = namaController.text.trim();
-    final email = emailController.text.trim();
+    final username = usernameController.text.trim();
+    final nim = nimController.text.trim();
     final password = passwordController.text;
 
     // Validasi nama.
@@ -47,23 +56,31 @@ class _RegisterPageState extends State<RegisterPage> {
       return;
     }
 
-    // Validasi email.
-    if (email.isEmpty ||
-        !email.contains('@') ||
-        !email.contains('.')) {
+    // Validasi username.
+    if (!usernamePattern.hasMatch(username)) {
       messenger.showSnackBar(
         const SnackBar(
-          content: Text('Masukkan email yang valid!'),
+          content: Text('Username harus 3-50 karakter tanpa spasi!'),
+        ),
+      );
+      return;
+    }
+
+    // Validasi NIM.
+    if (!nimPattern.hasMatch(nim)) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('NIM harus 3-30 karakter tanpa spasi!'),
         ),
       );
       return;
     }
 
     // Validasi password.
-    if (password.length < 6) {
+    if (password.length < minPasswordLength) {
       messenger.showSnackBar(
         const SnackBar(
-          content: Text('Password minimal 6 karakter!'),
+          content: Text('Password minimal $minPasswordLength karakter!'),
         ),
       );
       return;
@@ -74,19 +91,31 @@ class _RegisterPageState extends State<RegisterPage> {
     });
 
     try {
-      await authRepository.register(
+      final registration = await authRepository.register(
         nama: nama,
-        email: email,
+        username: username,
+        nim: nim,
         password: password,
       );
 
       if (!mounted) return;
 
-      navigator.pop();
-
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Registrasi berhasil! Silakan login.'),
+      // Kode hanya tampil sekali, jadi layar ini harus dikonfirmasi dulu
+      // sebelum kembali ke Login.
+      await navigator.pushReplacement<void, void>(
+        MaterialPageRoute<void>(
+          builder: (pageContext) => SaveRecoveryCodePage(
+            code: registration.recoveryCode,
+            doneLabel: 'Lanjutkan ke Login',
+            onDone: () {
+              Navigator.of(pageContext).pop();
+              messenger.showSnackBar(
+                const SnackBar(
+                  content: Text('Registrasi berhasil! Silakan login.'),
+                ),
+              );
+            },
+          ),
         ),
       );
     } on AuthApiException catch (error) {
@@ -188,7 +217,7 @@ class _RegisterPageState extends State<RegisterPage> {
               const SizedBox(height: 20),
 
               const Text(
-                'Email',
+                'Username',
                 style: TextStyle(
                   fontWeight: FontWeight.w600,
                 ),
@@ -197,11 +226,38 @@ class _RegisterPageState extends State<RegisterPage> {
               const SizedBox(height: 8),
 
               TextField(
-                controller: emailController,
-                keyboardType: TextInputType.emailAddress,
+                controller: usernameController,
+                autocorrect: false,
+                enableSuggestions: false,
                 decoration: const InputDecoration(
-                  hintText: 'Masukkan email',
-                  prefixIcon: Icon(Icons.email_outlined),
+                  hintText: 'Masukkan username',
+                  helperText: 'Huruf, angka, titik, garis bawah, atau tanda hubung. Dipakai untuk masuk.',
+                  helperMaxLines: 2,
+                  prefixIcon: Icon(Icons.alternate_email),
+                  border: OutlineInputBorder(),
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              const Text(
+                'NIM',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+
+              const SizedBox(height: 8),
+
+              TextField(
+                controller: nimController,
+                autocorrect: false,
+                enableSuggestions: false,
+                decoration: const InputDecoration(
+                  hintText: 'Masukkan NIM',
+                  helperText: 'Identitas mahasiswa untuk Pengurus UKM, bukan untuk reset sandi.',
+                  helperMaxLines: 2,
+                  prefixIcon: Icon(Icons.badge_outlined),
                   border: OutlineInputBorder(),
                 ),
               ),

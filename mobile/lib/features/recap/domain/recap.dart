@@ -89,7 +89,8 @@ class RecapParticipant extends Equatable {
   const RecapParticipant({
     required this.userId,
     required this.name,
-    required this.email,
+    required this.username,
+    required this.nim,
     required this.status,
     this.attendanceId,
     this.recordedAt,
@@ -99,7 +100,11 @@ class RecapParticipant extends Equatable {
 
   final int userId;
   final String name;
-  final String email;
+  /// Null jika akun sudah dihapus.
+  final String? username;
+
+  /// Null jika akun lama belum melengkapi NIM.
+  final String? nim;
   final RecapStatus status;
   final int? attendanceId;
   final DateTime? recordedAt;
@@ -110,7 +115,8 @@ class RecapParticipant extends Equatable {
   List<Object?> get props => [
     userId,
     name,
-    email,
+    username,
+    nim,
     status,
     attendanceId,
     recordedAt,

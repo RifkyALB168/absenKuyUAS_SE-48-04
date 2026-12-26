@@ -116,6 +116,9 @@ test('rekap memuat peserta, jumlah, dan titik lokasi', async () => {
   assert.equal(budi.attendance_id, 7);
   assert.ok(Math.abs(Date.parse(budi.recorded_at) - fromNow(-2.5)) < 5000);
   assert.equal(data.participants[0].location, null);
+  assert.equal(budi.username, 'budi');
+  assert.equal(budi.nim, 'NIM2');
+  assert.equal('email' in budi, false);
   assert.equal(JSON.stringify(data).includes('foto-budi'), false);
 });
 
@@ -227,8 +230,34 @@ test('CSV memuat peserta dan jumlah yang sama dengan layar', async () => {
   assert.equal(text, recapToCsv(data));
   assert.match(text, /\r\nHadir,1\r\n/);
   assert.match(text, /\r\nTidak hadir,1\r\nTotal peserta,2\r\n/);
-  assert.match(text, /\r\n1,arif,arif@contoh\.test,Tidak hadir,,\r\n/);
-  assert.match(text, /\r\n2,budi,budi@contoh\.test,Hadir,\d{4}-[\d-]+ [\d:]+,12\r\n/);
+  assert.match(text, /\r\n1,arif,arif,NIM1,Tidak hadir,,\r\n/);
+  assert.match(text, /\r\n2,budi,budi,NIM2,Hadir,\d{4}-[\d-]+ [\d:]+,12\r\n/);
+});
+
+test('akun tanpa NIM dan akun terhapus tetap tampil di rekap dan CSV', async () => {
+  await addAttendance(7, 1, ids.budi);
+  try {
+    await api.pool.query("UPDATE users SET nim = NULL WHERE id = 1");
+    await api.pool.query(
+      `UPDATE users SET name = 'Akun dihapus', username = NULL, nim = NULL,
+         email = NULL, status = 'deleted' WHERE id = 2`,
+    );
+    const [deleted, arif] = (await recap()).participants;
+    assert.equal(arif.nim, null);
+    assert.deepEqual(
+      [deleted.name, deleted.username, deleted.nim, deleted.status],
+      ['Akun dihapus', null, null, 'hadir'],
+    );
+    const csv = await (await api.fetch('arif', '/events/1/attendances.csv')).text();
+    assert.match(csv, /,Akun dihapus,,,Hadir,/);
+    assert.doesNotMatch(csv, /null|undefined/);
+  } finally {
+    await api.pool.query("UPDATE users SET nim = 'NIM1' WHERE id = 1");
+    await api.pool.query(
+      `UPDATE users SET name = 'budi', username = 'budi', nim = 'NIM2',
+         status = 'active' WHERE id = 2`,
+    );
+  }
 });
 
 test('CSV aman dari rumus, koma, dan kutip serta memakai WIB', () => {
@@ -240,10 +269,10 @@ test('CSV aman dari rumus, koma, dan kutip serta memakai WIB', () => {
     },
     summary: { total: 1 },
     participants: [
-      { name: '=HYPERLINK("x")', email: '+a@b.c', status: 'hadir', recorded_at: null },
+      { name: '=HYPERLINK("x")', username: 'budi', nim: '+62', status: 'hadir', recorded_at: null },
     ],
   });
   assert.ok(text.includes('Kegiatan,"Rapat, ""Pleno"""'));
   assert.ok(text.includes('2026-12-02 01:00,2026-12-02 02:00'));
-  assert.ok(text.includes(`"'=HYPERLINK(""x"")",'+a@b.c,Hadir`));
+  assert.ok(text.includes(`"'=HYPERLINK(""x"")",budi,'+62,Hadir`));
 });

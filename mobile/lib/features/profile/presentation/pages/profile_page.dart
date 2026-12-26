@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../data/database/database_helper.dart';
+import '../../../auth/data/repositories/http_auth_repository.dart';
 import '../../../auth/presentation/pages/login_page.dart';
+import '../../../auth/presentation/pages/renew_recovery_code_page.dart';
 import '../../data/datasources/profile_remote_datasource.dart';
 import '../../domain/repositories/profile_repository.dart';
 import 'privacy_deletion_page.dart';
@@ -27,7 +29,8 @@ class ProfilePage extends StatefulWidget {
 
 class _ProfilePageState extends State<ProfilePage> {
   String _name = 'Anggota absenKuy';
-  String _email = '-';
+  String _username = '-';
+  String? _nim;
   bool _isLoggingOut = false;
 
   @override
@@ -42,10 +45,12 @@ class _ProfilePageState extends State<ProfilePage> {
           await (widget.sessionLoader ?? DatabaseHelper.instance.getSession)();
       if (!mounted || session == null) return;
       final nama = session['nama']?.toString().trim();
-      final email = session['email']?.toString().trim();
+      final username = session['username']?.toString().trim();
+      final nim = session['nim']?.toString().trim();
       setState(() {
         if (nama != null && nama.isNotEmpty) _name = nama;
-        if (email != null && email.isNotEmpty) _email = email;
+        if (username != null && username.isNotEmpty) _username = username;
+        if (nim != null && nim.isNotEmpty) _nim = nim;
       });
     } catch (_) {
       // Abaikan jika penyimpanan sesi belum tersedia (mis. saat widget test).
@@ -58,6 +63,19 @@ class _ProfilePageState extends State<ProfilePage> {
         builder: (_) => PrivacyDeletionPage(
           repository: widget.repository,
           onReauthenticate: widget.onReauthenticate,
+        ),
+      ),
+    );
+  }
+
+  void _openRecoveryCode() {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (pageContext) => RenewRecoveryCodePage(
+          repository: HttpAuthRepository(),
+          storage: DatabaseHelper.instance,
+          onDone: () => Navigator.of(pageContext).pop(),
+          onSessionRejected: _returnToLogin,
         ),
       ),
     );
@@ -119,7 +137,10 @@ class _ProfilePageState extends State<ProfilePage> {
       // Tetap lanjutkan pembersihan sesi lokal agar pengguna tidak terjebak.
     }
     if (!mounted) return;
+    await _returnToLogin();
+  }
 
+  Future<void> _returnToLogin() async {
     if (widget.onReauthenticate != null) {
       widget.onReauthenticate!();
       return;
@@ -162,18 +183,10 @@ class _ProfilePageState extends State<ProfilePage> {
             children: [
               _buildAccountCard(),
               const SizedBox(height: 20),
-              const Padding(
-                padding: EdgeInsets.only(left: 4, bottom: 8),
-                child: Text(
-                  'PRIVASI & DATA',
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.6,
-                  ),
-                ),
-              ),
+              _buildSectionLabel('KEAMANAN AKUN'),
+              _buildSecuritySection(),
+              const SizedBox(height: 20),
+              _buildSectionLabel('PRIVASI & DATA'),
               _buildPrivacySection(),
               const SizedBox(height: 24),
               ConstrainedBox(
@@ -260,7 +273,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  _email,
+                  _nim == null ? '@$_username' : '@$_username · NIM $_nim',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -272,6 +285,63 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildSectionLabel(String label) => Padding(
+    padding: const EdgeInsets.only(left: 4, bottom: 8),
+    child: Text(
+      label,
+      style: const TextStyle(
+        color: AppColors.textSecondary,
+        fontSize: 12,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0.6,
+      ),
+    ),
+  );
+
+  Widget _buildSecuritySection() {
+    return Material(
+      clipBehavior: Clip.antiAlias,
+      color: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+        side: const BorderSide(color: AppColors.border),
+      ),
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+        leading: Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            color: AppColors.primaryTint,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: const Icon(
+            Icons.key_outlined,
+            color: AppColors.primary,
+            size: 20,
+          ),
+        ),
+        title: const Text(
+          'Kode Pemulihan Pribadi',
+          style: TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        subtitle: const Text(
+          'Buat kode baru (kode lama otomatis nonaktif)',
+          style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+        ),
+        trailing: const Icon(
+          Icons.chevron_right_rounded,
+          color: AppColors.textSecondary,
+        ),
+        onTap: _openRecoveryCode,
       ),
     );
   }

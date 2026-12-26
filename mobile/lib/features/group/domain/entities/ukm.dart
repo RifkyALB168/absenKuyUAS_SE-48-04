@@ -35,18 +35,23 @@ class UkmMember extends Equatable {
   const UkmMember({
     required this.userId,
     required this.name,
-    required this.email,
+    required this.username,
+    required this.nim,
     required this.role,
   });
 
   final int userId;
   final String name;
-  final String email;
+  /// Null jika akun sudah dihapus.
+  final String? username;
+
+  /// Null jika akun lama belum melengkapi NIM.
+  final String? nim;
   final UkmRole role;
 
   /// Akses Pengurus hanya diubah Admin di server.
   bool get canBeRevoked => role == UkmRole.anggota;
 
   @override
-  List<Object?> get props => [userId, name, email, role];
+  List<Object?> get props => [userId, name, username, nim, role];
 }

@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-import '../../data/models/user_model.dart';
+import '../../domain/entities/auth_user.dart';
 
 abstract class LoginEvent extends Equatable {
   const LoginEvent();
@@ -9,14 +9,14 @@ abstract class LoginEvent extends Equatable {
   List<Object?> get props => [];
 }
 
-// Dipanggil ketika pengguna mengetik email.
-class LoginEmailChanged extends LoginEvent {
-  final String email;
+// Dipanggil ketika pengguna mengetik username.
+class LoginUsernameChanged extends LoginEvent {
+  final String username;
 
-  const LoginEmailChanged(this.email);
+  const LoginUsernameChanged(this.username);
 
   @override
-  List<Object?> get props => [email];
+  List<Object?> get props => [username];
 }
 
 // Dipanggil ketika pengguna mengetik password.

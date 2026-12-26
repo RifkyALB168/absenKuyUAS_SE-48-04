@@ -1,26 +1,29 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../data/database/database_helper.dart';
+import '../../data/repositories/http_auth_repository.dart';
+import '../../domain/identity_rules.dart';
 import '../../domain/repositories/auth_repository.dart';
+import '../../domain/services/session_service.dart';
 import 'login_event.dart';
 import 'login_state.dart';
 
 class LoginBloc extends Bloc<LoginEvent, LoginState> {
   final AuthRepository authRepository;
-  final DatabaseHelper databaseHelper;
+  final SessionStorage storage;
 
   LoginBloc({
     AuthRepository? repository,
-    DatabaseHelper? database,
-  })  : authRepository = repository ?? AuthRepository(),
-        databaseHelper = database ?? DatabaseHelper.instance,
+    SessionStorage? storage,
+  })  : authRepository = repository ?? HttpAuthRepository(),
+        storage = storage ?? DatabaseHelper.instance,
         super(const LoginState()) {
-    // Ketika email berubah.
-    on<LoginEmailChanged>((event, emit) {
+    // Ketika username berubah.
+    on<LoginUsernameChanged>((event, emit) {
       emit(
         state.copyWith(
-          email: event.email,
-          clearEmailError: true,
+          username: event.username,
+          clearUsernameError: true,
           clearLoginError: true,
           status: LoginStatus.initial,
         ),
@@ -72,16 +75,14 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
     on<LoginSubmitted>((event, emit) async {
       final currentState = state;
 
-      String? emailError;
+      String? usernameError;
       String? passwordError;
 
-      // Validasi email.
-      if (currentState.email.trim().isEmpty) {
-        emailError = 'Email tidak boleh kosong';
-      } else if (!RegExp(
-        r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
-      ).hasMatch(currentState.email.trim())) {
-        emailError = 'Format email tidak valid';
+      // Validasi username.
+      if (currentState.username.trim().isEmpty) {
+        usernameError = 'Username tidak boleh kosong';
+      } else if (!usernamePattern.hasMatch(currentState.username.trim())) {
+        usernameError = 'Username 3-50 karakter tanpa spasi';
       }
 
       // Validasi password.
@@ -92,10 +93,10 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
       }
 
       // Jika terdapat kesalahan input.
-      if (emailError != null || passwordError != null) {
+      if (usernameError != null || passwordError != null) {
         emit(
           currentState.copyWith(
-            emailError: emailError,
+            usernameError: usernameError,
             passwordError: passwordError,
             clearLoginError: true,
             status: LoginStatus.validationFailure,
@@ -107,7 +108,7 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
       // Memulai proses login.
       emit(
         currentState.copyWith(
-          clearEmailError: true,
+          clearUsernameError: true,
           clearPasswordError: true,
           clearLoginError: true,
           status: LoginStatus.loading,
@@ -117,27 +118,26 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
       try {
         // Memeriksa akun melalui backend sesuai pilihan Anggota/UKM.
         final result = await authRepository.login(
-          currentState.email.trim(),
+          currentState.username.trim(),
           currentState.password,
           mode: currentState.mode,
         );
 
         // Menyimpan token dan data pengguna ke SQLite.
-        await databaseHelper.saveSession(
+        await this.storage.saveSession(
           token: result.token,
           userId: result.user.id,
           nama: result.user.nama,
-          email: result.user.email,
+          username: result.user.username,
+          nim: result.user.nim,
           expiresAt: result.expiresAt,
           loginMode: result.loginAs.apiValue,
-          emailVerified: result.user.emailVerified,
         );
 
         // Login berhasil. `state.mode` menjadi dasar routing Beranda/Kelola UKM.
         emit(
           state.copyWith(
-            emailVerified: result.user.emailVerified,
-            clearEmailError: true,
+            clearUsernameError: true,
             clearPasswordError: true,
             clearLoginError: true,
             status: LoginStatus.authenticated,

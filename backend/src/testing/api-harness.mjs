@@ -24,9 +24,10 @@ export async function startApi({ users, mount }) {
   const tokens = {};
   for (const [name, id] of Object.entries(users)) {
     await pool.execute(
-      `INSERT INTO users (id, name, email, password_hash, email_verified_at)
-       VALUES (?, ?, ?, 'x', '2026-01-01 00:00:00')`,
-      [id, name, `${name}@contoh.test`],
+      `INSERT INTO users
+         (id, name, username, nim, email, password_hash, email_verified_at)
+       VALUES (?, ?, ?, ?, ?, 'x', '2026-01-01 00:00:00')`,
+      [id, name, name.toLowerCase(), `NIM${id}`, `${name}@contoh.test`],
     );
     tokens[name] = jwt.sign({ sub: String(id) }, process.env.JWT_SECRET);
     await pool.execute(
@@ -65,6 +66,7 @@ export async function startApi({ users, mount }) {
 
   return {
     pool,
+    baseUrl,
     /** Respons mentah untuk jawaban yang bukan JSON. */
     fetch: request,
     async call(...args) {
@@ -114,8 +116,10 @@ function createSqlitePool() {
   // Semua pemanggil memakai format ISO UTC yang sama.
   db.function('DATE_FORMAT', (value, _format) => value && `${value.replace(' ', 'T')}Z`);
   db.exec(`
-    CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, email TEXT,
-      password_hash TEXT, status TEXT DEFAULT 'active', email_verified_at TEXT);
+    CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT,
+      username TEXT UNIQUE, nim TEXT UNIQUE, email TEXT,
+      password_hash TEXT, status TEXT DEFAULT 'active',
+      email_verified_at TEXT, password_changed_at TEXT);
     CREATE TABLE sessions (user_id INTEGER, token_hash TEXT, expires_at TEXT,
       revoked_at TEXT);
     CREATE TABLE user_groups (id INTEGER PRIMARY KEY, name TEXT,
@@ -142,6 +146,36 @@ function createSqlitePool() {
     CREATE TABLE group_invitations (id INTEGER PRIMARY KEY AUTOINCREMENT,
       group_id INTEGER, email TEXT, token_hash TEXT UNIQUE, expires_at TEXT,
       accepted_at TEXT, revoked_at TEXT, invited_by INTEGER, created_at TEXT);
+    CREATE TABLE account_recovery_codes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      code_hash TEXT NOT NULL UNIQUE,
+      code_type TEXT NOT NULL DEFAULT 'personal',
+      expires_at TEXT,
+      used_at TEXT,
+      revoked_at TEXT,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE INDEX idx_recovery_codes_user
+      ON account_recovery_codes(user_id);
+    CREATE INDEX idx_recovery_codes_expiry
+      ON account_recovery_codes(expires_at);
+    CREATE TABLE account_recovery_audit (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER,
+      actor_type TEXT NOT NULL,
+      actor_identifier TEXT NOT NULL,
+      action TEXT NOT NULL,
+      reason TEXT,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE TABLE access_audit (id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER, group_id INTEGER, actor_identifier TEXT, action TEXT,
+      reason TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+    CREATE INDEX idx_recovery_audit_user
+      ON account_recovery_audit(user_id);
+    CREATE INDEX idx_recovery_audit_created
+      ON account_recovery_audit(created_at);
   `);
 
   // mysql2 mengembalikan kolom DATETIME sebagai Date.

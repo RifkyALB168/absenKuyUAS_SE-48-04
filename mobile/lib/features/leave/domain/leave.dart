@@ -33,7 +33,8 @@ class LeaveRequest extends Equatable {
     required this.reason,
     required this.status,
     required this.name,
-    required this.email,
+    required this.username,
+    required this.nim,
     required this.eventTitle,
     required this.windowOpen,
     required this.submittedAt,
@@ -44,7 +45,11 @@ class LeaveRequest extends Equatable {
   final String reason;
   final LeaveStatus status;
   final String name;
-  final String email;
+  /// Null jika akun sudah dihapus.
+  final String? username;
+
+  /// Null jika akun lama belum melengkapi NIM.
+  final String? nim;
   final String eventTitle;
   final DateTime windowOpen;
   final DateTime submittedAt;
@@ -56,7 +61,8 @@ class LeaveRequest extends Equatable {
     reason,
     status,
     name,
-    email,
+    username,
+    nim,
     eventTitle,
     windowOpen,
     submittedAt,

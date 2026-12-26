@@ -401,6 +401,26 @@ test(
       Array.from({ length: 5 }, () => submit('budi', codes.a)),
     );
     for (const res of results) assert.ok([200, 201].includes(res.status));
+    assert.equal(results.filter((res) => res.status === 201).length, 1);
     assert.equal(await requestCount(), 1);
+  },
+);
+
+test(
+  'pengajuan ulang saat disetujui tidak mengembalikan anggota ke antrean',
+  { skip: useMysql ? false : 'Butuh MySQL untuk transaksi serentak' },
+  async () => {
+    const { id } = (await submit('budi', codes.a)).body.data;
+    const [approval, ...repeats] = await Promise.all([
+      decide('arif', groups.a, id, 'approved'),
+      ...Array.from({ length: 4 }, () => submit('budi', codes.a)),
+    ]);
+    assert.equal(approval.status, 200);
+    for (const res of repeats) assert.ok([200, 409].includes(res.status));
+    const [[request]] = await api.pool.query(
+      'SELECT status FROM group_join_requests WHERE id = ' + Number(id),
+    );
+    assert.equal(request.status, 'approved');
+    assert.deepEqual(await membership(ids.budi), [{ role: 'user', status: 'active' }]);
   },
 );

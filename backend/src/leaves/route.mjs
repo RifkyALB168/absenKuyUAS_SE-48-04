@@ -1,5 +1,4 @@
 import express from 'express';
-
 import { imageType, maxPhotoBytes } from '../attendance/route.mjs';
 import { jsonErrorHandler } from '../common/error-handler.mjs';
 import { createRequirePengurus, isValidId } from '../groups/access.mjs';
@@ -37,7 +36,7 @@ export function createLeavesRouter({ authenticate, multer, pool, photoStore }) {
     createRequirePengurus({ pool }),
     async (req, res) => {
       const [rows] = await pool.execute(
-        `SELECT l.id, l.type, l.reason, a.status, u.name, u.email,
+        `SELECT l.id, l.type, l.reason, a.status, u.name, u.username, u.nim,
                 e.title AS event_title,
                 DATE_FORMAT(e.window_open, '%Y-%m-%dT%H:%i:%sZ') AS window_open,
                 DATE_FORMAT(l.created_at, '%Y-%m-%dT%H:%i:%sZ') AS submitted_at
@@ -121,8 +120,8 @@ export function createLeavesRouter({ authenticate, multer, pool, photoStore }) {
   return router;
 }
 
-function createSubmitHandler({ pool, photoStore }) {
-  return async (req, res) => {
+export function createSubmitHandler({ pool, photoStore }) {
+    return async (req, res) => {
     const { id: eventId } = req.params;
     const requestId = req.get('Idempotency-Key');
     if (!isValidId(eventId) || !/^[a-f0-9]{32}$/.test(requestId ?? '')) {
@@ -157,7 +156,6 @@ function createSubmitHandler({ pool, photoStore }) {
                JOIN memberships m ON m.group_id = g.id AND m.user_id = ?
                     AND m.status = 'active'
                JOIN users u ON u.id = m.user_id AND u.status = 'active'
-                    AND u.email_verified_at IS NOT NULL
               WHERE e.id = ? AND e.status = 'published'
                 FOR UPDATE`,
             [req.user.id, eventId],

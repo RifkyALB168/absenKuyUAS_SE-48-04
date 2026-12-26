@@ -7,7 +7,6 @@ import '../../../../core/widgets/widgets.dart';
 import '../../../../data/database/database_helper.dart';
 import '../../../auth/presentation/pages/login_page.dart';
 import '../../data/datasources/profile_remote_datasource.dart';
-import '../../domain/entities/deletion_request.dart';
 import '../../domain/repositories/profile_repository.dart';
 import '../bloc/account_deletion_cubit.dart';
 import '../bloc/account_deletion_state.dart';
@@ -29,7 +28,8 @@ class PrivacyDeletionPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider<AccountDeletionCubit>(
       create: (_) =>
-          AccountDeletionCubit(repository ?? const ProfileRemoteDataSource()),
+          AccountDeletionCubit(repository ?? const ProfileRemoteDataSource())
+            ..load(),
       child: _PrivacyDeletionView(
         onReauthenticate: onReauthenticate,
         onOpenPrivacyPolicy: onOpenPrivacyPolicy,
@@ -52,7 +52,7 @@ class _PrivacyDeletionView extends StatefulWidget {
 }
 
 class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
-  String? _lastReason;
+  String _lastCode = '';
 
   static const _impacts = [
     (
@@ -61,11 +61,11 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
     ),
     (
       Icons.no_photography_outlined,
-      '2. Riwayat presensi dan bukti foto pribadi akan dihapus',
+      '2. Nama, username, NIM, foto selfie, lokasi, dan alasan izin akan dihapus',
     ),
     (
       Icons.fact_check_outlined,
-      '3. Data audit kepengurusan tertentu tetap disimpan sesuai ketentuan organisasi',
+      '3. Status dan waktu presensi tetap disimpan tanpa identitas untuk rekap UKM',
     ),
   ];
 
@@ -96,66 +96,49 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
     final cubit = context.read<AccountDeletionCubit>();
     if (!cubit.state.canSubmit) return;
 
-    var draftReason = _lastReason ?? '';
-    final confirmedReason = await showDialog<String>(
+    final code = await showDialog<String>(
+      context: context,
+      builder: (_) => const _RecoveryCodeDialog(),
+    );
+    if (code == null || !mounted) return;
+    _lastCode = code;
+    await cubit.submit(recoveryCode: code);
+  }
+
+  Future<void> _confirmCancel(AccountDeletionCubit cubit) async {
+    final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Konfirmasi Penghapusan Akun'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Tindakan ini bersifat permanen dan tidak dapat dibatalkan. '
-                'Profil, akses UKM, dan bukti presensi pribadi Anda akan '
-                'dijadwalkan untuk dihapus.',
-                style: TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 13.5,
-                  height: 1.45,
-                ),
-              ),
-              const SizedBox(height: 14),
-              TextFormField(
-                initialValue: draftReason,
-                onChanged: (value) => draftReason = value,
-                maxLines: 3,
-                maxLength: 200,
-                textInputAction: TextInputAction.done,
-                decoration: InputDecoration(
-                  labelText: 'Alasan penghapusan (opsional)',
-                  hintText: 'Contoh: Sudah lulus atau tidak aktif di UKM',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(AppTheme.controlRadius),
-                  ),
-                ),
-              ),
-            ],
-          ),
+        title: const Text('Batalkan Penghapusan?'),
+        content: const Text(
+          'Akun Anda tetap aktif. Kode pemulihan sudah terpakai, jadi buat '
+          'kode baru di Profil setelah ini.',
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Batal'),
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Tutup'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.errorText,
-              foregroundColor: AppColors.surface,
-            ),
-            onPressed: () =>
-                Navigator.of(dialogContext).pop(draftReason.trim()),
-            child: const Text('Ya, Ajukan'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Ya, Batalkan'),
           ),
         ],
       ),
     );
-
-    if (confirmedReason == null || !mounted) return;
-    _lastReason = confirmedReason.isEmpty ? null : confirmedReason;
-    await cubit.submit(reason: _lastReason);
+    if (confirmed != true) return;
+    await cubit.cancel();
+    if (!mounted || cubit.isClosed || cubit.state.failure != null) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(content: Text('Penghapusan akun dibatalkan.')),
+      );
   }
+
+  Future<void> _retry(AccountDeletionCubit cubit) => cubit.state.isScheduled
+      ? cubit.cancel()
+      : cubit.submit(recoveryCode: _lastCode);
 
   Future<void> _exitToLogin() async {
     if (widget.onReauthenticate != null) {
@@ -177,9 +160,8 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
       listenWhen: (previous, current) =>
           current.status == AccountDeletionStatus.error &&
           current.failure != null &&
-          !current.failure!.isOffline &&
+          (!current.failure!.isOffline || current.isScheduled) &&
           !current.failure!.isUnauthorized &&
-          !current.isAlreadyRequested &&
           current.failure != previous.failure,
       listener: (context, state) {
         final failure = state.failure!;
@@ -192,7 +174,7 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
               action: failure.canRetry
                   ? SnackBarAction(
                       label: 'Coba Lagi',
-                      onPressed: () => cubit.submit(reason: _lastReason),
+                      onPressed: () => _retry(cubit),
                     )
                   : null,
             ),
@@ -204,7 +186,7 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
         final isUnauthorized =
             state.status == AccountDeletionStatus.error &&
             (failure?.isUnauthorized ?? false);
-        final isSubmitted = state.status == AccountDeletionStatus.submitted;
+        final isSubmitted = state.isScheduled;
         final showBottomBar = !isUnauthorized && !isSubmitted;
 
         return PopScope(
@@ -264,7 +246,7 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
                     onReauthenticate: _exitToLogin,
                   )
                 : isSubmitted
-                ? _buildSubmittedView(context, state.result)
+                ? _buildScheduledView(state, cubit)
                 : _buildFormBody(context, state, cubit),
             bottomNavigationBar: showBottomBar
                 ? _buildBottomBar(context, state)
@@ -290,7 +272,7 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
       children: [
         if (showOfflineBanner)
           AppOfflineBanner(
-            onRetry: () => cubit.submit(reason: _lastReason),
+            onRetry: () => _retry(cubit),
           ),
         Expanded(
           child: SingleChildScrollView(
@@ -298,17 +280,13 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (state.isAlreadyRequested && failure != null) ...[
-                  _buildAlreadyRequestedBanner(failure.message),
-                  const SizedBox(height: 12),
-                ],
                 _buildRetentionCard(context),
                 const SizedBox(height: 16),
                 _buildImpactCard(),
                 const SizedBox(height: 16),
                 _buildConsentCard(
                   checked: state.consentChecked,
-                  enabled: !state.isSubmitting && !state.isAlreadyRequested,
+                  enabled: !state.isSubmitting,
                   onToggle: () => cubit.setConsent(!state.consentChecked),
                 ),
               ],
@@ -319,43 +297,11 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
     );
   }
 
-  Widget _buildAlreadyRequestedBanner(String message) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.warningTint,
-        borderRadius: BorderRadius.circular(AppTheme.controlRadius),
-        border: Border.all(color: AppColors.warning.withValues(alpha: 0.4)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(
-            Icons.info_outline_rounded,
-            color: AppColors.warningText,
-            size: 20,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              message,
-              style: const TextStyle(
-                color: AppColors.warningText,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                height: 1.4,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSubmittedView(
-    BuildContext context,
-    DeletionRequestResult? result,
+  Widget _buildScheduledView(
+    AccountDeletionState state,
+    AccountDeletionCubit cubit,
   ) {
+    final executeAfter = state.result!.executeAfter!;
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(
@@ -367,19 +313,19 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
               width: 72,
               height: 72,
               decoration: const BoxDecoration(
-                color: AppColors.successTint,
+                color: AppColors.warningTint,
                 shape: BoxShape.circle,
               ),
               child: const Icon(
-                Icons.check_circle_rounded,
+                Icons.schedule_rounded,
                 size: 40,
-                color: AppColors.success,
+                color: AppColors.warningText,
               ),
             ),
           ),
           const SizedBox(height: 20),
           const Text(
-            'Permintaan Penghapusan Tercatat',
+            'Penghapusan Akun Dijadwalkan',
             textAlign: TextAlign.center,
             style: TextStyle(
               color: AppColors.textPrimary,
@@ -389,10 +335,9 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
           ),
           const SizedBox(height: 10),
           Text(
-            'Tim absenKuy akan memverifikasi akun Anda dan memproses '
-            'penghapusan data sesuai kebijakan retensi (estimasi maksimal 7 '
-            'hari kerja).'
-            '${result != null && result.id.isNotEmpty ? '\n\nNomor referensi: #${result.id}' : ''}',
+            'Akun dan data pribadi Anda akan dihapus setelah '
+            '${_formatDate(executeAfter)}. Anda dapat membatalkannya sebelum '
+            'tanggal itu.',
             textAlign: TextAlign.center,
             style: const TextStyle(
               color: AppColors.textSecondary,
@@ -406,7 +351,7 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
               minHeight: AppTheme.minTouchTarget,
             ),
             child: FilledButton(
-              onPressed: _exitToLogin,
+              onPressed: () => Navigator.of(context).maybePop(),
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 foregroundColor: AppColors.surface,
@@ -419,7 +364,7 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
                 ),
               ),
               child: const Text(
-                'Keluar dari Akun',
+                'Kembali ke Profil',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
               ),
@@ -431,7 +376,9 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
               minHeight: AppTheme.minTouchTarget,
             ),
             child: OutlinedButton(
-              onPressed: () => Navigator.of(context).maybePop(),
+              onPressed: state.isSubmitting
+                  ? null
+                  : () => _confirmCancel(cubit),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.textPrimary,
                 side: const BorderSide(color: AppColors.border),
@@ -443,10 +390,12 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
                   borderRadius: BorderRadius.circular(AppTheme.controlRadius),
                 ),
               ),
-              child: const Text(
-                'Kembali ke Profil',
+              child: Text(
+                state.isSubmitting
+                    ? 'Membatalkan...'
+                    : 'Batalkan Penghapusan',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
               ),
             ),
           ),
@@ -573,7 +522,7 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
           const SizedBox(height: 12),
           const Text(
             'Foto selfie dan koordinat presensi hanya diakses pengurus UKM '
-            'terkait dan dihapus otomatis setelah masa retensi berakhir.',
+            'terkait dan dihapus otomatis 180 hari setelah presensi.',
             style: TextStyle(
               color: AppColors.textSecondary,
               fontSize: 13.5,
@@ -747,4 +696,97 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
       ),
     );
   }
+}
+
+String _formatDate(DateTime value) {
+  const months = [
+    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', //
+    'Agustus', 'September', 'Oktober', 'November', 'Desember',
+  ];
+  final date = value.toLocal();
+  return '${date.day} ${months[date.month - 1]} ${date.year}';
+}
+
+/// Meminta kode pemulihan sebagai bukti kepemilikan akun.
+class _RecoveryCodeDialog extends StatefulWidget {
+  const _RecoveryCodeDialog();
+
+  @override
+  State<_RecoveryCodeDialog> createState() => _RecoveryCodeDialogState();
+}
+
+class _RecoveryCodeDialogState extends State<_RecoveryCodeDialog> {
+  final _code = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _code.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final code = _code.text.trim();
+    if (code.isEmpty) {
+      setState(() => _error = 'Kode pemulihan wajib diisi.');
+      return;
+    }
+    Navigator.of(context).pop(code);
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Konfirmasi Penghapusan Akun'),
+    content: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Akun dihapus permanen 7 hari setelah permintaan ini. Sebelum '
+            'itu Anda dapat membatalkannya dari halaman ini.',
+            style: TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 13.5,
+              height: 1.45,
+            ),
+          ),
+          const SizedBox(height: 14),
+          TextField(
+            controller: _code,
+            autocorrect: false,
+            enableSuggestions: false,
+            textCapitalization: TextCapitalization.characters,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _submit(),
+            decoration: InputDecoration(
+              labelText: 'Kode Pemulihan Pribadi',
+              hintText: 'XXXX-XXXX-XXXX-XXXX',
+              helperText:
+                  'Belum punya kode? Buat di Profil > Kode Pemulihan Pribadi.',
+              helperMaxLines: 2,
+              errorText: _error,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('Batal'),
+      ),
+      FilledButton(
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.errorText,
+          foregroundColor: AppColors.surface,
+        ),
+        onPressed: _submit,
+        child: const Text('Ya, Ajukan'),
+      ),
+    ],
+  );
 }

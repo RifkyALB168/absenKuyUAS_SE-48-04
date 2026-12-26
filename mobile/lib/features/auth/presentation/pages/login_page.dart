@@ -155,9 +155,9 @@ class LoginView extends StatelessWidget {
 
                   SizedBox(height: 20),
 
-                  // Label email.
+                  // Label username.
                   Text(
-                    'Email Mahasiswa / Kampus',
+                    'Username',
                     style: TextStyle(
                       fontWeight: FontWeight.w600,
                       color: AppColors.textPrimary,
@@ -167,19 +167,21 @@ class LoginView extends StatelessWidget {
 
                   SizedBox(height: 10),
 
-                  // Input email.
+                  // Input username.
                   TextField(
-                    keyboardType: TextInputType.emailAddress,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    autofillHints: const [AutofillHints.username],
                     onChanged: (value) {
-                      context.read<LoginBloc>().add(LoginEmailChanged(value));
+                      context.read<LoginBloc>().add(LoginUsernameChanged(value));
                     },
                     decoration: InputDecoration(
-                      hintText: 'nama@email.com',
+                      hintText: 'Contoh: daniartha.wikus',
                       prefixIcon: Icon(
-                        Icons.email_outlined,
+                        Icons.alternate_email,
                         color: AppColors.textSecondary,
                       ),
-                      errorText: state.emailError,
+                      errorText: state.usernameError,
                       filled: true,
                       fillColor: AppColors.surface,
                       contentPadding: EdgeInsets.symmetric(

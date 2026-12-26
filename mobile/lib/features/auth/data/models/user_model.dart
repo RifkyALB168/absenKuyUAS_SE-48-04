@@ -1,52 +1,30 @@
-// Pilihan masuk di layar Login. Nilai `apiValue` dikirim sebagai `loginAs`.
-enum LoginMode {
-  anggota('anggota'),
-  ukm('ukm');
+import '../../domain/entities/auth_user.dart';
 
-  const LoginMode(this.apiValue);
-
-  final String apiValue;
-}
-
-class UserModel {
-  final int id;
-  final String nama;
-  final String email;
-  final bool emailVerified;
-
+// Bentuk JSON `data.user` dan `data.memberships` dari /auth/*.
+class UserModel extends AuthUser {
   const UserModel({
-    required this.id,
-    required this.nama,
-    required this.email,
-    this.emailVerified = false,
+    required super.id,
+    required super.nama,
+    required super.username,
+    super.nim,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
     return UserModel(
       id: int.parse(json['id'].toString()),
       nama: json['nama'].toString(),
-      email: json['email'].toString(),
-      // Respons registrasi tidak memuat field ini, jadi default-nya false.
-      emailVerified: json['emailVerified'] == true,
+      username: json['username'].toString(),
+      nim: json['nim']?.toString(),
     );
   }
 }
 
-enum MembershipRole { anggota, pengurus }
-
-// Keanggotaan aktif pengguna pada satu UKM beserta haknya.
-class MembershipModel {
-  final int groupId;
-  final String groupName;
-  final MembershipRole role;
-
+class MembershipModel extends Membership {
   const MembershipModel({
-    required this.groupId,
-    required this.groupName,
-    required this.role,
+    required super.groupId,
+    required super.groupName,
+    required super.role,
   });
-
-  bool get isPengurus => role == MembershipRole.pengurus;
 
   factory MembershipModel.fromJson(Map<String, dynamic> json) {
     return MembershipModel(
@@ -59,22 +37,11 @@ class MembershipModel {
   }
 }
 
-// Isi `data` dari /auth/me dan /auth/login: profil + hak per UKM.
-List<MembershipModel> parseMemberships(Object? raw) {
+List<Membership> parseMemberships(Object? raw) {
   if (raw is! List) return const [];
 
   return raw
       .whereType<Map>()
       .map((item) => MembershipModel.fromJson(Map<String, dynamic>.from(item)))
       .toList(growable: false);
-}
-
-class AuthProfile {
-  final UserModel user;
-  final List<MembershipModel> memberships;
-
-  const AuthProfile({required this.user, required this.memberships});
-
-  // True jika akun Pengurus aktif di setidaknya satu UKM.
-  bool get canManage => memberships.any((m) => m.isPengurus);
 }

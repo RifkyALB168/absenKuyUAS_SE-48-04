@@ -3,6 +3,8 @@ import { stdin as input, stdout as output } from 'node:process';
 import bcrypt from 'bcrypt';
 import pool from '../config/database.mjs';
 import { ensureJoinCode, formatJoinCode } from '../src/groups/join-code.mjs';
+import { recordAccessChange } from '../src/groups/admin-access.mjs';
+import { issueRecoveryCode } from '../src/auth/auth.recovery.service.mjs';
 
 const rl = readline.createInterface({ input, output });
 
@@ -12,22 +14,45 @@ async function ask(question) {
 
 async function provisionUkm() {
   let connection;
+  let transactionStarted = false;
+  let recoveryCode;
 
   try {
     console.log('\n=== Provisioning UKM dan Pengurus ===\n');
 
+    const operator = await ask('Identitas Admin/operator: ');
     const groupName = await ask('Nama UKM: ');
     const description = await ask('Deskripsi UKM (boleh kosong): ');
     const managerName = await ask('Nama Pengurus: ');
-    const email = (await ask('Email Pengurus: ')).toLowerCase();
-    const password = await ask('Password awal Pengurus: ');
+    const usernameInput = await ask('Username Pengurus: ');
+    const nimInput = await ask('NIM Pengurus: ');
+    const password = await rl.question('Password awal Pengurus: ');
 
-    if (!groupName || !managerName || !email || !password) {
-      throw new Error('Nama UKM, nama Pengurus, email, dan password wajib diisi.');
+    const username = usernameInput.toLowerCase();
+    const nim = nimInput;
+
+    if (!operator || !groupName || !managerName || !username || !nim || !password) {
+      throw new Error(
+        'Identitas operator, nama UKM, nama Pengurus, username, NIM, dan password wajib diisi.',
+      );
     }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      throw new Error('Format email tidak valid.');
+    if (operator.length > 100) {
+      throw new Error('Identitas Admin/operator maksimal 100 karakter.');
+    }
+
+    if (groupName.length > 100 || managerName.length > 100) {
+      throw new Error('Nama UKM dan nama Pengurus maksimal 100 karakter.');
+    }
+
+    if (!/^[a-zA-Z0-9._-]{3,50}$/.test(username)) {
+      throw new Error(
+        'Username harus 3–50 karakter dan hanya boleh berisi huruf, angka, titik, garis bawah, atau tanda hubung.',
+      );
+    }
+
+    if (nim.length > 30) {
+      throw new Error('NIM maksimal 30 karakter.');
     }
 
     if (password.length < 6) {
@@ -38,55 +63,83 @@ async function provisionUkm() {
 
     connection = await pool.getConnection();
     await connection.beginTransaction();
+    transactionStarted = true;
 
-    // Cegah pembuatan akun dengan email yang sudah terdaftar.
     const [existingUsers] = await connection.execute(
-      'SELECT id FROM users WHERE email = ? LIMIT 1',
-      [email],
+      `SELECT id
+       FROM users
+       WHERE username = ? OR nim = ?
+       LIMIT 1`,
+      [username, nim],
     );
 
     if (existingUsers.length > 0) {
-      throw new Error('Email sudah terdaftar. Gunakan email lain.');
+      throw new Error('Username atau NIM sudah digunakan akun lain.');
     }
 
-    // Buat data UKM.
     const [groupResult] = await connection.execute(
       `INSERT INTO user_groups (name, description, status)
        VALUES (?, ?, 'active')`,
       [groupName, description || null],
     );
 
-    // Buat akun Pengurus.
     const [userResult] = await connection.execute(
-      `INSERT INTO users (name, email, password_hash, status, email_verified_at)
-       VALUES (?, ?, ?, 'active', NOW())`,
-      [managerName, email, passwordHash],
+      `INSERT INTO users
+         (name, username, nim, email, password_hash, status)
+       VALUES (?, ?, ?, NULL, ?, 'active')`,
+      [managerName, username, nim, passwordHash],
     );
 
-    // Hubungkan akun dengan UKM sebagai Pengurus.
     await connection.execute(
       `INSERT INTO memberships
-       (user_id, group_id, role, status, joined_at)
+         (user_id, group_id, role, status, joined_at)
        VALUES (?, ?, 'pengurus_ukm', 'active', NOW())`,
       [userResult.insertId, groupResult.insertId],
     );
 
-    // Kode UKM permanen dibuat sekali bersama UKM-nya.
+    await recordAccessChange(connection, {
+      userId: userResult.insertId,
+      groupId: groupResult.insertId,
+      operator,
+      action: 'grant_pengurus',
+      reason: 'Provisioning awal UKM dan Pengurus',
+    });
+
     const joinCode = await ensureJoinCode(connection, groupResult.insertId);
 
+    recoveryCode = await issueRecoveryCode(
+      connection,
+      userResult.insertId,
+      {
+        codeType: 'personal',
+        actorType: 'admin',
+        actorIdentifier: operator,
+        action: 'issued',
+        reason: 'Provisioning awal akun Pengurus UKM',
+      },
+    );
+
     await connection.commit();
+    transactionStarted = false;
 
     console.log('\nProvisioning berhasil.');
-    console.log(`ID UKM       : ${groupResult.insertId}`);
-    console.log(`Kode UKM     : ${formatJoinCode(joinCode)}`);
-    console.log(`ID Pengurus  : ${userResult.insertId}`);
-    console.log(`Nama UKM     : ${groupName}`);
-    console.log(`Email        : ${email}`);
-    console.log('Role         : pengurus_ukm');
-    console.log('\nPassword tidak ditampilkan kembali.');
+    console.log(`ID UKM          : ${groupResult.insertId}`);
+    console.log(`Nama UKM        : ${groupName}`);
+    console.log(`Kode UKM        : ${formatJoinCode(joinCode)}`);
+    console.log(`ID Pengurus     : ${userResult.insertId}`);
+    console.log(`Nama Pengurus   : ${managerName}`);
+    console.log(`Username        : ${username}`);
+    console.log(`NIM             : ${nim}`);
+    console.log('Role            : pengurus_ukm');
+    console.log('\nKODE PEMULIHAN PRIBADI (TAMPILKAN DAN SIMPAN SEKALI):');
+    console.log(recoveryCode);
+    console.log('\nKode pemulihan tidak dapat ditampilkan kembali.');
+    console.log('Simpan secara aman dan serahkan kepada Pengurus yang bersangkutan.');
+    console.log('Password tidak ditampilkan kembali.');
   } catch (error) {
-    if (connection) {
+    if (connection && transactionStarted) {
       await connection.rollback();
+      transactionStarted = false;
     }
 
     console.error('\nProvisioning gagal:', error.message);

@@ -27,48 +27,67 @@ class ProfileRemoteDataSource implements ProfileRepository {
   }
 
   @override
-  Future<DeletionRequestResult> submitDeletionRequest({String? reason}) async {
-    final trimmed = reason?.trim();
-    final payload = await _post(
+  Future<DeletionRequestResult> getDeletionStatus() async => _parseDeletion(
+    await _send(
+      'GET',
       '/me/deletion-requests',
-      body: {if (trimmed != null && trimmed.isNotEmpty) 'reason': trimmed},
-      fallbackMessage:
-          'Gagal mengirim permintaan penghapusan akun. Silakan coba lagi.',
+      fallbackMessage: 'Gagal memuat status penghapusan akun.',
+    ),
+  );
+
+  @override
+  Future<DeletionRequestResult> submitDeletionRequest({
+    required String recoveryCode,
+  }) async {
+    final result = _parseDeletion(
+      await _send(
+        'POST',
+        '/me/deletion-requests',
+        body: {'code': recoveryCode.trim()},
+        fallbackMessage:
+            'Gagal mengirim permintaan penghapusan akun. Silakan coba lagi.',
+      ),
     );
+    if (!result.isScheduled) throw _invalidResponse;
+    return result;
+  }
 
-    final raw = payload is Map<String, dynamic> && payload['data'] is Map
-        ? Map<String, dynamic>.from(payload['data'] as Map)
-        : payload is Map<String, dynamic>
-        ? payload
-        : null;
-    if (raw == null) {
-      throw const AppFailure(
-        code: AppErrorCode.invalidResponse,
-        title: 'Format Data Tidak Sesuai',
-        message: 'Format respons permintaan penghapusan akun tidak valid.',
-      );
-    }
-
-    final rawDate = (raw['requested_at'] ?? raw['created_at'])?.toString();
-    final parsedDate = rawDate != null ? DateTime.tryParse(rawDate) : null;
-
-    return DeletionRequestResult(
-      id: (raw['id'] ?? '').toString(),
-      status: (raw['status'] ?? 'pending').toString(),
-      requestedAt: (parsedDate ?? DateTime.now()).toUtc(),
-      reason: raw['reason']?.toString() ?? trimmed,
+  @override
+  Future<void> cancelDeletionRequest() async {
+    await _send(
+      'DELETE',
+      '/me/deletion-requests',
+      fallbackMessage: 'Gagal membatalkan penghapusan akun. Silakan coba lagi.',
     );
+  }
+
+  static const _invalidResponse = AppFailure(
+    code: AppErrorCode.invalidResponse,
+    title: 'Format Data Tidak Sesuai',
+    message: 'Format respons penghapusan akun tidak valid.',
+  );
+
+  static DeletionRequestResult _parseDeletion(Object? payload) {
+    final data = payload is Map ? payload['data'] : null;
+    if (data is! Map) throw _invalidResponse;
+    if (data['status'] != 'scheduled') return const DeletionRequestResult();
+
+    final date = DateTime.tryParse(data['executeAfter']?.toString() ?? '');
+    if (date == null) throw _invalidResponse;
+    return DeletionRequestResult(executeAfter: date);
   }
 
   @override
   Future<void> logout() async {
-    await _post(
+    await _send(
+      'POST',
       '/auth/logout',
       fallbackMessage: 'Gagal keluar dari akun. Silakan coba lagi.',
     );
   }
 
-  Future<Object?> _post(
+  Future<Object?> _send(
+    String method,
     String path, {
     Map<String, Object?>? body,
     required String fallbackMessage,
@@ -92,16 +111,16 @@ class ProfileRemoteDataSource implements ProfileRepository {
 
     final transport = client ?? http.Client();
     try {
+      final request = http.Request(method, uri)
+        ..headers.addAll({
+          'Authorization': 'Bearer ${token.trim()}',
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        });
+      if (body != null) request.body = jsonEncode(body);
       final response = await transport
-          .post(
-            uri,
-            headers: {
-              'Authorization': 'Bearer ${token.trim()}',
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-            },
-            body: body == null ? null : jsonEncode(body),
-          )
+          .send(request)
+          .then(http.Response.fromStream)
           .timeout(const Duration(seconds: 15));
 
       final decoded = _decode(response.body);

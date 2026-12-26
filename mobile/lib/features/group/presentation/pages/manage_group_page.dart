@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/account_identity.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../leave/data/leave_remote_datasource.dart';
 import '../../../leave/domain/leave.dart';
@@ -452,13 +453,15 @@ class _MemberTile extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 2),
-                  Text(
-                    member.email,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 13,
+                  if (accountIdentity(member.username, member.nim)
+                      case final identity?)
+                    Text(
+                      identity,
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 13,
+                      ),
                     ),
-                  ),
                   const SizedBox(height: 6),
                   RoleBadge(role: member.role),
                 ],
