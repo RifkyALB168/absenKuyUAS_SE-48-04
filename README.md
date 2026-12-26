@@ -21,19 +21,19 @@ absenKuy menghubungkan pengelolaan UKM, kegiatan, presensi GPS dan selfie, riway
 
 ## Fitur dan status implementasi
 
-Acuan audit dokumentasi 22 Desember 2026 adalah `main` pada [5eece34](https://github.com/RifkyALB168/absenKuyUAS_SE-48-04/commit/5eece34). Status berikut menunjukkan kode yang tersedia, bukan pernyataan seluruh alur sudah lulus uji perangkat/server.
+Acuan audit dokumentasi 22 Desember 2026 adalah `main` pada [5eece34](https://github.com/RifkyALB168/absenKuyUAS_SE-48-04/commit/5eece34). Baris akun dan UKM diperbarui pada 26 Desember 2026. Status berikut menunjukkan kode yang tersedia, bukan pernyataan seluruh alur sudah lulus uji perangkat/server.
 
 | Fitur | Implementasi pada acuan audit | Pekerjaan tersisa |
 | --- | --- | --- |
-| Akun dan sesi | Login Anggota/UKM berbasis email, verifikasi, reset, SQLite dan penyimpanan token aman | Migrasi username/NIM dan pemulihan tanpa email, perapian layer autentikasi |
-| UKM dan anggota | Daftar UKM, anggota, undangan email, dan pencabutan akses | Kode acak permanen, permintaan bergabung, persetujuan Pengurus |
+| Akun dan sesi | Registrasi dan login dengan username/NIM, kode pemulihan pribadi, hapus akun, SQLite dan penyimpanan token aman | Uji sesi dari aplikasi versi lama |
+| UKM dan anggota | Daftar UKM, anggota, Kode UKM permanen, permintaan bergabung, persetujuan Pengurus, dan pencabutan akses | Regresi bersama PIC UKM |
 | Kegiatan dan peta | CRUD kegiatan, jadwal, radius, pemilih lokasi dan peta OpenStreetMap (`flutter_map`) | Uji simpan/baca ulang koordinat dari MySQL |
 | Presensi | GPS, waktu/radius, selfie, multipart dan pencegahan duplikat | Uji GPS lanjutan dan pembuktian alur server sampai riwayat/rekap |
 | Riwayat dan rekap | Riwayat pribadi, foto, titik lokasi, rekap dan CSV | Detail riwayat perlu memakai endpoint detail, konsistensi data dan akses perlu uji lintas UKM |
 | Izin, notifikasi, dan error | Pengajuan izin, pengingat lokal, konfirmasi presensi dan komponen error | Uji perangkat menyeluruh, perubahan akses dan jadwal, serta regresi revisi akun |
 | Skor keaktifan | Ringkasan statistik riwayat tersedia | Definisi dan implementasi skor S3 lintas kegiatan belum ditutup |
 
-Alur produk yang disepakati pada PRD sudah berubah menjadi **tanpa email**. Login menggunakan username, kode UKM acak bersifat permanen, dan keanggotaan memerlukan persetujuan Pengurus. Kode pemulihan akun merupakan kode pribadi sekali pakai. Perubahan ini masih tugas implementasi dan tidak boleh dianggap sudah tersedia hanya karena PRD sudah diperbarui.
+Alur produk sudah berubah menjadi **tanpa email**, sesuai PRD. Login menggunakan username, kode UKM acak bersifat permanen, dan keanggotaan memerlukan persetujuan Pengurus. Kode pemulihan akun merupakan kode pribadi sekali pakai. Bukti pengujiannya ada di [Demo dan bukti MySQL](backend/docs/demo-dan-bukti-mysql.md).
 
 ## Dokumen proyek dan tiket
 
@@ -152,7 +152,7 @@ Penerapan belum sepenuhnya konsisten. [AuthRepository di domain](mobile/lib/feat
 | Ikon | `cupertino_icons` |
 | Pengujian dan lint | `flutter_test`, `bloc_test`, `mocktail`, `flutter_lints` |
 
-Backend menggunakan `express` untuk REST API, `mysql2` untuk MySQL, `multer` untuk unggahan, `bcrypt` untuk hash kata sandi, `jsonwebtoken` untuk sesi bertoken, `express-rate-limit` untuk pembatasan permintaan, dan `dotenv` untuk konfigurasi lingkungan. `nodemailer` masih digunakan implementasi email lama dan perlu dilepaskan dari alur baru.
+Backend menggunakan `express` untuk REST API, `mysql2` untuk MySQL, `multer` untuk unggahan, `bcrypt` untuk hash kata sandi, `jsonwebtoken` untuk sesi bertoken, `express-rate-limit` untuk pembatasan permintaan, dan `dotenv` untuk konfigurasi lingkungan. `nodemailer` hanya dipakai modul undangan email lama yang rutenya sudah tidak dipasang.
 
 Flutter menyediakan framework UI. Daftar dependensi dan batas versi sebenarnya ada di [pubspec.yaml](mobile/pubspec.yaml), [pubspec.lock](mobile/pubspec.lock), [package.json](backend/package.json), serta [package-lock.json](backend/package-lock.json). Setiap PIC menjelaskan fungsi package yang dipakai, aliran datanya, dan kode yang tetap diimplementasikan sendiri.
 

@@ -42,10 +42,12 @@ Pengujian ini menemukan bahwa pengajuan bergabung yang terkirim bersamaan bisa d
 
 - Kode `a773734` terpasang di `https://api.absenkuy.site`. Migrasi 001–013 berhasil pada database kosong di MariaDB 10.11.14, dan `/health/db` berhasil lewat HTTPS.
 - Affan menguji APK debug di HP fisik terhadap server tersebut dan melaporkan seluruh langkah lancar: registrasi, gabung dengan Kode UKM, persetujuan, pembuatan kegiatan, presensi GPS dengan selfie, notifikasi presensi, riwayat, pemulihan sesi, rekap, CSV, dan pembatasan antar-UKM.
+- Lupa kata sandi juga lulus di HP: kode salah dan kode terpakai ditolak, kode sah mengganti kata sandi, dan kode pengganti dibuat setelah login. Permintaan hapus akun menampilkan jadwal dan bisa dibatalkan.
 
 ## Belum diuji
 
-- Lupa kata sandi dan hapus akun dari HP.
+- Sesi dari aplikasi versi lama yang diperbarui di HP.
+- Akun ditangguhkan dan jaringan terputus di HP.
 - Pengingat kegiatan terjadwal di HP.
 - Build rilis (AAB).
 - MariaDB 10.4 bawaan XAMPP.
