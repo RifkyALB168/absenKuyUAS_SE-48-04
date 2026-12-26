@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/constants/api_config.dart';
 import '../../../../core/error/error.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/database/database_helper.dart';
@@ -9,7 +10,8 @@ import '../../../group/presentation/pages/manage_group_page.dart';
 import '../../../home/presentation/pages/main_page.dart';
 import '../../../notification/notifying_attendance_repository.dart';
 import '../../../notification/reminder_sync.dart';
-import '../../data/models/user_model.dart';
+import '../../data/repositories/http_auth_repository.dart';
+import '../../domain/entities/auth_user.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../../domain/services/session_service.dart';
 import 'complete_nim_page.dart';
@@ -18,17 +20,25 @@ import 'renew_recovery_code_page.dart';
 
 /// Menentukan tujuan setelah login dan saat memulihkan sesi dari Splash.
 class SessionPage extends StatefulWidget {
-  const SessionPage({super.key, this.repository, this.storage});
+  const SessionPage({
+    super.key,
+    this.repository,
+    this.storage,
+    this.baseUrl = apiBaseUrl,
+  });
 
   final AuthRepository? repository;
   final SessionStorage? storage;
+
+  /// Alamat API presensi untuk halaman tujuan.
+  final String baseUrl;
 
   @override
   State<SessionPage> createState() => _SessionPageState();
 }
 
 class _SessionPageState extends State<SessionPage> {
-  late final _repository = widget.repository ?? AuthRepository();
+  late final _repository = widget.repository ?? HttpAuthRepository();
   late final _storage = widget.storage ?? DatabaseHelper.instance;
   late final _sessions = SessionService(
     storage: _storage,
@@ -106,7 +116,7 @@ class _SessionPageState extends State<SessionPage> {
       );
     }
 
-    final baseUrl = Uri.tryParse(_repository.baseUrl);
+    final baseUrl = Uri.tryParse(widget.baseUrl);
     final attendance = baseUrl != null && AttendanceApi.supports(baseUrl)
         ? AttendanceApi(
             baseUrl: baseUrl,

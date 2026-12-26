@@ -1,20 +1,22 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../data/database/database_helper.dart';
+import '../../data/repositories/http_auth_repository.dart';
 import '../../domain/identity_rules.dart';
 import '../../domain/repositories/auth_repository.dart';
+import '../../domain/services/session_service.dart';
 import 'login_event.dart';
 import 'login_state.dart';
 
 class LoginBloc extends Bloc<LoginEvent, LoginState> {
   final AuthRepository authRepository;
-  final DatabaseHelper databaseHelper;
+  final SessionStorage storage;
 
   LoginBloc({
     AuthRepository? repository,
-    DatabaseHelper? database,
-  })  : authRepository = repository ?? AuthRepository(),
-        databaseHelper = database ?? DatabaseHelper.instance,
+    SessionStorage? storage,
+  })  : authRepository = repository ?? HttpAuthRepository(),
+        storage = storage ?? DatabaseHelper.instance,
         super(const LoginState()) {
     // Ketika username berubah.
     on<LoginUsernameChanged>((event, emit) {
@@ -122,7 +124,7 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
         );
 
         // Menyimpan token dan data pengguna ke SQLite.
-        await databaseHelper.saveSession(
+        await this.storage.saveSession(
           token: result.token,
           userId: result.user.id,
           nama: result.user.nama,

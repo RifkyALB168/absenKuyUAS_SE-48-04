@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../data/database/database_helper.dart';
-import '../../../auth/domain/repositories/auth_repository.dart';
+import '../../../auth/data/repositories/http_auth_repository.dart';
 import '../../../auth/presentation/pages/login_page.dart';
 import '../../../auth/presentation/pages/renew_recovery_code_page.dart';
 import '../../data/datasources/profile_remote_datasource.dart';
@@ -72,7 +72,7 @@ class _ProfilePageState extends State<ProfilePage> {
     Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (pageContext) => RenewRecoveryCodePage(
-          repository: AuthRepository(),
+          repository: HttpAuthRepository(),
           storage: DatabaseHelper.instance,
           onDone: () => Navigator.of(pageContext).pop(),
           onSessionRejected: _returnToLogin,

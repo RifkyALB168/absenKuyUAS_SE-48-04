@@ -1,10 +1,20 @@
-import '../../data/models/user_model.dart';
+import '../entities/auth_user.dart';
 import '../repositories/auth_repository.dart';
 
 // Penyimpanan sesi yang dibutuhkan SessionService (diimplementasi
 // DatabaseHelper).
 abstract class SessionStorage {
   Future<Map<String, dynamic>?> getSession();
+
+  Future<void> saveSession({
+    required String token,
+    required int userId,
+    required String nama,
+    required String username,
+    String? nim,
+    String? expiresAt,
+    String loginMode,
+  });
 
   Future<void> updateProfile({
     required String nama,

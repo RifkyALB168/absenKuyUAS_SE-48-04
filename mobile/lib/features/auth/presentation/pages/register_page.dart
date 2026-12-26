@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../data/repositories/http_auth_repository.dart';
 import '../../domain/identity_rules.dart';
 import '../../domain/repositories/auth_repository.dart';
 import 'save_recovery_code_page.dart';
@@ -22,7 +23,7 @@ class _RegisterPageState extends State<RegisterPage> {
   final passwordController = TextEditingController();
 
   late final AuthRepository authRepository =
-      widget.repository ?? AuthRepository();
+      widget.repository ?? HttpAuthRepository();
 
   bool isPasswordVisible = false;
   bool isLoading = false;

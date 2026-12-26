@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../data/repositories/http_auth_repository.dart';
 import '../../domain/identity_rules.dart';
 import '../../domain/repositories/auth_repository.dart';
 
@@ -15,7 +16,7 @@ class ForgotPasswordPage extends StatefulWidget {
 }
 
 class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
-  late final AuthRepository _repository = widget.repository ?? AuthRepository();
+  late final AuthRepository _repository = widget.repository ?? HttpAuthRepository();
 
   final _formKey = GlobalKey<FormState>();
   final _username = TextEditingController();

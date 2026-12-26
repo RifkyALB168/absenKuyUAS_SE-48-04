@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-import '../../data/models/user_model.dart';
+import '../../domain/entities/auth_user.dart';
 
 enum LoginStatus {
   initial,

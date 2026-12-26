@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../data/database/database_helper.dart';
+import '../../data/repositories/http_auth_repository.dart';
 import '../../domain/repositories/auth_repository.dart';
 import 'login_page.dart';
 
@@ -34,7 +35,7 @@ class _ProfilePageState extends State<ProfilePage> {
         try {
           // Mencabut sesi di server. Jika gagal (mis. offline), pengguna
           // tetap keluar dari perangkat ini.
-          await (widget.repository ?? AuthRepository()).logout(token);
+          await (widget.repository ?? HttpAuthRepository()).logout(token);
         } on AuthApiException {
           // Diabaikan: sesi lokal tetap dihapus di bawah.
         }
