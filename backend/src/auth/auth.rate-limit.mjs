@@ -52,6 +52,13 @@ const byEmail = (req) => {
     : null;
 };
 
+const byUsername = (req) => {
+  const username = req.body?.username;
+  return typeof username === 'string' && username.trim()
+    ? `username:${username.trim().toLowerCase()}`
+    : null;
+};
+
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const TOO_MANY = 'Terlalu banyak percobaan. Coba lagi beberapa saat lagi.';
@@ -66,6 +73,10 @@ export const loginIpLimit = createLimiter({
 
 export const loginEmailLimit = createLimiter({
   windowMs: 15 * MINUTE, max: 10, keyFn: byEmail, message: TOO_MANY,
+});
+
+export const loginUsernameLimit = createLimiter({
+  windowMs: 15 * MINUTE, max: 10, keyFn: byUsername, message: TOO_MANY,
 });
 
 export const resendIpLimit = createLimiter({

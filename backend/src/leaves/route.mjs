@@ -156,7 +156,6 @@ export function createSubmitHandler({ pool, photoStore }) {
                JOIN memberships m ON m.group_id = g.id AND m.user_id = ?
                     AND m.status = 'active'
                JOIN users u ON u.id = m.user_id AND u.status = 'active'
-                    AND u.email_verified_at IS NOT NULL
               WHERE e.id = ? AND e.status = 'published'
                 FOR UPDATE`,
             [req.user.id, eventId],
