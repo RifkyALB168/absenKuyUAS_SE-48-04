@@ -25,6 +25,14 @@ class AuthApiException implements Exception {
   // timeout). Berbeda dari sesi yang ditolak server.
   final bool isNetworkError;
 
+  // Hanya penolakan eksplisit dari server yang mengakhiri sesi. Kata sandi
+  // salah juga berstatus 401, tetapi sesinya masih sah.
+  bool get isSessionRejected {
+    if (isNetworkError) return false;
+    if (statusCode == 401) return code != 'INVALID_CREDENTIALS';
+    return statusCode == 403 && code == 'ACCOUNT_INACTIVE';
+  }
+
   @override
   String toString() => message;
 }
@@ -64,7 +72,8 @@ class AuthRepository {
   // Registrasi akun baru. Server hanya membuat akun Anggota.
   Future<UserModel> register({
     required String nama,
-    required String email,
+    required String username,
+    required String nim,
     required String password,
   }) async {
     final payload = await _request(
@@ -72,27 +81,30 @@ class AuthRepository {
       '/auth/register',
       body: {
         'nama': nama.trim(),
-        'email': email.trim(),
+        'username': username.trim(),
+        'nim': nim.trim(),
         'password': password,
       },
       expectedStatusCode: 201,
     );
 
-    if (payload['data'] is! Map) {
+    final data = payload['data'];
+
+    if (data is! Map || data['user'] is! Map) {
       throw const AuthApiException(
         'Format respons registrasi tidak valid.',
       );
     }
 
     return UserModel.fromJson(
-      Map<String, dynamic>.from(payload['data'] as Map),
+      Map<String, dynamic>.from(data['user'] as Map),
     );
   }
 
-  // Login menggunakan email dan password. Mode UKM hanya berhasil untuk
+  // Login menggunakan username dan password. Mode UKM hanya berhasil untuk
   // akun dengan hak Pengurus aktif.
   Future<AuthLoginResult> login(
-    String email,
+    String username,
     String password, {
     LoginMode mode = LoginMode.anggota,
   }) async {
@@ -100,7 +112,7 @@ class AuthRepository {
       'POST',
       '/auth/login',
       body: {
-        'email': email.trim(),
+        'username': username.trim(),
         'password': password,
         'loginAs': mode.apiValue,
       },
@@ -160,24 +172,23 @@ class AuthRepository {
     return (await getProfile(token)).user;
   }
 
-  // Meminta email verifikasi dikirim ulang. Server selalu menjawab sukses
-  // agar keberadaan akun tidak bocor; batas kirim memberi 429 RATE_LIMITED.
-  Future<void> resendVerification(String email) async {
-    await _request(
-      'POST',
-      '/auth/resend-verification',
-      body: {'email': email.trim()},
+  // Melengkapi NIM akun lama. NIM yang sudah terisi tidak dapat diubah.
+  Future<UserModel> completeNim(String token, String nim) async {
+    final payload = await _request(
+      'PATCH',
+      '/auth/me',
+      token: token,
+      body: {'nim': nim.trim()},
       expectedStatusCode: 200,
     );
-  }
 
-  Future<void> verifyEmail(String token) async {
-    await _request(
-      'POST',
-      '/auth/verify-email',
-      body: {'token': token},
-      expectedStatusCode: 200,
-    );
+    final data = payload['data'];
+
+    if (data is! Map || data['user'] is! Map) {
+      throw const AuthApiException('Format respons profil tidak valid.');
+    }
+
+    return UserModel.fromJson(Map<String, dynamic>.from(data['user'] as Map));
   }
 
   // Meminta tautan atur ulang kata sandi dikirim ke email.
@@ -239,13 +250,12 @@ class AuthRepository {
     };
 
     try {
-      final request = method == 'GET'
-          ? transport.get(uri, headers: headers)
-          : transport.post(
-              uri,
-              headers: headers,
-              body: body == null ? null : jsonEncode(body),
-            );
+      final encodedBody = body == null ? null : jsonEncode(body);
+      final request = switch (method) {
+        'GET' => transport.get(uri, headers: headers),
+        'PATCH' => transport.patch(uri, headers: headers, body: encodedBody),
+        _ => transport.post(uri, headers: headers, body: encodedBody),
+      };
 
       final response = await request.timeout(const Duration(seconds: 15));
       final decoded = _decode(response.body);

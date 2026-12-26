@@ -12,62 +12,56 @@ enum LoginStatus {
 }
 
 class LoginState extends Equatable {
-  final String email;
+  final String username;
   final String password;
 
   // Pilihan masuk yang dipakai pada percobaan login ini.
   final LoginMode mode;
 
-  // Hasil login terakhir: false berarti perlu layar Verifikasi Email.
-  final bool emailVerified;
-
   final bool isPasswordVisible;
   final bool rememberMe;
 
-  final String? emailError;
+  final String? usernameError;
   final String? passwordError;
   final String? loginError;
 
   final LoginStatus status;
 
   const LoginState({
-    this.email = '',
+    this.username = '',
     this.password = '',
     this.mode = LoginMode.anggota,
-    this.emailVerified = true,
     this.isPasswordVisible = false,
     this.rememberMe = false,
-    this.emailError,
+    this.usernameError,
     this.passwordError,
     this.loginError,
     this.status = LoginStatus.initial,
   });
 
   LoginState copyWith({
-    String? email,
+    String? username,
     String? password,
     LoginMode? mode,
-    bool? emailVerified,
     bool? isPasswordVisible,
     bool? rememberMe,
-    String? emailError,
+    String? usernameError,
     String? passwordError,
     String? loginError,
     LoginStatus? status,
-    bool clearEmailError = false,
+    bool clearUsernameError = false,
     bool clearPasswordError = false,
     bool clearLoginError = false,
   }) {
     return LoginState(
-      email: email ?? this.email,
+      username: username ?? this.username,
       password: password ?? this.password,
       mode: mode ?? this.mode,
-      emailVerified: emailVerified ?? this.emailVerified,
       isPasswordVisible:
           isPasswordVisible ?? this.isPasswordVisible,
       rememberMe: rememberMe ?? this.rememberMe,
-      emailError:
-          clearEmailError ? null : emailError ?? this.emailError,
+      usernameError:
+          clearUsernameError ? null : usernameError ?? this.usernameError,
       passwordError:
           clearPasswordError ? null : passwordError ?? this.passwordError,
       loginError:
@@ -78,13 +72,12 @@ class LoginState extends Equatable {
 
   @override
   List<Object?> get props => [
-        email,
+        username,
         password,
         mode,
-        emailVerified,
         isPasswordVisible,
         rememberMe,
-        emailError,
+        usernameError,
         passwordError,
         loginError,
         status,

@@ -11,23 +11,24 @@ enum LoginMode {
 class UserModel {
   final int id;
   final String nama;
-  final String email;
-  final bool emailVerified;
+  final String username;
+
+  // Null pada akun lama yang belum melengkapi NIM.
+  final String? nim;
 
   const UserModel({
     required this.id,
     required this.nama,
-    required this.email,
-    this.emailVerified = false,
+    required this.username,
+    this.nim,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
     return UserModel(
       id: int.parse(json['id'].toString()),
       nama: json['nama'].toString(),
-      email: json['email'].toString(),
-      // Respons registrasi tidak memuat field ini, jadi default-nya false.
-      emailVerified: json['emailVerified'] == true,
+      username: json['username'].toString(),
+      nim: json['nim']?.toString(),
     );
   }
 }

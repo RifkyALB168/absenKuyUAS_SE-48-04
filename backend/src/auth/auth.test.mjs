@@ -315,18 +315,17 @@ test('register menolak password yang terlalu pendek', async () => {
   assert.equal(response.body.code, 'VALIDATION_ERROR');
 });
 
-test(
-  'register menolak username yang sudah digunakan',
-  { skip: !useMysql },
-  async () => {
-    const response = await register({
-      username: 'dina',
-    });
+test('register membedakan username dan NIM yang sudah digunakan', async () => {
+  const username = await register({ username: 'dina' });
 
-    assert.equal(response.status, 409);
-    assert.equal(response.body.code, 'USERNAME_TAKEN');
-  },
-);
+  assert.equal(username.status, 409);
+  assert.equal(username.body.code, 'USERNAME_TAKEN');
+
+  const nim = await register({ nim: 'NIM010' });
+
+  assert.equal(nim.status, 409);
+  assert.equal(nim.body.code, 'NIM_TAKEN');
+});
 
 test('reset password memakai kode recovery dan mencabut seluruh sesi', async () => {
   const registration = await register();

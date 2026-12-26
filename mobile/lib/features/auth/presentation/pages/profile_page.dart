@@ -62,7 +62,7 @@ class _ProfilePageState extends State<ProfilePage> {
         future: _session,
         builder: (context, snapshot) {
           final nama = snapshot.data?['nama']?.toString() ?? '';
-          final email = snapshot.data?['email']?.toString() ?? '';
+          final username = snapshot.data?['username']?.toString() ?? '';
 
           return ListView(
             padding: const EdgeInsets.all(24),
@@ -81,9 +81,9 @@ class _ProfilePageState extends State<ProfilePage> {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-              if (email.isNotEmpty) ...[
+              if (username.isNotEmpty) ...[
                 const SizedBox(height: 4),
-                Text(email, style: textTheme.bodyMedium),
+                Text(username, style: textTheme.bodyMedium),
               ],
               const SizedBox(height: 32),
               SizedBox(

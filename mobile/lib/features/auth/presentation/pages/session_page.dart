@@ -12,8 +12,8 @@ import '../../../notification/reminder_sync.dart';
 import '../../data/models/user_model.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../../domain/services/session_service.dart';
+import 'complete_nim_page.dart';
 import 'login_page.dart';
-import 'verify_email_page.dart';
 
 /// Menentukan tujuan setelah login dan saat memulihkan sesi dari Splash.
 class SessionPage extends StatefulWidget {
@@ -35,6 +35,9 @@ class _SessionPageState extends State<SessionPage> {
   );
   late Future<Widget> _destination;
   bool _leaving = false;
+
+  // Pengguna memilih melengkapi NIM nanti; ditanyakan lagi saat aplikasi dibuka.
+  bool _nimPostponed = false;
 
   @override
   void initState() {
@@ -74,12 +77,16 @@ class _SessionPageState extends State<SessionPage> {
     final profile = check.profile;
     if (profile == null) throw check.error!;
 
-    if (!profile.user.emailVerified) {
-      return VerifyEmailPage(
-        email: profile.user.email,
+    if (profile.user.nim == null && !_nimPostponed) {
+      return CompleteNimPage(
         repository: _repository,
-        onVerified: _refresh,
-        onSignOut: () => _returnToLogin(revoke: true),
+        storage: _storage,
+        onCompleted: _refresh,
+        onPostponed: () {
+          _nimPostponed = true;
+          _refresh();
+        },
+        onSessionRejected: _refresh,
       );
     }
 

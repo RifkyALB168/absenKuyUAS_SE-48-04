@@ -168,7 +168,16 @@ router.post('/register', registerIpLimit, async (req, res) => {
       await connection.rollback();
     }
 
-    if (error.code === 'ER_DUP_ENTRY') {
+    const duplicate = error.code === 'ER_DUP_ENTRY'
+      || /UNIQUE constraint failed/i.test(error.message ?? '');
+
+    if (duplicate && /users\.nim|uq_users_nim/i.test(error.message)) {
+      return sendError(
+        res, 409, 'NIM_TAKEN', 'NIM sudah digunakan akun lain.',
+      );
+    }
+
+    if (duplicate) {
       return sendError(
         res,
         409,

@@ -8,8 +8,8 @@ abstract class SessionStorage {
 
   Future<void> updateProfile({
     required String nama,
-    required String email,
-    required bool emailVerified,
+    required String username,
+    required String? nim,
   });
 
   Future<void> replaceToken({required String token, String? expiresAt});
@@ -93,8 +93,8 @@ class SessionService {
 
       await storage.updateProfile(
         nama: profile.user.nama,
-        email: profile.user.email,
-        emailVerified: profile.user.emailVerified,
+        username: profile.user.username,
+        nim: profile.user.nim,
       );
 
       await _refreshIfNeeded(token, expiresAt);
@@ -105,7 +105,7 @@ class SessionService {
         profile: profile,
       );
     } on AuthApiException catch (error) {
-      if (_isSessionRejected(error)) {
+      if (error.isSessionRejected) {
         await storage.clearSession();
         return SessionCheck(status: SessionStatus.invalid, error: error);
       }
@@ -114,13 +114,6 @@ class SessionService {
       // belum terbukti salah, jadi tidak dihapus.
       return SessionCheck(status: SessionStatus.unreachable, error: error);
     }
-  }
-
-  // Hanya penolakan eksplisit dari server yang menghapus sesi.
-  bool _isSessionRejected(AuthApiException error) {
-    if (error.isNetworkError) return false;
-    if (error.statusCode == 401) return true;
-    return error.statusCode == 403 && error.code == 'ACCOUNT_INACTIVE';
   }
 
   Future<void> _refreshIfNeeded(String token, DateTime? expiresAt) async {

@@ -52,7 +52,7 @@ karakter, password minimal 6 karakter.
 - `201`: `data = { user: { id, nama, username, nim, status }, recoveryCode }`.
   `recoveryCode` hanya muncul pada respons ini; aplikasi harus langsung
   menampilkannya. Akun langsung dapat login.
-- `400 VALIDATION_ERROR`, `409 USERNAME_TAKEN`.
+- `400 VALIDATION_ERROR`, `409 USERNAME_TAKEN`, `409 NIM_TAKEN`.
 
 ### POST /auth/login
 

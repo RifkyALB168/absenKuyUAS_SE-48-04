@@ -27,7 +27,8 @@ class ProfilePage extends StatefulWidget {
 
 class _ProfilePageState extends State<ProfilePage> {
   String _name = 'Anggota absenKuy';
-  String _email = '-';
+  String _username = '-';
+  String? _nim;
   bool _isLoggingOut = false;
 
   @override
@@ -42,10 +43,12 @@ class _ProfilePageState extends State<ProfilePage> {
           await (widget.sessionLoader ?? DatabaseHelper.instance.getSession)();
       if (!mounted || session == null) return;
       final nama = session['nama']?.toString().trim();
-      final email = session['email']?.toString().trim();
+      final username = session['username']?.toString().trim();
+      final nim = session['nim']?.toString().trim();
       setState(() {
         if (nama != null && nama.isNotEmpty) _name = nama;
-        if (email != null && email.isNotEmpty) _email = email;
+        if (username != null && username.isNotEmpty) _username = username;
+        if (nim != null && nim.isNotEmpty) _nim = nim;
       });
     } catch (_) {
       // Abaikan jika penyimpanan sesi belum tersedia (mis. saat widget test).
@@ -260,7 +263,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  _email,
+                  _nim == null ? '@$_username' : '@$_username · NIM $_nim',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
