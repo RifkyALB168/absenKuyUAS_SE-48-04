@@ -62,6 +62,7 @@ enum AppErrorCode {
       'ALREADY_REQUESTED' => AppErrorCode.joinRequestPending,
       'INVALID_RECOVERY_CODE' ||
       'RECOVERY_CODE_INVALID' ||
+      'RECOVERY_INVALID' ||
       'RECOVERY_CODE_USED' ||
       'RECOVERY_CODE_EXPIRED' ||
       'RESET_FAILED' => AppErrorCode.recoveryFailed,

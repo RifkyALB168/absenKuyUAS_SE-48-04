@@ -14,6 +14,7 @@ import '../../domain/repositories/auth_repository.dart';
 import '../../domain/services/session_service.dart';
 import 'complete_nim_page.dart';
 import 'login_page.dart';
+import 'renew_recovery_code_page.dart';
 
 /// Menentukan tujuan setelah login dan saat memulihkan sesi dari Splash.
 class SessionPage extends StatefulWidget {
@@ -38,6 +39,7 @@ class _SessionPageState extends State<SessionPage> {
 
   // Pengguna memilih melengkapi NIM nanti; ditanyakan lagi saat aplikasi dibuka.
   bool _nimPostponed = false;
+  bool _recoveryCodePostponed = false;
 
   @override
   void initState() {
@@ -84,6 +86,20 @@ class _SessionPageState extends State<SessionPage> {
         onCompleted: _refresh,
         onPostponed: () {
           _nimPostponed = true;
+          _refresh();
+        },
+        onSessionRejected: _refresh,
+      );
+    }
+
+    if (profile.needsRecoveryCode && !_recoveryCodePostponed) {
+      return RenewRecoveryCodePage(
+        repository: _repository,
+        storage: _storage,
+        isFirstCode: true,
+        onDone: _refresh,
+        onPostponed: () {
+          _recoveryCodePostponed = true;
           _refresh();
         },
         onSessionRejected: _refresh,

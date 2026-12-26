@@ -74,7 +74,14 @@ class AuthProfile {
   final UserModel user;
   final List<MembershipModel> memberships;
 
-  const AuthProfile({required this.user, required this.memberships});
+  // True jika akun belum punya kode pemulihan pribadi yang aktif.
+  final bool needsRecoveryCode;
+
+  const AuthProfile({
+    required this.user,
+    required this.memberships,
+    this.needsRecoveryCode = false,
+  });
 
   // True jika akun Pengurus aktif di setidaknya satu UKM.
   bool get canManage => memberships.any((m) => m.isPengurus);

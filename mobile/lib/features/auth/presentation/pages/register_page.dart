@@ -4,9 +4,12 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/identity_rules.dart';
 import '../../domain/repositories/auth_repository.dart';
+import 'save_recovery_code_page.dart';
 
 class RegisterPage extends StatefulWidget {
-  const RegisterPage({super.key});
+  const RegisterPage({super.key, this.repository});
+
+  final AuthRepository? repository;
 
   @override
   State<RegisterPage> createState() => _RegisterPageState();
@@ -18,7 +21,8 @@ class _RegisterPageState extends State<RegisterPage> {
   final nimController = TextEditingController();
   final passwordController = TextEditingController();
 
-  final AuthRepository authRepository = AuthRepository();
+  late final AuthRepository authRepository =
+      widget.repository ?? AuthRepository();
 
   bool isPasswordVisible = false;
   bool isLoading = false;
@@ -86,7 +90,7 @@ class _RegisterPageState extends State<RegisterPage> {
     });
 
     try {
-      await authRepository.register(
+      final registration = await authRepository.register(
         nama: nama,
         username: username,
         nim: nim,
@@ -95,11 +99,22 @@ class _RegisterPageState extends State<RegisterPage> {
 
       if (!mounted) return;
 
-      navigator.pop();
-
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Registrasi berhasil! Silakan login.'),
+      // Kode hanya tampil sekali, jadi layar ini harus dikonfirmasi dulu
+      // sebelum kembali ke Login.
+      await navigator.pushReplacement<void, void>(
+        MaterialPageRoute<void>(
+          builder: (pageContext) => SaveRecoveryCodePage(
+            code: registration.recoveryCode,
+            doneLabel: 'Lanjutkan ke Login',
+            onDone: () {
+              Navigator.of(pageContext).pop();
+              messenger.showSnackBar(
+                const SnackBar(
+                  content: Text('Registrasi berhasil! Silakan login.'),
+                ),
+              );
+            },
+          ),
         ),
       );
     } on AuthApiException catch (error) {

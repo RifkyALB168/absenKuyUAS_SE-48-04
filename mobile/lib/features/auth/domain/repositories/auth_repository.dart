@@ -53,6 +53,15 @@ class AuthLoginResult {
   final List<MembershipModel> memberships;
 }
 
+class AuthRegistration {
+  const AuthRegistration({required this.user, required this.recoveryCode});
+
+  final UserModel user;
+
+  // Hanya dikirim sekali oleh server. Jangan disimpan atau dicatat di log.
+  final String recoveryCode;
+}
+
 class AuthRefreshResult {
   const AuthRefreshResult({required this.token, this.expiresAt});
 
@@ -70,7 +79,7 @@ class AuthRepository {
   final http.Client? client;
 
   // Registrasi akun baru. Server hanya membuat akun Anggota.
-  Future<UserModel> register({
+  Future<AuthRegistration> register({
     required String nama,
     required String username,
     required String nim,
@@ -90,14 +99,19 @@ class AuthRepository {
 
     final data = payload['data'];
 
-    if (data is! Map || data['user'] is! Map) {
+    if (data is! Map ||
+        data['user'] is! Map ||
+        data['recoveryCode'] is! String) {
       throw const AuthApiException(
         'Format respons registrasi tidak valid.',
       );
     }
 
-    return UserModel.fromJson(
-      Map<String, dynamic>.from(data['user'] as Map),
+    return AuthRegistration(
+      user: UserModel.fromJson(
+        Map<String, dynamic>.from(data['user'] as Map),
+      ),
+      recoveryCode: data['recoveryCode'] as String,
     );
   }
 
@@ -164,6 +178,7 @@ class AuthRepository {
         Map<String, dynamic>.from(data['user'] as Map),
       ),
       memberships: parseMemberships(data['memberships']),
+      needsRecoveryCode: data['needsRecoveryCode'] == true,
     );
   }
 
@@ -191,14 +206,42 @@ class AuthRepository {
     return UserModel.fromJson(Map<String, dynamic>.from(data['user'] as Map));
   }
 
-  // Meminta tautan atur ulang kata sandi dikirim ke email.
-  Future<void> forgotPassword(String email) async {
+  // Mengganti kata sandi dengan kode pemulihan sekali pakai. Server mencabut
+  // semua sesi akun, jadi pengguna perlu masuk lagi.
+  Future<void> resetPassword({
+    required String username,
+    required String code,
+    required String newPassword,
+  }) async {
     await _request(
       'POST',
-      '/auth/forgot-password',
-      body: {'email': email.trim()},
+      '/auth/reset-password',
+      body: {
+        'username': username.trim(),
+        'code': code.trim(),
+        'password': newPassword,
+      },
       expectedStatusCode: 200,
     );
+  }
+
+  // Membuat kode pemulihan baru; kode lama langsung hangus.
+  Future<String> createRecoveryCode(String token, String password) async {
+    final payload = await _request(
+      'POST',
+      '/auth/recovery-code',
+      token: token,
+      body: {'password': password},
+      expectedStatusCode: 200,
+    );
+
+    final data = payload['data'];
+
+    if (data is! Map || data['recoveryCode'] is! String) {
+      throw const AuthApiException('Format respons kode pemulihan tidak valid.');
+    }
+
+    return data['recoveryCode'] as String;
   }
 
   // Menukar token yang masih sah dengan token baru; token lama dicabut.
