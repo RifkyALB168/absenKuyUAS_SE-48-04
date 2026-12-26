@@ -58,6 +58,7 @@ class EventDetailPage extends StatefulWidget {
 class _EventDetailPageState extends State<EventDetailPage> {
   bool _checking = false;
   bool _cancelling = false;
+  bool _attendanceRecorded = false;
   late Event? _event = widget.initialEvent;
   late Future<Kegiatan>? _detail = _loadDetail();
 
@@ -147,14 +148,14 @@ class _EventDetailPageState extends State<EventDetailPage> {
   }
 
   Future<void> _attend(AttendanceEvent event) async {
-    if (_checking) return;
+    if (_checking || _attendanceRecorded) return;
     setState(() => _checking = true);
     final locate = widget.locate ?? const AttendanceLocation().read;
     try {
       final check = await AttendanceCheck.run(event, locate);
       if (!mounted) return;
-      await Navigator.of(context).push<void>(
-        MaterialPageRoute<void>(
+      final recorded = await Navigator.of(context).push<bool>(
+        MaterialPageRoute<bool>(
           builder: (_) => PresensiSelfiePage(
             event: event,
             check: check,
@@ -164,6 +165,9 @@ class _EventDetailPageState extends State<EventDetailPage> {
           ),
         ),
       );
+      if (mounted && recorded == true) {
+        setState(() => _attendanceRecorded = true);
+      }
     } on AttendanceBlocked catch (error) {
       if (mounted) await showAttendanceIssue(context, event, error);
     } catch (_) {
@@ -264,9 +268,17 @@ class _EventDetailPageState extends State<EventDetailPage> {
         ],
         const SizedBox(height: 24),
         FilledButton.icon(
-          onPressed: event == null || _checking ? null : () => _attend(event),
+          onPressed: event == null || _checking || _attendanceRecorded
+              ? null
+              : () => _attend(event),
           icon: const Icon(Icons.how_to_reg_outlined),
-          label: Text(_checking ? 'Memeriksa lokasi…' : 'Hadir'),
+          label: Text(
+            _attendanceRecorded
+                ? 'Presensi tercatat'
+                : _checking
+                ? 'Memeriksa lokasi…'
+                : 'Hadir',
+          ),
         ),
         if (event != null)
           OutlinedButton.icon(

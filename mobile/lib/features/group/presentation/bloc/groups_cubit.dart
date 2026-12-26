@@ -42,6 +42,7 @@ class GroupsCubit extends Cubit<GroupsState> {
     : super(GroupsState(selectedId: selectedId));
 
   final GroupRepository _repository;
+  int _refreshId = 0;
 
   Future<void> load() {
     emit(GroupsState(selectedId: state.selectedId));
@@ -49,9 +50,10 @@ class GroupsCubit extends Cubit<GroupsState> {
   }
 
   Future<void> refresh() async {
+    final refreshId = ++_refreshId;
     try {
       final groups = await _repository.getMyGroups();
-      if (isClosed) return;
+      if (isClosed || refreshId != _refreshId) return;
       emit(
         GroupsState(
           status: GroupLoadStatus.loaded,
@@ -60,7 +62,7 @@ class GroupsCubit extends Cubit<GroupsState> {
         ),
       );
     } catch (error) {
-      if (isClosed) return;
+      if (isClosed || refreshId != _refreshId) return;
       emit(
         GroupsState(
           status: GroupLoadStatus.error,

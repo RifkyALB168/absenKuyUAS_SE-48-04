@@ -21,7 +21,7 @@ import 'manage_group_page.dart';
 ///
 /// Membutuhkan [GroupsCubit] di atasnya supaya halaman lain dapat membaca UKM
 /// aktif yang sama.
-class MyGroupsPage extends StatelessWidget {
+class MyGroupsPage extends StatefulWidget {
   const MyGroupsPage({
     super.key,
     required this.repository,
@@ -37,14 +37,35 @@ class MyGroupsPage extends StatelessWidget {
   final HistoryRepository? historyRepository;
   final VoidCallback? onReauthenticate;
 
+  @override
+  State<MyGroupsPage> createState() => _MyGroupsPageState();
+}
+
+class _MyGroupsPageState extends State<MyGroupsPage> {
+  late final _requests = MyJoinRequestsCubit(widget.repository)..load();
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: () => _requests.refresh());
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    _requests.close();
+    super.dispose();
+  }
+
   Future<void> _openManage(BuildContext context, Ukm group) async {
     final cubit = context.read<GroupsCubit>();
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (_) => ManageGroupPage(
-          repository: repository,
+          repository: widget.repository,
           initialGroupId: group.id,
-          onReauthenticate: onReauthenticate,
+          onReauthenticate: widget.onReauthenticate,
         ),
       ),
     );
@@ -54,36 +75,30 @@ class MyGroupsPage extends StatelessWidget {
 
   Future<void> _openJoin(BuildContext context) async {
     final groups = context.read<GroupsCubit>();
-    final requests = context.read<MyJoinRequestsCubit>();
     await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
         builder: (_) => JoinGroupPage(
-          repository: repository,
-          onReauthenticate: onReauthenticate,
+          repository: widget.repository,
+          onReauthenticate: widget.onReauthenticate,
         ),
       ),
     );
     // Pengiriman yang terputus bisa saja sudah tercatat, dan Pengurus bisa
     // menyetujui selama halaman dibuka.
     await Future.wait([
-      if (!requests.isClosed) requests.refresh(),
+      if (!_requests.isClosed) _requests.refresh(),
       if (!groups.isClosed) groups.refresh(),
     ]);
   }
 
   /// Persetujuan Pengurus terlihat setelah daftar UKM dan status permintaan
   /// dibaca ulang bersamaan.
-  Future<void> _refreshAll(BuildContext context) => Future.wait([
-    context.read<GroupsCubit>().refresh(),
-    context.read<MyJoinRequestsCubit>().refresh(),
-  ]);
+  Future<void> _refreshAll(BuildContext context) =>
+      Future.wait([context.read<GroupsCubit>().refresh(), _requests.refresh()]);
 
   @override
-  Widget build(BuildContext context) => BlocProvider<MyJoinRequestsCubit>(
-    create: (_) => MyJoinRequestsCubit(repository)..load(),
-    // Builder memberi context di bawah MyJoinRequestsCubit.
-    child: Builder(builder: _buildPage),
-  );
+  Widget build(BuildContext context) =>
+      BlocProvider.value(value: _requests, child: _buildPage(context));
 
   Widget _buildPage(BuildContext context) {
     final cubit = context.read<GroupsCubit>();
@@ -112,7 +127,7 @@ class MyGroupsPage extends StatelessWidget {
               return AppErrorView(
                 failure: failure,
                 onRetry: cubit.load,
-                onReauthenticate: onReauthenticate,
+                onReauthenticate: widget.onReauthenticate,
               );
             }
 
@@ -151,19 +166,20 @@ class MyGroupsPage extends StatelessWidget {
                             children: [
                               const _JoinRequestsSection(),
                               if (state.active != null &&
-                                  historyRepository != null)
+                                  widget.historyRepository != null)
                                 ActivityScoreCard(
                                   groupId: state.active!.id,
                                   groupName: state.active!.name,
-                                  repository: historyRepository!,
-                                  onReauthenticate: onReauthenticate,
+                                  repository: widget.historyRepository!,
+                                  onReauthenticate: widget.onReauthenticate,
                                 ),
                               if (state.active != null)
                                 BerandaEventsSection(
                                   group: state.active!,
-                                  attendanceRepository: attendanceRepository,
-                                  eventRepository: eventRepository,
-                                  onReauthenticate: onReauthenticate,
+                                  attendanceRepository:
+                                      widget.attendanceRepository,
+                                  eventRepository: widget.eventRepository,
+                                  onReauthenticate: widget.onReauthenticate,
                                 ),
                               for (final group in state.groups)
                                 _GroupItem(

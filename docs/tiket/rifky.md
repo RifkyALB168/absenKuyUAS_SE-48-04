@@ -15,7 +15,16 @@ Dampak langsung pada RIF-01, dengan regresi RIF-02/04/05/06. Splash dan pengarah
 - [ ] Uji kode pemulihan bersama Affan dari sisi sesi. Setelah reset, token lama ditolak, metadata/token lokal serta pengingat dibersihkan saat penolakan diterima, dan buka ulang menuju Login. Penolakan jaringan tetap dibedakan dari sesi tidak sah.
 - [ ] Ulangi alur kegiatan → GPS → selfie → submit → riwayat/rekap setelah anggota disetujui. Pending/rejected tidak boleh presensi lewat ID langsung. Build lokal harus berjalan tanpa konfigurasi SMTP.
 
-**Bisa disiapkan lebih dahulu** skenario uji, pemetaan navigasi, dan keadaan tanpa UKM/pending berdasarkan kontrak yang disepakati. **Menunggu Affan** untuk kontrak username, migrasi, reset/pencabutan sesi, dan staging. **Menunggu Khalifa** untuk kode permanen, permintaan/persetujuan, serta penyegaran keanggotaan. **Menunggu Daniartha** untuk frame revisi. Tidak mengambil alih implementasi autentikasi atau pengelolaan UKM milik PIC lain.
+Kontrak akun tanpa email, kode UKM, dan permintaan bergabung sudah tersedia di `main` melalui PR #79 dan #77. API HTTPS dan akun demo Anggota/Pengurus sudah digunakan untuk pengujian sesi. Skenario perubahan keanggotaan dan reset kata sandi masih perlu diuji bersama Affan dan Khalifa pada tahap penerimaan.
+
+### Status implementasi dan integrasi
+
+| Tiket | Implementasi yang tersedia | Sisa penerimaan atau koordinasi |
+| --- | --- | --- |
+| RIF-01 | Splash dan login memakai pengarah sesi bersama. Akun tanpa keanggotaan aktif dapat melihat status permintaan dan bergabung lewat kode. Penyegaran saat aplikasi kembali aktif memperbarui permintaan, daftar UKM, serta konteks kegiatan dan pengingat. Pengurus yang kehilangan seluruh hak kelola bisa masuk ulang. | Migrasi penyimpanan ke SQLite versi 4, navigasi tiga akun demo, pemulihan, dan logout sudah diuji terhadap API asli pada emulator. Sisa uji mencakup pembaruan APK lama di HP, perubahan keanggotaan, akun ditangguhkan, offline, dan pencabutan sesi lewat reset. |
+| RIF-02 / RIF-03 | Kegiatan API memakai koordinat, radius, dan jadwal presensi. Ada pemeriksaan izin/GPS sebelum selfie serta tampilan akurasi, jarak, dan penolakan. Alur kamera sudah tersedia. | Ulangi alur di HP saat Location Accuracy ditolak dan perangkat mendapat koordinat. |
+| RIF-04 / RIF-05 | Submit multipart melalui HTTPS, validasi lokasi di klien/server, penyimpanan bukti, dan percobaan ulang dengan ID yang sama tersedia. Detail Kegiatan menampilkan status tercatat ketika server mengonfirmasi hasil. Sesi yang ditolak saat kirim dibersihkan. | Buktikan satu catatan MySQL saat retry, kecocokan riwayat/rekap, dan penolakan lokasi palsu pada perangkat. |
+| RIF-06 / RIF-07 | Signing rilis dan panduan build/demo tersedia. | Sepakati pemilik Play Console, application ID, upload key resmi, data reviewer, jadwal dan pembagian demo. Pengujian rilis, perangkat ARM64 16 KB, dan performa dijadwalkan pada tahap akhir. |
 
 ## Sudah tersedia
 
@@ -100,6 +109,9 @@ File tes, konfigurasi khusus uji, APK, dan log tetap lokal pada `.worktrees/rif0
 
 ## RIF-06 — Build Android dan koordinasi pilot Google Play
 
+Langkah build, signing, pemeriksaan artefak, dan kebutuhan App access dicatat di [panduan rilis dan demo](../panduan-rilis-dan-demo.md#build-android).
+
+- [x] Buat AAB rilis lokal dan APK demo dari basis `5eb6cc1` beserta perubahan integrasi lokal RIF-01/RIF-04. Keduanya bertanda tangan kunci uji dan diarahkan ke server HTTPS demo. Validasi paket, kesamaan sertifikat, application ID `com.absenkuy.app`, versi `1.0.0+1`, target SDK 36, dan alignment ZIP 16 KB lulus. Artefak dan checksum tersimpan lokal di `mobile/.dart_tool/rif06-rif07-prep/`.
 - [ ] Sepakati perangkat uji dan cakupan S1–S3 bersama tim sebelum memilih build produksi. Koordinasikan pengujian alur akun, UKM, kegiatan, presensi, riwayat, rekap, dan notifikasi dengan tiap PIC. Pastikan tiap PR mencantumkan ID fitur, bukti uji, dampak ke kontrak API, dan ditinjau minimal satu anggota lain.
 - [ ] Konfirmasi application ID final dan pemilik Play Console. Siapkan upload key resmi, Play App Signing, version code, target SDK sesuai PRD, serta URL HTTPS. Konfigurasi signing release sudah masuk `main` dan AAB lokal bertanda tangan kunci uji berhasil diverifikasi. [PR #55](https://github.com/RifkyALB168/absenKuyUAS_SE-48-04/pull/55)
 - [ ] Uji AAB release di staging dan kompatibilitas pustaka native dengan page size 16 KB. Jalankan skenario reviewer Anggota dan UKM bersama Affan dan Khalifa memakai data demo, termasuk jalur presensi yang bisa ditinjau dari luar kampus.
@@ -107,7 +119,7 @@ File tes, konfigurasi khusus uji, APK, dan log tetap lokal pada `.worktrees/rif0
 
 **Selesai ketika** AAB bertanda tangan bisa dipasang melalui jalur uji, kasus penerimaan kritis lulus, dan bukti uji diserahkan ke tim rilis. Runtime Android 16 KB pada emulator x86_64 sudah lulus untuk instalasi, pembukaan ulang, dan layar autentikasi. Runtime ARM64 16 KB serta alur server pada staging masih perlu diuji. [Hasil build dan runtime di PR #55](https://github.com/RifkyALB168/absenKuyUAS_SE-48-04/pull/55)
 
-## Pekerjaan yang bisa dilanjutkan sambil menunggu staging
+## Penerimaan perangkat, demo, dan rilis
 
 Uji migrasi penyimpanan sesi lokal sudah lulus; hasil dan batas cakupannya tercatat pada RIF-01 di atas.
 
@@ -115,9 +127,11 @@ Uji migrasi penyimpanan sesi lokal sudah lulus; hasil dan batas cakupannya terca
 2. Uji APK dari AAB pada Android ARM64 dengan page size 16 KB jika perangkat atau emulator yang sesuai tersedia.
 3. Konfirmasikan bersama tim pemilik Play Console, application ID final, pengelola upload key resmi, serta cakupan S1–S3 untuk build produksi.
 
-Staging HTTPS dan akun uji dari Affan diperlukan untuk menutup uji server RIF-01, presensi asli RIF-04, penolakan lokasi palsu RIF-05, dan pengujian rilis RIF-06 bersama Khalifa serta Daniartha.
+API HTTPS dan akun demo sudah tersedia. Sepakati data dan lingkungan uji bersama Affan, Khalifa, serta Daniartha untuk skenario yang mengubah password, hak UKM, kegiatan, atau catatan presensi.
 
 ## RIF-07 — Dokumentasi, kesiapan demo, dan serah terima pedoman (C.3/C.4, E/F/H.4)
+
+- [x] Susun urutan demo 10 menit, topik tanya jawab 5 menit, dan pembagian persiapan tiap PIC. [Urutan demo](../panduan-rilis-dan-demo.md#urutan-pemaparan-dan-demo-10-menit)
 
 - [x] Lengkapi Problem Statement, Proposed Solution, Feature List & Prioritization, Progress, serta pemetaan sembilan kategori wajib pada PRD. Perbarui README utama/backend dan tiket tiap PIC sesuai temuan audit. Status implementasi dan bukti uji dipisahkan.
 - [ ] Koordinasikan pembaruan Progress setelah setiap perubahan atau hasil uji. Catat tanggal, commit, perangkat/database, batas simulasi, kendala, PIC, dan langkah berikutnya. Minta setiap pemilik akun mengonfirmasi pemetaan alias Git ke nama lengkap tanpa mengubah author atau membuat commit kosong untuk mengejar jumlah.
@@ -128,4 +142,4 @@ Staging HTTPS dan akun uji dari Affan diperlukan untuk menutup uji server RIF-01
 - [ ] Konfirmasi penerimaan judul dan keunikan topik melalui mekanisme kelas. Catat jadwal pengajuan judul minggu ke-5, pengumpulan repository minggu ke-6, batas commit H-1 presentasi, dan URL/bukti LMS yang sesuai kelas. Jadwal aktual belum diketahui dari audit repository, sehingga jangan menebak tanggal.
 - [ ] Pastikan repository dapat diakses dosen, PRD/README menunjukkan versi yang didemokan, dan lima anggota siap hadir minimal 10 menit sebelum jadwal. Semua anggota mengikuti presentasi sesuai aturan kelas.
 
-**Selesai ketika** dokumen terkini, demo wajib dapat diulang, tautan bukti tersedia, provider peta diterima, serta bukti validasi judul/pengumpulan dan jadwal kelas terkonfirmasi. **Menunggu** AFF-07/08 untuk arsitektur/lingkungan server, KHA-07 untuk CSV/notifikasi, IBN-04 untuk peta, dan DAN-06 untuk bukti demo. RIF-07 tidak menutup pekerjaan implementasi revisi tanpa email milik Affan/Khalifa.
+**Selesai ketika** dokumen terkini, demo wajib dapat diulang, tautan bukti tersedia, provider peta diterima, serta bukti validasi judul/pengumpulan dan jadwal kelas terkonfirmasi. Affan mengonfirmasi kesiapan server dan data demo. Khalifa menyiapkan CSV/notifikasi, Ibnu menyiapkan titik kegiatan, dan Daniartha mengoordinasikan bukti demo.

@@ -40,6 +40,7 @@ Alur produk sudah berubah menjadi **tanpa email**, sesuai PRD. Login menggunakan
 - [PRD v1.2, termasuk Problem Statement, prioritas, progres, dan pemetaan pedoman](docs/PRD_absenKuy_v1.0.md)
 - [Rifky](docs/tiket/rifky.md), [Affan](docs/tiket/affan.md), [Ibnu](docs/tiket/ibnu.md), [Daniartha](docs/tiket/daniartha.md), dan [Khalifa](docs/tiket/khalifa.md)
 - [Panduan backend, migrasi MySQL, akun demo, dan pemeriksaan koneksi](backend/README.md)
+- [Panduan build rilis Android dan urutan demo kelas](docs/panduan-rilis-dan-demo.md)
 
 Nama file PRD dipertahankan agar tautan lama tetap berlaku. Bagian Progress mencatat acuan commit, bukti yang tersedia, kendala, dan langkah berikutnya. Setiap PIC memperbaruinya ketika ada implementasi atau hasil uji baru.
 
@@ -71,14 +72,14 @@ HTTP tanpa enkripsi hanya diizinkan di build debug. Build release wajib memakai 
 
 Gunakan alamat LAN komputer yang sebenarnya untuk HP fisik, izinkan koneksi pada firewall lokal seperlunya, dan pastikan HP dapat mengakses `/health` serta `/health/db`. Alamat `10.0.2.2` khusus Android Emulator. `localhost` pada HP menunjuk HP itu sendiri. Panduan backend menjelaskan konfigurasi `PUBLIC_BASE_URL` agar foto bukti juga dapat diakses dari perangkat.
 
-Untuk APK debug yang dapat disiapkan sebelum presentasi:
+Untuk demo yang mencakup kirim presensi dan akses foto bukti, pakai URL HTTPS yang sudah disiapkan tim. Dari root repository:
 
 ```bash
 cd mobile
-flutter build apk --debug --dart-define=API_BASE_URL=http://192.168.1.10:3000
+flutter build apk --debug --dart-define=API_BASE_URL=https://api.absenkuy.site
 ```
 
-Ganti alamat contoh dengan server demo. Perintah diasumsikan dimulai dari root repository. APK, AAB, keystore, dan konfigurasi rahasia tetap lokal. Build release membutuhkan signing lokal dan URL HTTPS, lihat [konfigurasi Android](mobile/android/app/build.gradle.kts).
+Jika tim memakai backend lokal untuk demo presensi, siapkan URL HTTPS yang bisa dijangkau HP melalui [panduan staging](backend/docs/staging.md). APK, AAB, keystore, dan konfigurasi rahasia tetap lokal. Build release membutuhkan signing lokal dan URL HTTPS, lihat [konfigurasi Android](mobile/android/app/build.gradle.kts).
 
 ## Demo aplikasi
 
@@ -131,7 +132,7 @@ mobile/lib/
 
 Target ketergantungan adalah `presentation` -> `domain` <- `data`. Widget dan BLoC/Cubit mengelola tampilan dan state, domain mendefinisikan aturan serta kontrak, sedangkan data menangani HTTP, platform, dan penyimpanan. Komponen loading, kosong, error, dan tema digunakan bersama.
 
-Penerapan belum sepenuhnya konsisten. [AuthRepository di domain](mobile/lib/features/auth/domain/repositories/auth_repository.dart) masih mengakses HTTP/JSON dan model data secara langsung. AFF-07 memindahkan implementasi tersebut ke layer data dan menjaga kontrak domain. Jangan menyatakan pemisahan layer sudah tuntas sebelum refactor serta regresinya selesai.
+Pada autentikasi, AFF-07 memisahkan kontrak `AuthRepository` dan entitas akun di domain dari `HttpAuthRepository` serta parsing JSON di layer data. `SessionService` memakai kontrak repository dan penyimpanan sesi untuk memulihkan profil dan mengarahkan sesi. [Perubahan AFF-07 di PR #79](https://github.com/RifkyALB168/absenKuyUAS_SE-48-04/pull/79)
 
 ## Package utama
 

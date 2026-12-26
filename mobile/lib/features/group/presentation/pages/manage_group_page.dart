@@ -136,9 +136,12 @@ class ManageGroupPage extends StatelessWidget {
                 if (group == null) {
                   return AppErrorView.accessDenied(
                     message: 'Akun ini tidak memiliki akses Pengurus di UKM mana pun.',
-                    onAction: Navigator.of(context).canPop()
-                        ? () => Navigator.of(context).pop()
-                        : null,
+                    actionLabel: onSignOut == null ? 'Kembali' : 'Masuk Ulang',
+                    onAction:
+                        onSignOut ??
+                        (Navigator.of(context).canPop()
+                            ? () => Navigator.of(context).pop()
+                            : null),
                   );
                 }
 
