@@ -100,14 +100,19 @@ test('permintaan berulang mempertahankan jadwal dan menolak kode yang sudah dipa
     [1, new Date(), existingDate],
   );
 
+  // Dibaca ulang karena MySQL membulatkan pecahan detik, MariaDB memotongnya.
+  const [[stored]] = await api.pool.execute(
+    'SELECT execute_after FROM account_deletion_requests WHERE user_id = ?',
+    [1],
+  );
+
   const res = await api.call('budi', '/me/deletion-requests', {
     method: 'POST',
     body: { code: recoveryCode },
   });
 
   assert.equal(res.status, 201);
-  const storedDate = existingDate.toISOString().slice(0, 19).replace('T', ' ');
-  const expectedDate = new Date(storedDate).getTime();
+  const expectedDate = new Date(stored.execute_after).getTime();
 
   assert.equal(
     new Date(res.body.data.executeAfter).getTime(),

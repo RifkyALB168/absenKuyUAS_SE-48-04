@@ -118,16 +118,8 @@ function submitRequest({ pool }) {
       if (problem) return sendProblem(res, problem);
 
       const ids = [group.id, req.user.id];
-      const [[membership]] = await connection.execute(
-        'SELECT status FROM memberships WHERE group_id = ? AND user_id = ?',
-        ids,
-      );
-      if (membership?.status === 'active') {
-        return res.status(409).json({
-          code: 'ALREADY_MEMBER',
-          message: `Anda sudah menjadi anggota ${group.name}.`,
-          data: { group_id: group.id, group_name: group.name },
-        });
+      if (await isActiveMember(connection, ids)) {
+        return sendAlreadyMember(res, group);
       }
 
       const now = toUtcSql(new Date());
@@ -146,6 +138,11 @@ function submitRequest({ pool }) {
         status = 201;
       } catch (error) {
         if (!isDuplicate(error)) throw error;
+        // INSERT yang gagal menyisakan kunci baca dan snapshot lama. Mulai
+        // transaksi baru supaya pengajuan serentak tidak deadlock dan membaca
+        // baris terbaru.
+        await connection.rollback();
+        await connection.beginTransaction();
       }
 
       const [[existing]] = inserted
@@ -155,6 +152,10 @@ function submitRequest({ pool }) {
               WHERE group_id = ? AND user_id = ? FOR UPDATE`,
             ids,
           );
+      // Bisa saja disetujui Pengurus sesaat sebelum baris ini terkunci.
+      if (existing && (await isActiveMember(connection, ids))) {
+        return sendAlreadyMember(res, group);
+      }
       if (existing && existing.status !== 'pending') {
         // Ditolak, atau pernah disetujui lalu aksesnya dicabut: kembali menunggu
         // persetujuan Pengurus. Mengetahui kode saja tidak memulihkan akses.
@@ -175,6 +176,22 @@ function submitRequest({ pool }) {
       await closeConnection(connection);
     }
   };
+}
+
+async function isActiveMember(db, ids) {
+  const [[membership]] = await db.execute(
+    'SELECT status FROM memberships WHERE group_id = ? AND user_id = ?',
+    ids,
+  );
+  return membership?.status === 'active';
+}
+
+function sendAlreadyMember(res, group) {
+  return res.status(409).json({
+    code: 'ALREADY_MEMBER',
+    message: `Anda sudah menjadi anggota ${group.name}.`,
+    data: { group_id: group.id, group_name: group.name },
+  });
 }
 
 function listMyRequests({ pool }) {
