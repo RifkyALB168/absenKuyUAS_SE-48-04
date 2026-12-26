@@ -86,7 +86,7 @@ npm run seed:test-event -- --group 1 --lat -6.97321 --lng 107.6384 --radius 50 -
 
 Ganti ID, koordinat, dan email contoh dengan data uji lokal. Script membuat jendela presensi relatif terhadap waktu eksekusi. Opsi `--user` menandai akun contoh sebagai terverifikasi dan menambah/mengaktifkan keanggotaan, sehingga hanya digunakan pada data demo terisolasi. Itu bukan implementasi registrasi tanpa email atau persetujuan kode UKM, dan tidak boleh dipresentasikan sebagai bukti fitur tersebut selesai. Untuk demo GPS sah, titik kegiatan harus sesuai lokasi perangkat sebenarnya.
 
-Script `npm run reset:password` adalah alat operasional lama berbasis email. Ia belum membuktikan alur pemulihan pribadi, audit bantuan Admin, atau pencabutan semua sesi sesuai PRD baru. Penyelesaiannya tetap pada AFF-04/AFF-05.
+Untuk akun yang kehilangan kata sandi dan kode pemulihan, `npm run recovery:issue` menerbitkan kode sementara 60 menit dengan catatan audit. Ikuti prosedur [Bantuan Admin](docs/auth.md#bantuan-admin). Script lama `reset:password` sudah dihapus.
 
 ## API dan penyimpanan
 

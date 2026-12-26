@@ -16,8 +16,16 @@ import {
   loginIpLimit,
   loginUsernameLimit,
 } from './auth.rate-limit.mjs';
+import recoveryRouter from './auth.recovery.routes.mjs';
+import {
+  issueRecoveryCode,
+  hasPersonalRecoveryCode,
+} from './auth.recovery.service.mjs';
 
 const router = express.Router();
+
+// Reset kata sandi dan penggantian kode pemulihan.
+router.use(recoveryRouter);
 
 const SESSION_DURATION_DAYS = 7;
 const MIN_PASSWORD_LENGTH = 6;
@@ -70,7 +78,7 @@ async function issueSession(pool, userId) {
 }
 
 // POST /auth/register
-// Membuat akun Anggota dalam satu transaksi.
+// Membuat akun Anggota dan kode pemulihan pribadinya dalam satu transaksi.
 router.post('/register', registerIpLimit, async (req, res) => {
   let connection;
   let transactionStarted = false;
@@ -130,10 +138,17 @@ router.post('/register', registerIpLimit, async (req, res) => {
       [cleanName, cleanUsername, cleanNim, passwordHash],
     );
 
+    const recoveryCode = await issueRecoveryCode(connection, result.insertId, {
+      actorType: 'user',
+      actorIdentifier: cleanUsername,
+      reason: 'Registrasi akun',
+    });
 
     await connection.commit();
     transactionStarted = false;
 
+    // Kode mentah hanya dikirim pada respons ini.
+    res.set('Cache-Control', 'no-store');
     return res.status(201).json({
       status: 'success',
       message: 'Registrasi berhasil.',
@@ -145,6 +160,7 @@ router.post('/register', registerIpLimit, async (req, res) => {
           nim: cleanNim,
           status: 'active',
         },
+        recoveryCode,
       },
     });
   } catch (error) {
@@ -265,6 +281,7 @@ router.post(
             status: user.status,
           }),
           memberships,
+          needsRecoveryCode: !(await hasPersonalRecoveryCode(pool, user.id)),
         },
       });
     } catch (error) {
@@ -356,6 +373,10 @@ router.get('/me', authenticate, async (req, res) => {
         user: userPayload(req.user),
         memberships,
         canManage: hasPengurusAccess(memberships),
+        needsRecoveryCode: !(await hasPersonalRecoveryCode(
+          req.app.locals.pool,
+          req.user.id,
+        )),
       },
     });
   } catch (error) {

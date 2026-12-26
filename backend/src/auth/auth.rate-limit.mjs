@@ -93,12 +93,19 @@ export const resendEmailHourLimit = createLimiter({
   windowMs: HOUR, max: 5, keyFn: byEmail, message: TOO_MANY,
 });
 
-export const forgotIpLimit = createLimiter({
+// Reset kata sandi dengan kode pemulihan (AFF-04).
+export const recoveryIpLimit = createLimiter({
   windowMs: HOUR, max: 30, keyFn: byIp, message: TOO_MANY,
 });
 
-export const forgotEmailLimit = createLimiter({
-  windowMs: HOUR, max: 5, keyFn: byEmail, message: TOO_MANY,
+export const recoveryUsernameLimit = createLimiter({
+  windowMs: HOUR, max: 5, keyFn: byUsername, message: TOO_MANY,
+});
+
+// Penggantian kode dari sesi aktif; membatasi tebakan kata sandi.
+export const recoveryRotateLimit = createLimiter({
+  windowMs: HOUR, max: 5, message: TOO_MANY,
+  keyFn: (req) => (req.user ? `user:${req.user.id}` : null),
 });
 
 export const tokenIpLimit = createLimiter({

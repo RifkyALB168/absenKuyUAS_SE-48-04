@@ -3,7 +3,6 @@ import express from 'express';
 import pool from './config/database.mjs';
 import { authenticate } from './src/auth/auth.middleware.mjs';
 import authRouter from './src/auth/auth.routes.mjs';
-import authPagesRouter from './src/auth/auth.pages.mjs';
 import {
   photoStore,
   upload as multer,
@@ -35,7 +34,6 @@ app.set('trust proxy', Number(process.env.TRUST_PROXY ?? 0));
 
 // Route autentikasi.
 app.use('/auth', authRouter);
-app.use(authPagesRouter);
 app.use('/me', deletionApiRouter);
 app.use(deletionPagesRouter);
 

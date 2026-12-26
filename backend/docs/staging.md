@@ -98,7 +98,7 @@ Untuk memindahkan lokasi kegiatan yang sudah ada:
 UPDATE events SET lat = <lat>, lng = <lng> WHERE id = <ID_KEGIATAN>;
 ```
 
-Lupa password akun uji: `node scripts/reset-user-password.mjs`.
+Lupa password akun uji: `npm run recovery:issue`, lalu pakai kodenya di Lupa Kata Sandi.
 
 ### 5. Jalankan aplikasi di HP
 

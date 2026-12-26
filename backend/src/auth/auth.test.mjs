@@ -7,6 +7,7 @@ import bcrypt from 'bcrypt';
 
 import { startApi, useMysql } from '../testing/api-harness.mjs';
 import authRouter from './auth.routes.mjs';
+import { issueTemporaryRecoveryCode } from './auth.recovery.service.mjs';
 
 const PASSWORD = 'rahasia123';
 const NEW_PASSWORD = 'passwordBaru123';
@@ -327,7 +328,7 @@ test(
   },
 );
 
-test.skip('reset password memakai kode recovery dan mencabut seluruh sesi', async () => {
+test('reset password memakai kode recovery dan mencabut seluruh sesi', async () => {
   const registration = await register();
 
   assert.equal(registration.status, 201);
@@ -392,7 +393,7 @@ test.skip('reset password memakai kode recovery dan mencabut seluruh sesi', asyn
   assert.equal(audit[0].action, 'consumed');
 });
 
-test.skip('kode recovery yang sudah digunakan tidak bisa dipakai ulang', async () => {
+test('kode recovery yang sudah digunakan tidak bisa dipakai ulang', async () => {
   const registration = await register();
   const recoveryCode = registration.body.data.recoveryCode;
 
@@ -420,7 +421,7 @@ test.skip('kode recovery yang sudah digunakan tidak bisa dipakai ulang', async (
   assert.equal(secondReset.body.code, 'RECOVERY_INVALID');
 });
 
-test.skip('reset password menolak kode recovery yang salah', async () => {
+test('reset password menolak kode recovery yang salah', async () => {
   await register();
 
   const response = await api.call(null, '/auth/reset-password', {
@@ -436,7 +437,7 @@ test.skip('reset password menolak kode recovery yang salah', async () => {
   assert.equal(response.body.code, 'RECOVERY_INVALID');
 });
 
-test.skip('reset password menolak password baru yang terlalu pendek', async () => {
+test('reset password menolak password baru yang terlalu pendek', async () => {
   const response = await api.call(null, '/auth/reset-password', {
     method: 'POST',
     body: {
@@ -450,7 +451,7 @@ test.skip('reset password menolak password baru yang terlalu pendek', async () =
   assert.equal(response.body.code, 'VALIDATION_ERROR');
 });
 
-test.skip('pengguna dapat menerbitkan ulang kode recovery dengan password saat ini', async () => {
+test('pengguna dapat menerbitkan ulang kode recovery dengan password saat ini', async () => {
   const registration = await register();
   const oldCode = registration.body.data.recoveryCode;
 
@@ -507,7 +508,7 @@ test.skip('pengguna dapat menerbitkan ulang kode recovery dengan password saat i
   assert.equal(resetWithNewCode.status, 200);
 });
 
-test.skip('rotasi kode recovery menolak password saat ini yang salah', async () => {
+test('rotasi kode recovery menolak password saat ini yang salah', async () => {
   const registration = await register();
   const loginResponse = await login('fajar', PASSWORD);
 
@@ -583,7 +584,7 @@ test('endpoint verifikasi email lama sudah tidak tersedia', async () => {
   assert.equal(response.status, 404);
 });
 
-test.skip('reset password membatasi percobaan recovery per username', async () => {
+test('reset password membatasi percobaan recovery per username', async () => {
   for (let attempt = 1; attempt <= 5; attempt += 1) {
     const response = await api.call(null, '/auth/reset-password', {
       method: 'POST',
@@ -610,3 +611,173 @@ test.skip('reset password membatasi percobaan recovery per username', async () =
   assert.equal(blocked.status, 429);
   assert.equal(blocked.body.code, 'RATE_LIMITED');
 });
+
+const resetPassword = (username, code, password = NEW_PASSWORD) =>
+  api.call(null, '/auth/reset-password', {
+    method: 'POST',
+    body: { username, code, password },
+  });
+
+const rotateCode = (token, password = PASSWORD) =>
+  api.call(null, '/auth/recovery-code', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: { password },
+  });
+
+test('registrasi menyimpan kode pemulihan sebagai hash saja', async () => {
+  const registration = await register();
+  const { recoveryCode, user } = registration.body.data;
+
+  assert.match(recoveryCode, /^([A-Z2-9]{4}-){3}[A-Z2-9]{4}$/);
+
+  const [codes] = await api.pool.execute(
+    'SELECT code_hash, code_type FROM account_recovery_codes WHERE user_id = ?',
+    [user.id],
+  );
+
+  assert.equal(codes.length, 1);
+  assert.equal(codes[0].code_hash, hashCode(recoveryCode));
+  assert.equal(codes[0].code_type, 'personal');
+});
+
+test('kode pemulihan diterima dalam huruf kecil dan tanpa tanda hubung', async () => {
+  const { recoveryCode } = (await register()).body.data;
+  const typed = ` ${recoveryCode.toLowerCase().replaceAll('-', ' ')} `;
+
+  assert.equal((await resetPassword('FAJAR', typed)).status, 200);
+});
+
+test('kode pemulihan milik akun lain dan Kode UKM ditolak', async () => {
+  const { recoveryCode } = (await register()).body.data;
+
+  for (const code of [recoveryCode, 'ABCD-EFGH']) {
+    const response = await resetPassword('dina', code);
+    assert.equal(response.status, 400);
+    assert.equal(response.body.code, 'RECOVERY_INVALID');
+  }
+
+  // Percobaan pada akun lain tidak menghanguskan kode pemiliknya.
+  assert.equal((await resetPassword('fajar', recoveryCode)).status, 200);
+});
+
+test('respons reset sama untuk username tidak ada, akun nonaktif, dan kode salah', async () => {
+  const { recoveryCode, user } = (await register()).body.data;
+  const wrongCode = await resetPassword('fajar', 'AAAA-AAAA-AAAA-AAAA');
+  const unknownUser = await resetPassword('tidakada', recoveryCode);
+
+  await api.pool.execute(
+    "UPDATE users SET status = 'suspended' WHERE id = ?",
+    [user.id],
+  );
+  const suspended = await resetPassword('fajar', recoveryCode);
+
+  assert.equal(wrongCode.status, 400);
+  assert.deepEqual(unknownUser, wrongCode);
+  assert.deepEqual(suspended, wrongCode);
+});
+
+test('akun lama diminta membuat kode, dan lagi setelah reset berhasil', async () => {
+  const first = await login('dina', PASSWORD);
+  assert.equal(first.body.data.needsRecoveryCode, true);
+
+  const rotation = await rotateCode(first.body.data.token);
+  assert.equal(rotation.status, 200);
+
+  const second = await login('dina', PASSWORD);
+  assert.equal(second.body.data.needsRecoveryCode, false);
+
+  const reset = await resetPassword('dina', rotation.body.data.recoveryCode);
+  assert.equal(reset.status, 200);
+
+  const afterReset = await login('dina', NEW_PASSWORD);
+  assert.equal(afterReset.body.data.needsRecoveryCode, true);
+
+  const me = await api.call(null, '/auth/me', {
+    headers: { Authorization: `Bearer ${afterReset.body.data.token}` },
+  });
+  assert.equal(me.body.data.needsRecoveryCode, true);
+});
+
+test('penggantian kode tanpa sesi ditolak dan tebakan password dibatasi', async () => {
+  const anonymous = await api.call(null, '/auth/recovery-code', {
+    method: 'POST',
+    body: { password: PASSWORD },
+  });
+  assert.equal(anonymous.status, 401);
+  assert.equal(anonymous.body.code, 'AUTH_REQUIRED');
+
+  const { token } = (await login('dina', PASSWORD)).body.data;
+  for (let attempt = 1; attempt <= 5; attempt += 1) {
+    assert.equal((await rotateCode(token, 'salah')).status, 401);
+  }
+  assert.equal((await rotateCode(token)).status, 429);
+});
+
+const issueTemporary = () =>
+  issueTemporaryRecoveryCode(api.pool, {
+    userId: 10,
+    operator: 'admin-uji',
+    reason: 'KTM cocok',
+  });
+
+test('kode sementara Admin membatalkan kode lama, tercatat, dan sekali pakai', async () => {
+  const { token } = (await login('dina', PASSWORD)).body.data;
+  const personal = (await rotateCode(token)).body.data.recoveryCode;
+  const temporary = await issueTemporary();
+
+  assert.equal((await resetPassword('dina', personal)).status, 400);
+  assert.equal((await resetPassword('dina', temporary)).status, 200);
+  assert.equal((await resetPassword('dina', temporary)).status, 400);
+
+  const [audit] = await api.pool.execute(
+    `SELECT actor_identifier, action, reason
+     FROM account_recovery_audit
+     WHERE user_id = 10 AND actor_type = 'admin'`,
+  );
+  assert.deepEqual(audit.map((row) => ({ ...row })), [
+    { actor_identifier: 'admin-uji', action: 'issued', reason: 'KTM cocok' },
+  ]);
+});
+
+test('kode sementara Admin kedaluwarsa setelah sekitar 60 menit', async () => {
+  const temporary = await issueTemporary();
+  const [[row]] = await api.pool.execute(
+    `SELECT expires_at, NOW() AS now
+     FROM account_recovery_codes
+     WHERE code_hash = ?`,
+    [hashCode(temporary)],
+  );
+  const minutes = (new Date(row.expires_at) - new Date(row.now)) / 60_000;
+  assert.ok(minutes > 58 && minutes <= 60, `masa berlaku ${minutes} menit`);
+
+  await api.pool.execute(
+    `UPDATE account_recovery_codes
+     SET expires_at = '2020-01-01 00:00:00'
+     WHERE code_hash = ?`,
+    [hashCode(temporary)],
+  );
+  assert.equal((await resetPassword('dina', temporary)).status, 400);
+});
+
+test('kode sementara tidak diterbitkan untuk akun yang ditangguhkan', async () => {
+  await api.pool.execute("UPDATE users SET status = 'suspended' WHERE id = 10");
+  await assert.rejects(issueTemporary(), /tidak aktif/);
+});
+
+test(
+  'dua reset serentak dengan kode yang sama hanya berhasil sekali',
+  { skip: !useMysql },
+  async () => {
+    const { recoveryCode } = (await register()).body.data;
+    const results = await Promise.all([
+      resetPassword('fajar', recoveryCode, 'sandiPertama1'),
+      resetPassword('fajar', recoveryCode, 'sandiKedua22'),
+    ]);
+
+    assert.deepEqual(results.map((r) => r.status).sort(), [200, 400]);
+
+    const winner = results[0].status === 200 ? 'sandiPertama1' : 'sandiKedua22';
+    assert.equal((await login('fajar', winner)).status, 200);
+  },
+);
