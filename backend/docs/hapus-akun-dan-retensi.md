@@ -11,8 +11,7 @@ aplikasi** dan **dari halaman web** tanpa memasang aplikasi.
 
 | Hal | Nilai | Konstanta di `deletion.service.mjs` |
 |---|---|---|
-| Tautan konfirmasi di email berlaku | 60 menit | `CONFIRM_TTL_MINUTES` |
-| Masa tunggu setelah konfirmasi | 7 hari | `DELETION_GRACE_DAYS` |
+| Masa tunggu setelah kode diverifikasi | 7 hari | `DELETION_GRACE_DAYS` |
 | Foto selfie dan koordinat presensi disimpan | 180 hari | `EVIDENCE_RETENTION_DAYS` |
 
 Bila nilai ini diubah, perbarui juga kebijakan privasi, isian Data safety di Play
@@ -21,20 +20,20 @@ Console, dan teks di aplikasi.
 ## Alur
 
 ```
-Permintaan (aplikasi atau /hapus-akun)
-   └─ email konfirmasi ke pemilik akun (berlaku 60 menit)
-        └─ pemilik membuka tautan → status "scheduled", execute_after = sekarang + 7 hari
-             ├─ email berisi tautan pembatalan (berlaku 7 hari)
-             ├─ bisa dibatalkan dari aplikasi atau tautan email
-             └─ run-retention.mjs setelah execute_after → akun dianonimkan
+Permintaan (aplikasi atau /hapus-akun) + kode pemulihan
+   └─ kode benar → status "scheduled", execute_after = sekarang + 7 hari
+        ├─ bisa dibatalkan dari Profil di aplikasi
+        └─ run-retention.mjs setelah execute_after → akun dianonimkan
 ```
 
-Status di tabel `account_deletion_requests`:
-`pending_confirmation` → `scheduled` → `completed`, atau `cancelled` kapan saja sebelum
-`completed`.
+Status di tabel `account_deletion_requests`: `scheduled` → `completed`, atau
+`cancelled` sebelum itu. `pending_confirmation` hanya sisa alur email lama; permintaan
+seperti itu ikut dijadwalkan saat pemiliknya memasukkan kode.
 
-Konfirmasi lewat email diwajibkan agar orang yang memegang HP yang tidak terkunci,
-atau yang tahu email orang lain, tidak bisa langsung menghapus akun.
+Kode pemulihan diwajibkan agar orang yang memegang HP yang tidak terkunci tidak bisa
+menghapus akun. Kode langsung terpakai, jadi pengguna yang membatalkan perlu membuat
+kode baru dari Profil. Pengguna tanpa kode membuatnya dulu di Profil, atau meminta kode
+sementara lewat [Bantuan Admin](auth.md#bantuan-admin).
 
 ## API untuk aplikasi
 
@@ -42,18 +41,13 @@ Dipasang di `/me`. Semua butuh `Authorization: Bearer <token>`.
 
 ### POST /me/deletion-requests
 
-Tanpa body. Field `reason` dari aplikasi **diabaikan dengan sengaja**; alasan tidak
-disimpan.
+Body: `{ "code": "XXXX-XXXX-XXXX-XXXX" }`.
 
-| Kondisi | HTTP | `data` |
+| Kondisi | HTTP | `data` / `code` |
 |---|---|---|
-| Permintaan baru, atau permintaan yang belum dikonfirmasi (email dikirim ulang) | `201` | `{ "status": "pending_confirmation" }` |
-| Sudah dijadwalkan (email tidak dikirim) | `200` | `{ "status": "scheduled", "executeAfter": "<ISO>" }` |
-| SMTP atau `APP_URL` belum diisi | `503 EMAIL_SERVICE_UNAVAILABLE` | |
-| Lebih dari 5 permintaan per jam per pengguna | `429 RATE_LIMITED` | |
-
-Catatan: dulu permintaan baru dibalas `202`. Layar Flutter hanya menerima `200` dan
-`201`, sehingga statusnya diubah menjadi `201`.
+| Kode benar. Jadwal yang sudah ada tidak berubah. | `201` | `{ "status": "scheduled", "executeAfter": "<ISO>" }` |
+| Kode salah, terpakai, dibatalkan, atau kedaluwarsa | `400` | `INVALID_RECOVERY_CODE` |
+| Lebih dari 5 permintaan per jam per pengguna | `429` | `RATE_LIMITED` |
 
 ### GET /me/deletion-requests
 
@@ -62,23 +56,18 @@ Catatan: dulu permintaan baru dibalas `202`. Layar Flutter hanya menerima `200` 
 
 ### DELETE /me/deletion-requests
 
-Membatalkan permintaan yang masih terbuka dan mencabut tautan email yang belum dipakai.
+Membatalkan permintaan yang masih terbuka.
 `200`, atau `404 NOT_FOUND` bila tidak ada permintaan aktif.
 
 ## Halaman web publik
 
-Untuk kolom "URL penghapusan akun" di Play Console: `<APP_URL>/hapus-akun`.
+Untuk kolom "URL penghapusan akun" di Play Console: `<alamat server>/hapus-akun`.
 
-| Rute | Isi |
-|---|---|
-| `GET/POST /hapus-akun` | Form email. Selalu membalas "Jika email itu terdaftar, kami telah mengirim tautan…" agar keberadaan akun tidak bocor. |
-| `GET/POST /hapus-akun/konfirmasi?token=...` | Konfirmasi penghapusan, lalu jadwalkan 7 hari |
-| `GET/POST /hapus-akun/batal?token=...` | Batalkan penghapusan |
-
-Seperti halaman verifikasi email, GET hanya menampilkan tombol dan token baru dipakai
-saat form dikirim (POST), agar pemindai tautan di klien email tidak memicu aksi.
-Batas laju untuk form email: 30 per jam per IP dan 5 per jam per email. Halaman
-tautan: 30 per jam per IP.
+`GET /hapus-akun` menampilkan form username dan kode pemulihan. `POST /hapus-akun`
+langsung menjadwalkan penghapusan bila keduanya cocok. Username tidak dikenal, akun
+nonaktif, dan kode salah mendapat jawaban yang sama agar keberadaan akun tidak bocor.
+Batas laju: 30 per jam per IP dan 5 per jam per username (dihitung bersama reset kata
+sandi). Pembatalan hanya tersedia dari aplikasi.
 
 ## Yang terjadi saat akun dihapus
 
@@ -89,14 +78,17 @@ terputus bisa dijalankan lagi.
 1. File foto selfie milik pengguna dihapus dari `uploads/attendance/`.
 2. Di `attendances`: `photo_path`, `lat`, `lng`, `jarak_m`, `accuracy_m` dikosongkan.
    **Baris presensi tetap ada** (status dan waktu) agar rekap UKM tidak berubah.
-3. Semua `sessions` dan `auth_tokens` pengguna dihapus, jadi pengguna langsung
-   logout di semua perangkat.
-4. Keanggotaan `active` dan `pending` menjadi `inactive`.
-5. Undangan UKM ke email itu dihapus, dan `invited_by` yang menunjuk pengguna
+3. Di `leave_requests`: alasan dan bukti izin dikosongkan, dan `decided_by` yang
+   menunjuk pengguna dikosongkan. Jenis izin dan keputusannya tetap ada.
+4. Semua `sessions`, `auth_tokens`, dan `account_recovery_codes` pengguna dihapus, jadi
+   pengguna langsung logout di semua perangkat. Audit pemulihan tetap ada tanpa
+   identitas pelaku dan alasannya.
+5. Keanggotaan `active` dan `pending` menjadi `inactive`. Permintaan bergabung dihapus.
+6. Undangan UKM ke email lama dihapus, dan `invited_by` yang menunjuk pengguna
    dikosongkan.
-6. Baris `users` dianonimkan: nama `Akun dihapus`, email
-   `deleted-<id>@deleted.invalid`, `password_hash = '!'` (bukan hash bcrypt, jadi tidak
-   bisa login), `status = 'deleted'`.
+7. Baris `users` dianonimkan: nama `Akun dihapus`; username, NIM, dan email `NULL`;
+   `password_hash = '!'` (bukan hash bcrypt, jadi tidak bisa login);
+   `status = 'deleted'`.
 
 Baris `account_deletion_requests` disimpan sebagai catatan bahwa penghapusan
 terjadi, tanpa data pribadi. Bila satu akun gagal dihapus, permintaannya tetap
@@ -129,13 +121,12 @@ Di server staging atau produksi, jadwalkan sekali sehari, misalnya pukul 03.00:
 
 ## Menguji secara manual
 
-Pakai akun uji dengan domain `@example.com`, **jangan** akun utama. Penghapusan
+Pakai akun uji, **jangan** akun utama. Penghapusan
 bersifat permanen.
 
 1. Login akun uji di aplikasi, lalu minta hapus akun dari Profil. Atau buka
-   `<APP_URL>/hapus-akun`.
-2. Buka tautan `Pratinjau email:` yang muncul di terminal server (SMTP Ethereal),
-   lalu konfirmasi.
+   `<alamat server>/hapus-akun`.
+2. Masukkan kode pemulihan akun itu. Layar menampilkan tanggal penghapusan.
 3. Majukan jadwal di MySQL:
 
    ```sql
@@ -148,13 +139,12 @@ bersifat permanen.
 5. Periksa hasilnya:
 
    ```sql
-   SELECT id, name, email, status FROM users ORDER BY id;
+   SELECT id, name, username, nim, email, status FROM users ORDER BY id;
    SELECT id, user_id, status, execute_after, completed_at
    FROM account_deletion_requests ORDER BY id;
    ```
 
    Akun uji harus menjadi `Akun dihapus` dengan status `deleted`, dan login dengan
-   email lamanya harus gagal dengan `INVALID_CREDENTIALS`.
+   username lamanya harus gagal dengan `INVALID_CREDENTIALS`.
 
-Tes otomatis: `src/privacy/deletion.routes.test.mjs` (status 201 dan 200).
-Pembersihan bukti 180 hari belum diuji dengan MySQL sungguhan.
+Tes otomatis: `src/privacy/*.test.mjs`. Set `TEST_DB_HOST` untuk menjalankannya di MySQL.

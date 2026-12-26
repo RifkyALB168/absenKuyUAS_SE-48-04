@@ -2,7 +2,7 @@
 
 Backend Node.js + Express + MySQL menyediakan autentikasi, UKM, kegiatan, presensi, riwayat, rekap, izin, dan penghapusan akun. Affan menangani infrastruktur serta kontrak bersama. Endpoint per fitur tetap dimiliki masing-masing PIC, lihat [README utama](../README.md) dan [tiket tim](../docs/tiket/affan.md).
 
-Panduan ini diperiksa terhadap `main` pada `5eece34`, 22 Desember 2026. Implementasi saat itu masih menggunakan email. Target username, kode UKM permanen, serta pemulihan tanpa email mengikuti [PRD v1.2](../docs/PRD_absenKuy_v1.0.md) dan belum diimplementasikan. Jangan menghapus konfigurasi SMTP pada server yang masih menjalankan alur lama lalu menganggap registrasi/undangan baru sudah tersedia.
+Akun memakai username, NIM, dan kode pemulihan sesuai [PRD v1.2](../docs/PRD_absenKuy_v1.0.md). Server tidak mengirim email dan tidak membutuhkan konfigurasi SMTP.
 
 ## Prasyarat
 
@@ -28,11 +28,8 @@ Lakukan penyalinan hanya jika `.env` belum ada agar konfigurasi lokal tidak tert
 | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | Koneksi pool MySQL dari `config/database.mjs` |
 | `JWT_SECRET` | Rahasia acak untuk penerbitan dan pemeriksaan token sesi |
 | `PORT` | Port Express, bawaan 3000 |
-| `APP_URL` | Alamat yang dapat diakses untuk tautan akun pada implementasi email lama |
 | `PUBLIC_BASE_URL` | Alamat server yang dapat dijangkau HP untuk foto bukti dari API riwayat |
 | `NODE_ENV`, `TRUST_PROXY` | Mode layanan dan jumlah proxy yang benar-benar dipakai lingkungan |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Konfigurasi pengiriman email pada implementasi lama |
-| `INVITATION_DEV_LOG` | Hanya pengembangan lokal untuk undangan lama. Tidak menggantikan pengujian pengiriman email atau alur kode UKM baru. |
 
 Gunakan `http://10.0.2.2:3000` sebagai alamat server yang dilihat Android Emulator dan alamat LAN komputer untuk HP fisik saat demo debug. Sesuaikan `PUBLIC_BASE_URL` dengan perangkat yang sedang diuji. `localhost` tidak menunjuk laptop ketika tautannya dibuka oleh HP. Untuk layanan publik/build release gunakan URL HTTPS yang sebenarnya dan konfigurasi proxy yang sesuai.
 

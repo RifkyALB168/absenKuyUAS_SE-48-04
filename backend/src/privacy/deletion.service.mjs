@@ -18,7 +18,6 @@ export function formatDate(value) {
   }).format(date);
 }
 
-
 // Memverifikasi pemilik akun dengan kode pemulihan dan langsung
 // menjadwalkan penghapusan dalam satu transaksi.
 export async function scheduleDeletionWithRecoveryCode(
@@ -40,43 +39,33 @@ export async function scheduleDeletionWithRecoveryCode(
     await connection.beginTransaction();
     transactionStarted = true;
 
-    const [rows] = await connection.execute(
-      `SELECT
-         c.id AS recovery_code_id,
-         c.user_id,
-         u.username
-       FROM account_recovery_codes c
-       JOIN users u ON u.id = c.user_id
-       WHERE u.username = ?
-         AND c.code_hash = ?
-         AND c.used_at IS NULL
-         AND c.revoked_at IS NULL
-         AND (c.expires_at IS NULL OR c.expires_at > ?)
-         AND u.status = 'active'
+    // Kunci baris akun lebih dulu, urutan yang sama dengan reset kata sandi,
+    // agar dua proses yang memakai kode yang sama tidak saling menunggu.
+    const [users] = await connection.execute(
+      `SELECT id, username
+       FROM users
+       WHERE username = ? AND status = 'active'
        LIMIT 1
        FOR UPDATE`,
-      [username.trim(), hashRecoveryCode(code), now],
+      [username.trim()],
     );
 
-    const recovery = rows[0];
+    const user = users[0];
 
-    if (!recovery) {
-      await connection.rollback();
-      transactionStarted = false;
-      return null;
-    }
-
-    const [consumed] = await connection.execute(
+    // Masa berlaku kode dibandingkan dengan jam database, sama seperti saat
+    // kode sementara diterbitkan.
+    const consumed = user && (await connection.execute(
       `UPDATE account_recovery_codes
-       SET used_at = ?
-       WHERE id = ?
+       SET used_at = NOW()
+       WHERE user_id = ?
+         AND code_hash = ?
          AND used_at IS NULL
          AND revoked_at IS NULL
-         AND (expires_at IS NULL OR expires_at > ?)`,
-      [now, recovery.recovery_code_id, now],
-    );
+         AND (expires_at IS NULL OR expires_at > NOW())`,
+      [user.id, hashRecoveryCode(code)],
+    ))[0].affectedRows === 1;
 
-    if (consumed.affectedRows !== 1) {
+    if (!consumed) {
       await connection.rollback();
       transactionStarted = false;
       return null;
@@ -90,7 +79,7 @@ export async function scheduleDeletionWithRecoveryCode(
        ORDER BY id DESC
        LIMIT 1
        FOR UPDATE`,
-      [recovery.user_id],
+      [user.id],
     );
 
     const open = openRows[0];
@@ -118,7 +107,7 @@ export async function scheduleDeletionWithRecoveryCode(
           `INSERT INTO account_deletion_requests
              (user_id, status, requested_at, confirmed_at, execute_after)
            VALUES (?, 'scheduled', ?, ?, ?)`,
-          [recovery.user_id, now, now, executeAfter],
+          [user.id, now, now, executeAfter],
         );
       }
     }
@@ -127,7 +116,7 @@ export async function scheduleDeletionWithRecoveryCode(
       `INSERT INTO account_recovery_audit
          (user_id, actor_type, actor_identifier, action, reason)
        VALUES (?, 'user', ?, 'consumed', 'account_deletion')`,
-      [recovery.user_id, recovery.username],
+      [user.id, user.username],
     );
 
     await connection.commit();
@@ -183,16 +172,6 @@ export async function cancelDeletion(pool, userId, now = new Date()) {
     [now, userId]
   );
 
-  await pool.execute(
-    `UPDATE auth_tokens
-     SET revoked_at = ?
-     WHERE user_id = ?
-       AND token_type IN ('account_deletion','account_deletion_cancel')
-       AND used_at IS NULL
-       AND revoked_at IS NULL`,
-    [now, userId]
-  );
-
   return result.affectedRows > 0;
 }
 
@@ -245,6 +224,19 @@ export async function anonymizeUser(pool, photoStore, userId, now) {
      SET photo_path = NULL, lat = NULL, lng = NULL,
          jarak_m = NULL, accuracy_m = NULL
      WHERE user_id = ?`,
+    [userId]
+  );
+
+  // Alasan izin/sakit dapat memuat data kesehatan. Barisnya tetap ada untuk rekap.
+  await pool.execute(
+    `UPDATE leave_requests
+     SET reason = '', evidence_path = ''
+     WHERE attendance_id IN (SELECT id FROM attendances WHERE user_id = ?)`,
+    [userId]
+  );
+
+  await pool.execute(
+    'UPDATE leave_requests SET decided_by = NULL WHERE decided_by = ?',
     [userId]
   );
 

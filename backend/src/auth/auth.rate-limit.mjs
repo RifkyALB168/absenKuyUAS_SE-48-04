@@ -45,13 +45,6 @@ function createLimiter({ windowMs, max, keyFn, message }) {
 
 const byIp = (req) => req.ip;
 
-const byEmail = (req) => {
-  const email = req.body?.email;
-  return typeof email === 'string' && email.trim()
-    ? `email:${email.trim().toLowerCase()}`
-    : null;
-};
-
 const byUsername = (req) => {
   const username = req.body?.username;
   return typeof username === 'string' && username.trim()
@@ -71,26 +64,8 @@ export const loginIpLimit = createLimiter({
   windowMs: 15 * MINUTE, max: 30, keyFn: byIp, message: TOO_MANY,
 });
 
-export const loginEmailLimit = createLimiter({
-  windowMs: 15 * MINUTE, max: 10, keyFn: byEmail, message: TOO_MANY,
-});
-
 export const loginUsernameLimit = createLimiter({
   windowMs: 15 * MINUTE, max: 10, keyFn: byUsername, message: TOO_MANY,
-});
-
-export const resendIpLimit = createLimiter({
-  windowMs: HOUR, max: 30, keyFn: byIp, message: TOO_MANY,
-});
-
-// Satu kiriman ulang per menit dan lima per jam untuk tiap email.
-export const resendEmailBurstLimit = createLimiter({
-  windowMs: MINUTE, max: 1, keyFn: byEmail,
-  message: 'Tunggu satu menit sebelum meminta email lagi.',
-});
-
-export const resendEmailHourLimit = createLimiter({
-  windowMs: HOUR, max: 5, keyFn: byEmail, message: TOO_MANY,
 });
 
 // Reset kata sandi dengan kode pemulihan (AFF-04).
@@ -108,10 +83,6 @@ export const recoveryRotateLimit = createLimiter({
   keyFn: (req) => (req.user ? `user:${req.user.id}` : null),
 });
 
-export const tokenIpLimit = createLimiter({
-  windowMs: HOUR, max: 30, keyFn: byIp, message: TOO_MANY,
-});
-
 // Permintaan penghapusan akun (AFF-06).
 export const deletionUserLimit = createLimiter({
   windowMs: HOUR, max: 5, message: TOO_MANY,
@@ -120,10 +91,6 @@ export const deletionUserLimit = createLimiter({
 
 export const deletionIpLimit = createLimiter({
   windowMs: HOUR, max: 30, keyFn: byIp, message: TOO_MANY,
-});
-
-export const deletionEmailLimit = createLimiter({
-  windowMs: HOUR, max: 5, keyFn: byEmail, message: TOO_MANY,
 });
 
 // Untuk pengujian.

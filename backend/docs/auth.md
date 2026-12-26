@@ -304,5 +304,5 @@ pengguna terlihat dari satu IP (milik proxy) dan saling menghabiskan kuota.
   `status` = `pending` / `active` / `inactive` / `rejected`.
 - `account_recovery_codes` dan `account_recovery_audit` (012): hash kode pemulihan dan
   catatan penerbitan, penggantian, serta pemakaiannya.
-- `auth_tokens` (006, diperluas 007): token sekali pakai alur email lama; kini hanya
-  dipakai penghapusan akun.
+- `auth_tokens` (006, diperluas 007): sisa alur email lama. Tidak dipakai lagi; barisnya
+  hanya dibersihkan saat akun dihapus.

@@ -1,7 +1,7 @@
 import express from 'express';
 import { escapeHtml } from './html.mjs';
 
-// Pembantu halaman web sederhana untuk tautan email dan halaman publik.
+// Pembantu halaman web sederhana untuk halaman publik.
 export const formBody = express.urlencoded({ extended: false });
 
 export function pageHeaders(req, res, next) {

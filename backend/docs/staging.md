@@ -35,13 +35,12 @@ Salin alamat `https://<acak>.trycloudflare.com` yang dicetak.
 
 ```
 TRUST_PROXY=1
-APP_URL=https://<acak>.trycloudflare.com
 PUBLIC_BASE_URL=https://<acak>.trycloudflare.com
 ```
 
 Tanpa garis miring di akhir.
-- `APP_URL` dipakai untuk tautan di email. Bila masih `localhost`, tautan
-  verifikasi, reset sandi, dan hapus akun tidak bisa dibuka dari HP.
+- `PUBLIC_BASE_URL` dipakai untuk tautan foto di riwayat presensi. Bila masih
+  `localhost`, foto tidak bisa dibuka dari HP.
 - `TRUST_PROXY=1` membuat pembatasan laju membaca IP asli pengguna, bukan IP
   tunnel.
 
@@ -75,8 +74,7 @@ cd backend
 node scripts/provision-ukm.mjs
 ```
 
-Catat **ID UKM** yang dicetak. Pakai email dengan domain `@example.com` agar tidak
-ada email yang terkirim ke orang sungguhan.
+Catat **ID UKM** yang dicetak. Simpan juga kode pemulihan Pengurus.
 
 Akun Anggota: daftar dari aplikasi atau lewat `POST /auth/register`.
 
@@ -118,8 +116,8 @@ flutter run --dart-define=API_BASE_URL=https://<acak>.trycloudflare.com
 - [ ] Riwayat Anggota menampilkan presensi dan fotonya.
 - [ ] Login Pengurus (mode UKM). Rekap memuat Anggota, dan foto bukti terbuka.
 - [ ] Pengurus UKM lain ditolak membuka rekap atau foto.
-- [ ] Hapus akun dari Profil (akun uji terpisah) tampil sukses, dan tautan
-      `Pratinjau email:` muncul di terminal server.
+- [ ] Hapus akun dari Profil dengan kode pemulihan (akun uji terpisah) menampilkan
+      tanggal penghapusan dan bisa dibatalkan. `<alamat server>/hapus-akun` terbuka di HP.
 
 ## Keamanan
 

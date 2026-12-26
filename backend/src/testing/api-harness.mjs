@@ -66,6 +66,7 @@ export async function startApi({ users, mount }) {
 
   return {
     pool,
+    baseUrl,
     /** Respons mentah untuk jawaban yang bukan JSON. */
     fetch: request,
     async call(...args) {
