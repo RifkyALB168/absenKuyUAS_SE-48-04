@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 
 import '../../../../core/error/error.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -32,6 +33,7 @@ class EventDetailPage extends StatefulWidget {
     this.loadEvent,
     this.onReauthenticate,
     this.leaveRepository = const LeaveRemoteDataSource(),
+    this.mapTileProvider,
   });
 
   final Kegiatan kegiatan;
@@ -45,6 +47,9 @@ class EventDetailPage extends StatefulWidget {
   final Future<Event> Function()? loadEvent;
   final VoidCallback? onReauthenticate;
   final LeaveRepository leaveRepository;
+
+  /// Penyedia tile peta untuk test (tanpa jaringan); null memakai bawaan.
+  final TileProvider? mapTileProvider;
 
   @override
   State<EventDetailPage> createState() => _EventDetailPageState();
@@ -235,6 +240,7 @@ class _EventDetailPageState extends State<EventDetailPage> {
                 radiusMeter: event?.radiusMeters ?? managedEvent!.radiusMeters,
                 centerLabel: kegiatan.lokasi,
                 showTooltip: false,
+                tileProvider: widget.mapTileProvider,
               ),
             ),
           ),

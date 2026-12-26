@@ -2,6 +2,7 @@ import readline from 'node:readline/promises';
 import { stdin as input, stdout as output } from 'node:process';
 import bcrypt from 'bcrypt';
 import pool from '../config/database.mjs';
+import { ensureJoinCode, formatJoinCode } from '../src/groups/join-code.mjs';
 
 const rl = readline.createInterface({ input, output });
 
@@ -70,10 +71,14 @@ async function provisionUkm() {
       [userResult.insertId, groupResult.insertId],
     );
 
+    // Kode UKM permanen dibuat sekali bersama UKM-nya.
+    const joinCode = await ensureJoinCode(connection, groupResult.insertId);
+
     await connection.commit();
 
     console.log('\nProvisioning berhasil.');
     console.log(`ID UKM       : ${groupResult.insertId}`);
+    console.log(`Kode UKM     : ${formatJoinCode(joinCode)}`);
     console.log(`ID Pengurus  : ${userResult.insertId}`);
     console.log(`Nama UKM     : ${groupName}`);
     console.log(`Email        : ${email}`);

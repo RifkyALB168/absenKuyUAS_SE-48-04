@@ -18,12 +18,14 @@ class AttendanceHistoryPage extends StatelessWidget {
     this.repository,
     this.cubit,
     this.authToken,
+    this.authTokenLoader,
     this.onReauthenticate,
   });
 
   final HistoryRepository? repository;
   final HistoryCubit? cubit;
   final String? authToken;
+  final Future<String?> Function()? authTokenLoader;
   final VoidCallback? onReauthenticate;
 
   @override
@@ -33,6 +35,7 @@ class AttendanceHistoryPage extends StatelessWidget {
     final view = _AttendanceHistoryView(
       repository: effectiveRepository,
       authToken: authToken,
+      authTokenLoader: authTokenLoader,
       onReauthenticate: onReauthenticate,
     );
     final externalCubit = cubit;
@@ -53,11 +56,13 @@ class _AttendanceHistoryView extends StatelessWidget {
   const _AttendanceHistoryView({
     this.repository,
     this.authToken,
+    this.authTokenLoader,
     this.onReauthenticate,
   });
 
   final HistoryRepository? repository;
   final String? authToken;
+  final Future<String?> Function()? authTokenLoader;
   final VoidCallback? onReauthenticate;
 
   @override
@@ -192,6 +197,7 @@ class _AttendanceHistoryView extends StatelessWidget {
                             itemBuilder: (context, index) => HistoryCard(
                               data: filteredItems[index],
                               authToken: authToken,
+                              authTokenLoader: authTokenLoader,
                               repository: repository,
                               onReauthenticate: onReauthenticate,
                             ),

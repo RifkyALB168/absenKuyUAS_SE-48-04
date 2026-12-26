@@ -1,4 +1,4 @@
-import '../entities/invitation.dart';
+import '../entities/join_request.dart';
 import '../entities/ukm.dart';
 
 abstract class GroupRepository {
@@ -8,16 +8,23 @@ abstract class GroupRepository {
 
   Future<void> revokeMember({required int groupId, required int userId});
 
-  Future<List<Invitation>> getInvitations(int groupId);
+  /// Kode UKM permanen untuk Pengurus. Server tidak menggantinya saat dibaca.
+  Future<JoinCode> getJoinCode(int groupId);
 
-  Future<void> invite({required int groupId, required String email});
+  /// Nama UKM dari kode, tanpa membuat permintaan.
+  Future<JoinCodePreview> lookupJoinCode(String code);
 
-  Future<void> revokeInvitation({
+  /// Mengirim permintaan bergabung setelah pengguna mengonfirmasi.
+  Future<MyJoinRequest> submitJoinRequest(String code);
+
+  Future<List<MyJoinRequest>> getMyJoinRequests();
+
+  /// Permintaan yang menunggu keputusan Pengurus UKM [groupId].
+  Future<List<GroupJoinRequest>> getJoinRequests(int groupId);
+
+  Future<void> decideJoinRequest({
     required int groupId,
-    required int invitationId,
+    required int requestId,
+    required bool approve,
   });
-
-  Future<InvitationPreview> previewInvitation(String token);
-
-  Future<void> acceptInvitation(String token);
 }

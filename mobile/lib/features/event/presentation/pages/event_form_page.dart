@@ -152,9 +152,15 @@ class _EventFormPageState extends State<EventFormPage> {
   }
 
   Future<void> _pilihLokasi() async {
+    final lokasi = _lokasi;
     final hasil = await Navigator.of(context).push<GeofenceSelection>(
       MaterialPageRoute<GeofenceSelection>(
-        builder: (_) => const GeofencePickerPage(),
+        builder: (_) => GeofencePickerPage(
+          initialLatitude: lokasi.latitude,
+          initialLongitude: lokasi.longitude,
+          initialRadiusMeters: lokasi.radiusMeters,
+          initialAddress: lokasi.address,
+        ),
       ),
     );
     if (hasil == null || !mounted) return;
@@ -775,8 +781,9 @@ class _LocationSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final alamat = address ??
-        '${latitude.toStringAsFixed(6)}, ${longitude.toStringAsFixed(6)}';
+    final alamat = address?.trim().isNotEmpty == true
+        ? address!
+        : '${latitude.toStringAsFixed(6)}, ${longitude.toStringAsFixed(6)}';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[

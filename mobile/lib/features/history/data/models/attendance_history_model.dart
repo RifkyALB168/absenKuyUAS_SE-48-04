@@ -132,7 +132,7 @@ class AttendanceHistoryModel extends AttendanceHistoryItem {
       }
       return 'Presensi ditolak';
     }
-    if (HistoryFilter.izin.matches(status)) {
+    if (status.isLeave) {
       final label = switch (leaveType?.toLowerCase()) {
         'sakit' => 'Izin Sakit',
         'izin' => 'Izin',

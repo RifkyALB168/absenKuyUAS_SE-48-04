@@ -1,6 +1,6 @@
 # Tiket kerja Rifky Albuchori
 
-Rifky menangani kerangka Flutter, navigasi, presensi, deteksi lokasi palsu, dan koordinasi build Android. Persyaratan mengikuti [PRD v1.2](../PRD_absenKuy_v1.0.md). Audit dokumentasi 22 Desember 2026 memakai `main` pada `5eece34`. Hasil pengujian RIF-01 memakai kode `main` pada `5dce480` sebelum revisi tanpa email. Kotak terbuka mencakup revisi dan penerimaan yang tersisa. [Commit pengujian](https://github.com/RifkyALB168/absenKuyUAS_SE-48-04/commit/5dce480)
+Rifky menangani kerangka Flutter, navigasi, presensi, deteksi lokasi palsu, dan koordinasi build Android. Persyaratan mengikuti [PRD v1.2](../PRD_absenKuy_v1.0.md). Audit dokumentasi 22 Desember 2026 memakai `main` pada `5eece34`. Hasil pengujian logout RIF-01 memakai kode `main` pada `5dce480` sebelum revisi tanpa email; pengujian migrasi sesi berikutnya memakai basis `7d41c35` beserta perbaikan pembersihan sesi. Kotak terbuka mencakup revisi dan penerimaan yang tersisa. [Commit pengujian logout](https://github.com/RifkyALB168/absenKuyUAS_SE-48-04/commit/5dce480)
 
 ## Dampak audit pedoman
 
@@ -45,6 +45,24 @@ Sembilan tes integrasi lulus pada emulator Android 17 x86_64 dengan page size 16
 - [ ] Uji perubahan keanggotaan Pengurus dari server dan pastikan akses terbaru terlihat setelah sesi diperiksa kembali.
 
 APK pengujian menggunakan package terpisah dan data fiktif. File tes serta log disimpan lokal pada worktree `.worktrees/rif01-session-test/mobile/`, di folder `integration_test/` dan `.dart_tool/`. Pengujian ini belum membuktikan pencabutan token pada server staging.
+
+### Hasil uji migrasi penyimpanan sesi RIF-01
+
+Pengujian 25 Desember 2026 menggunakan emulator Android 17 x86_64 dengan page size 16.384 byte dan package uji terpisah. Sembilan skenario lulus dalam 27 tahap: penyiapan sesi lama, migrasi/pemulihan, lalu buka ulang. Setiap tahap memakai PID Android berbeda. Penanda dalam database membuktikan data yang sama bertahan antar proses.
+
+SQLite, penyimpanan token aman melalui `SecureTokenStore`, dan pengingat Android memakai implementasi native sebenarnya. Respons `/auth/me`, gangguan jaringan, serta kegagalan penulisan token disimulasikan. Fixture skema versi 1 dan 2 mengikuti `database_helper.dart` pada commit `811c6f2` dan `d8d7185`.
+
+- [x] Dua skenario token lama pada SQLite versi 1 dan 2 berhasil dimigrasikan ke skema versi 3. Token dapat dibaca dari penyimpanan aman; kolom token SQLite kosong. ID pengguna, waktu pembuatan sesi, serta pilihan Anggota/UKM tetap sesuai dan sesi sah berhasil dipulihkan setelah buka ulang.
+- [x] Dua skenario sesi dengan token yang sudah tersimpan aman, pada skema versi 2 dan 3, tetap dapat dipulihkan setelah buka ulang. Pengingat aktif tetap tersedia.
+- [x] Dua skenario gagal menulis token, sebelum penulisan dan setelah token sempat tersimpan aman, membersihkan metadata SQLite, token aman, serta pengingat. Buka ulang tetap menghasilkan keadaan tanpa sesi.
+- [x] Sesi kedaluwarsa dibersihkan beserta token dan pengingat; buka ulang tetap tanpa sesi.
+- [x] Gangguan jaringan mempertahankan sesi dan pengingat setelah migrasi. Buka ulang dengan respons profil yang pulih berhasil mengembalikan sesi sah.
+- [x] Database tanpa sesi dapat ditingkatkan dan dibuka ulang tanpa membuat sesi atau pengingat baru.
+- [x] `flutter analyze --no-pub --no-fatal-infos lib` selesai tanpa error atau warning. Terdapat 60 catatan informasional pada kode proyek yang sudah ada.
+
+Pengujian awal menemukan pengingat tertinggal ketika migrasi token gagal. Jalur kegagalan kini memakai pembersihan yang sama dengan logout, termasuk menghapus token yang sempat tertulis. Pembersihan saat migrasi memakai koneksi database yang sedang dibuka agar tidak membuka ulang koneksi dari `onUpgrade`.
+
+File tes, konfigurasi khusus uji, APK, dan log tetap lokal pada `.worktrees/rif01-migration/mobile/`, terutama `integration_test/` dan `.dart_tool/`. Cakupan ini memakai fixture skema historis; pembaruan langsung dari APK produksi lama ke APK produksi terbaru belum diuji. Staging HTTPS, pencabutan token di server, serta migrasi akun/keanggotaan untuk revisi tanpa email tetap menunggu Affan dan Khalifa sesuai kontrak masing-masing.
 
 ## RIF-02 — Detail kegiatan dan pemeriksaan GPS (M4.1, M4.2, M4.3)
 
@@ -91,10 +109,11 @@ APK pengujian menggunakan package terpisah dan data fiktif. File tes serta log d
 
 ## Pekerjaan yang bisa dilanjutkan sambil menunggu staging
 
-1. Uji migrasi sesi dari struktur SQLite build lama ke versi sekarang, termasuk token yang sebelumnya tersimpan di SQLite dan sesi yang sudah memakai penyimpanan aman.
-2. Ulangi RIF-02 dengan HP Android lain yang dapat memperoleh GPS saat Google Location Accuracy nonaktif. Selesaikan alur **Hadir** sampai halaman selfie setelah memilih **Lain kali**.
-3. Uji APK dari AAB pada Android ARM64 dengan page size 16 KB jika perangkat atau emulator yang sesuai tersedia.
-4. Konfirmasikan bersama tim pemilik Play Console, application ID final, pengelola upload key resmi, serta cakupan S1–S3 untuk build produksi.
+Uji migrasi penyimpanan sesi lokal sudah lulus; hasil dan batas cakupannya tercatat pada RIF-01 di atas.
+
+1. Ulangi RIF-02 dengan HP Android lain yang dapat memperoleh GPS saat Google Location Accuracy nonaktif. Selesaikan alur **Hadir** sampai halaman selfie setelah memilih **Lain kali**.
+2. Uji APK dari AAB pada Android ARM64 dengan page size 16 KB jika perangkat atau emulator yang sesuai tersedia.
+3. Konfirmasikan bersama tim pemilik Play Console, application ID final, pengelola upload key resmi, serta cakupan S1–S3 untuk build produksi.
 
 Staging HTTPS dan akun uji dari Affan diperlukan untuk menutup uji server RIF-01, presensi asli RIF-04, penolakan lokasi palsu RIF-05, dan pengujian rilis RIF-06 bersama Khalifa serta Daniartha.
 
@@ -105,7 +124,7 @@ Staging HTTPS dan akun uji dari Affan diperlukan untuk menutup uji server RIF-01
 - [ ] Bersama Daniartha, jalankan urutan [demo README](../../README.md#demo-aplikasi) sekitar 10 menit dan latihan tanya jawab sekitar 5 menit. Tunjukkan sembilan kategori wajib melalui aplikasi nyata. Tiap anggota menyiapkan penjelasan class/function, state management, arsitektur, package, dan kontribusinya.
 - [ ] Siapkan APK Android/perangkat, koneksi server/MySQL, akun dua UKM, titik kegiatan di lokasi demo, kamera, izin, file, dan notifikasi sebelum presentasi. Uji buka ulang sesudah logout, offline, serta alur presensi sampai riwayat/rekap. Jangan menganggap uji dengan API simulasi sebagai demo integrasi server.
 - [ ] Serahkan rekaman kepada Daniartha untuk tautan demo yang dapat diakses dosen. Simpan rekaman mentah, file tes, log, APK/AAB, keystore, dan konfigurasi lokal di luar commit. Sebelum pengumpulan, cek hanya dokumen/tautan bukti yang memang dibagikan.
-- [ ] Bersama Ibnu, tutup IBN-04: provider Google Maps sudah terpasang, bukti simpan/baca ulang koordinat di MySQL pada staging masih menunggu. Status kategori peta tetap terbuka sampai bukti tersedia.
+- [ ] Bersama Ibnu, tutup IBN-04: provider OpenStreetMap (`flutter_map`) sudah terpasang tanpa kunci API, bukti simpan/baca ulang koordinat di MySQL pada staging masih menunggu. Status kategori peta tetap terbuka sampai bukti tersedia.
 - [ ] Konfirmasi penerimaan judul dan keunikan topik melalui mekanisme kelas. Catat jadwal pengajuan judul minggu ke-5, pengumpulan repository minggu ke-6, batas commit H-1 presentasi, dan URL/bukti LMS yang sesuai kelas. Jadwal aktual belum diketahui dari audit repository, sehingga jangan menebak tanggal.
 - [ ] Pastikan repository dapat diakses dosen, PRD/README menunjukkan versi yang didemokan, dan lima anggota siap hadir minimal 10 menit sebelum jadwal. Semua anggota mengikuti presentasi sesuai aturan kelas.
 

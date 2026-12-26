@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:geocoding/geocoding.dart' as geo;
 import 'package:geolocator/geolocator.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -18,18 +19,37 @@ typedef GeofenceSelection = ({
 
 /// Halaman "Pilih Titik & Radius Geofence".
 ///
-/// Titik awal, radius, dan alamat diambil dari [kegiatan.dart]. Peta memakai
-/// [GeofenceMapPreview] (Google Maps). Mengetuk peta
+/// Titik awal, radius, dan alamat awal diambil dari parameter `initial*`
+/// bila diberikan (mis. nilai tersimpan saat mode ubah); bila tidak,
+/// konstanta demo di [kegiatan.dart] dipakai. Peta memakai
+/// [GeofenceMapPreview] (OpenStreetMap/flutter_map). Mengetuk peta
 /// atau tombol lokasi memindahkan titik tengah lalu menjalankan reverse
-/// geocoding; bila geocoding gagal, koordinat ditampilkan sebagai alamat.
+/// geocoding; bila geocoding gagal, alamat kosong (`null`) dan koordinat
+/// ditampilkan sebagai gantinya.
 /// Nilai terpilih dikembalikan lewat `Navigator.pop` sebagai
 /// [GeofenceSelection].
 class GeofencePickerPage extends StatefulWidget {
   const GeofencePickerPage({
     super.key,
+    this.initialLatitude,
+    this.initialLongitude,
+    this.initialRadiusMeters,
+    this.initialAddress,
     this.reverseGeocode,
     this.locate,
+    this.tileProvider,
   });
+
+  /// Titik awal opsional; konstanta demo dipakai bila tidak diberikan.
+  final double? initialLatitude;
+  final double? initialLongitude;
+
+  /// Radius awal opsional (meter); konstanta demo dipakai bila tidak diberikan.
+  final int? initialRadiusMeters;
+
+  /// Alamat awal opsional. Bila koordinat awal diberikan tetapi alamat ini
+  /// `null`, alamat tetap `null` (koordinat ditampilkan), bukan konstanta demo.
+  final String? initialAddress;
 
   /// Pengganti reverse geocoding bawaan (geocoding platform) untuk test.
   final Future<String?> Function(double latitude, double longitude)?
@@ -37,6 +57,9 @@ class GeofencePickerPage extends StatefulWidget {
 
   /// Pengganti penunjuk lokasi saat ini (geolocator) untuk test.
   final Future<({double latitude, double longitude})?> Function()? locate;
+
+  /// Penyedia tile peta untuk test (tanpa jaringan); null memakai bawaan.
+  final TileProvider? tileProvider;
 
   @override
   State<GeofencePickerPage> createState() => _GeofencePickerPageState();
@@ -46,12 +69,28 @@ class _GeofencePickerPageState extends State<GeofencePickerPage> {
   static const int _radiusMin = 30;
   static const int _radiusMax = 200;
 
-  late double _latitude = double.parse(koordinatLat);
-  late double _longitude = double.parse(koordinatLng);
-  late int _radiusMeters = radiusMeter;
-  String? _address = alamatGeocoding;
+  late double _latitude;
+  late double _longitude;
+  late int _radiusMeters;
+  String? _address;
   bool _geocoding = false;
   int _geoRequest = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _latitude = widget.initialLatitude ?? double.parse(koordinatLat);
+    _longitude = widget.initialLongitude ?? double.parse(koordinatLng);
+    _radiusMeters = widget.initialRadiusMeters ?? radiusMeter;
+    // Alamat awal hanya bermakna bersama titik awal: saat dibuka dari form
+    // dengan lokasi tersimpan, pertahankan alamat tersimpan (bisa null)
+    // sampai pengguna benar-benar memindahkan titik. Tanpa titik awal,
+    // pakai konstanta demo.
+    _address =
+        (widget.initialLatitude != null || widget.initialLongitude != null)
+        ? widget.initialAddress
+        : alamatGeocoding;
+  }
 
   GeofenceSelection get _selection => (
     latitude: _latitude,
@@ -109,8 +148,6 @@ class _GeofencePickerPageState extends State<GeofencePickerPage> {
       _geocoding = true;
     });
     final int request = ++_geoRequest;
-    final String fallback =
-        '${latitude.toStringAsFixed(6)}, ${longitude.toStringAsFixed(6)}';
     String? address;
     try {
       final geocode = widget.reverseGeocode ?? _defaultReverseGeocode;
@@ -121,7 +158,9 @@ class _GeofencePickerPageState extends State<GeofencePickerPage> {
     if (!mounted || request != _geoRequest) return;
     setState(() {
       _geocoding = false;
-      _address = address?.trim().isNotEmpty == true ? address!.trim() : fallback;
+      // Kegagalan/kekosongan geocoding tidak disimpan sebagai alamat:
+      // null berarti pemanggil menyimpan NULL; tampilan memakai koordinat.
+      _address = address?.trim().isNotEmpty == true ? address!.trim() : null;
     });
   }
 
@@ -166,6 +205,7 @@ class _GeofencePickerPageState extends State<GeofencePickerPage> {
                   : (_address ?? _coordinateText),
               onTap: (LatLng point) =>
                   _moveTo(point.latitude, point.longitude),
+              tileProvider: widget.tileProvider,
             ),
           ),
           _LocationSheet(
