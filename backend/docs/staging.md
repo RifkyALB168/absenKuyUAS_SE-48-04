@@ -82,11 +82,11 @@ Kegiatan uji, dengan koordinat tempat uji (tekan lama di Google Maps untuk
 menyalinnya):
 
 ```bash
-npm run seed:test-event -- --group <ID_UKM> --user <email_anggota> --lat <lat> --lng <lng> --radius 100
+npm run seed:test-event -- --group <ID_UKM> --user <username_anggota> --lat <lat> --lng <lng> --radius 100
 ```
 
-- `--user` menandai email Anggota terverifikasi dan menjadikannya anggota aktif
-  UKM itu.
+- `--user` langsung menjadikan akun itu anggota aktif UKM, tanpa persetujuan
+  Pengurus. Lewati opsi ini bila ingin menguji Kode UKM.
 - Jendela presensi dibuka 1 jam sebelum dan ditutup 3 jam sesudah skrip dijalankan.
 - Radius minimal 30 m. 100 m memberi kelonggaran untuk GPS di dalam ruangan.
 

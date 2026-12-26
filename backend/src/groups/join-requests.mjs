@@ -217,7 +217,7 @@ function listGroupRequests({ pool }) {
     }
 
     const [rows] = await pool.execute(
-      `SELECT r.id, r.user_id, u.name, u.email, r.status,
+      `SELECT r.id, r.user_id, u.name, u.username, u.nim, r.status,
               DATE_FORMAT(r.requested_at, '%Y-%m-%dT%H:%i:%sZ') AS requested_at,
               DATE_FORMAT(r.decided_at, '%Y-%m-%dT%H:%i:%sZ') AS decided_at
          FROM group_join_requests r
@@ -232,7 +232,8 @@ function listGroupRequests({ pool }) {
         id: row.id,
         user_id: row.user_id,
         name: row.name,
-        email: row.email,
+        username: row.username,
+        nim: row.nim ?? null,
         status: row.status,
         requested_at: row.requested_at,
         decided_at: row.decided_at ?? null,

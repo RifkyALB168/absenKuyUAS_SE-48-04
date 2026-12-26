@@ -5,7 +5,7 @@
 | Method & Path | Akses | Respons |
 | --- | --- | --- |
 | `GET /groups` | Pemilik sesi | `200 { "data": [{ id, name, description, role, joined_at, member_count }] }`. Hanya UKM dan keanggotaan aktif. Daftar kosong berarti belum punya UKM. |
-| `GET /groups/:groupId/members` | Pengurus UKM tersebut | `200 { "data": [{ user_id, name, email, role, joined_at }] }`. Hanya anggota aktif. |
+| `GET /groups/:groupId/members` | Pengurus UKM tersebut | `200 { "data": [{ user_id, name, username, nim, role, joined_at }] }`. Hanya anggota aktif. |
 | `PATCH /groups/:groupId/members/:userId` | Pengurus UKM tersebut | Body `{ "status": "inactive" }` mencabut akses Anggota. `200 { "data": { user_id, status } }`, aman diulang. |
 
 - `role` bernilai `user` (Anggota) atau `pengurus_ukm`, sama dengan kolom `memberships.role`.
@@ -23,7 +23,7 @@
 | `POST /groups/lookup-code` | Pemilik sesi | Body `{ "code" }`. `200 { "data": { group_id, group_name, description, is_member, request_status } }`. Tidak membuat permintaan dan tidak mengirim data anggota. |
 | `POST /group-join-requests` | Pemilik sesi | Body `{ "code" }`. `201` saat permintaan baru dibuat atau diajukan ulang setelah ditolak/dicabut, `200` jika masih menunggu. `{ "data": { id, group_id, group_name, status, requested_at, decided_at } }`. |
 | `GET /me/group-join-requests` | Pemilik sesi | Semua permintaan milik sendiri, terbaru lebih dulu, bentuk sama dengan di atas. |
-| `GET /groups/:groupId/join-requests?status=pending` | Pengurus UKM tersebut | `status` bawaan `pending`, bisa `approved`/`rejected`. `{ "data": [{ id, user_id, name, email, status, requested_at, decided_at }] }`. |
+| `GET /groups/:groupId/join-requests?status=pending` | Pengurus UKM tersebut | `status` bawaan `pending`, bisa `approved`/`rejected`. `{ "data": [{ id, user_id, name, username, nim, status, requested_at, decided_at }] }`. |
 | `PATCH /groups/:groupId/join-requests/:requestId` | Pengurus UKM tersebut | Body `{ "status": "approved" \| "rejected" }`. Persetujuan mengaktifkan satu keanggotaan Anggota secara atomik. Keputusan yang sama aman diulang. |
 
 Aturan:
@@ -34,7 +34,7 @@ Aturan:
 - Status `pending`/`rejected` tidak membuat baris `memberships`, jadi kegiatan, presensi, rekap, dan pengingat UKM tetap tertutup.
 - Persetujuan memberi peran `user` (Anggota), termasuk bagi mantan Pengurus. Hak Pengurus tetap diubah Admin di server.
 - Lookup dan pengajuan dibatasi 20 percobaan per akun per 15 menit (`joinAttemptsPerWindow`).
-- Identitas pemohon saat ini `name` dan `email`. Ganti ke `username`/NIM setelah migrasi akun Affan (KHA-07).
+- Anggota, pemohon, izin, dan rekap memakai `name`, `username`, dan `nim`. `nim` bernilai `null` untuk akun lama yang belum melengkapinya. Email tidak dikirim.
 
 | Kode | Status | Arti |
 | --- | --- | --- |

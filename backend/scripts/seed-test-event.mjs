@@ -108,7 +108,7 @@ export function parseArgs(argv = []) {
     radius,
     address,
     title,
-    userEmail: raw.user ? raw.user.trim().toLowerCase() : null,
+    username: raw.user ? raw.user.trim().toLowerCase() : null,
   };
 }
 
@@ -170,19 +170,15 @@ async function seedTestEvent() {
     }
     const group = groups[0];
 
-    if (config.userEmail) {
+    if (config.username) {
       const [users] = await connection.execute(
-        `SELECT id, email FROM users WHERE email = ? LIMIT 1`,
-        [config.userEmail],
+        `SELECT id FROM users WHERE username = ? AND status = 'active' LIMIT 1`,
+        [config.username],
       );
       if (users.length === 0) {
-        throw new Error(`Pengguna dengan email ${config.userEmail} tidak ditemukan.`);
+        throw new Error(`Akun aktif dengan username ${config.username} tidak ditemukan.`);
       }
       const member = users[0];
-
-      await connection.execute(`UPDATE users SET email_verified_at = NOW() WHERE id = ?`, [
-        member.id,
-      ]);
 
       const [memberships] = await connection.execute(
         `SELECT id, status FROM memberships WHERE user_id = ? AND group_id = ? LIMIT 1`,
@@ -197,27 +193,27 @@ async function seedTestEvent() {
         );
       } else if (memberships[0].status !== 'active') {
         await connection.execute(
-          `UPDATE memberships SET status = 'active', joined_at = COALESCE(joined_at, NOW())
+          `UPDATE memberships SET status = 'active', joined_at = COALESCE(joined_at, NOW()), left_at = NULL
             WHERE id = ?`,
           [memberships[0].id],
         );
       }
     }
 
-    // Pembuat event harus pengurus UKM aktif yang emailnya sudah terverifikasi.
+    // Pembuat event harus Pengurus aktif di UKM ini.
     const [creators] = await connection.execute(
-      `SELECT u.id, u.email
+      `SELECT u.id, u.username
          FROM users u
          JOIN memberships m
            ON m.user_id = u.id AND m.group_id = ? AND m.role = 'pengurus_ukm' AND m.status = 'active'
-        WHERE u.status = 'active' AND u.email_verified_at IS NOT NULL
+        WHERE u.status = 'active'
         ORDER BY u.id ASC
         LIMIT 1`,
       [group.id],
     );
     if (creators.length === 0) {
       throw new Error(
-        `Tidak ada pengurus UKM aktif terverifikasi di UKM ${group.id}. Jalankan "npm run provision:ukm" terlebih dahulu.`,
+        `Tidak ada Pengurus aktif di UKM ${group.id}. Jalankan "npm run provision:ukm" terlebih dahulu.`,
       );
     }
     const creator = creators[0];
@@ -247,7 +243,7 @@ async function seedTestEvent() {
     console.log(`Jendela Tutup : ${windowCloseIso} (UTC)`);
     console.log(`Lokasi        : lat ${config.lat}, lng ${config.lng}`);
     console.log(`Radius        : ${config.radius} m`);
-    console.log(`Pembuat       : ${creator.email}`);
+    console.log(`Pembuat       : ${creator.username}`);
   } catch (error) {
     if (connection) {
       await connection.rollback();

@@ -3,7 +3,7 @@
 Daftarkan `registerEventsRoutes(router, { authenticate, pool })` pada router API HTTPS utama setelah setup Express + MySQL tersedia. Modul memakai penamaan tabel PRD sebagai kontrak awal; `backend/migrations/003_create_events_and_attendances.sql` membuat tabel `events` dan `attendances`, lalu `backend/migrations/004_events_schedule_and_creator.sql` menambahkan kolom `description`, `schedule`, dan `creator_id` pada `events`; `users`, `user_groups`, dan `memberships` berasal dari migrasi setup backend yang harus dijalankan lebih dulu.
 
 - `authenticate` memverifikasi sesi Bearer token dan mengisi `req.user.id`.
-- `pool` merupakan pool MySQL2 dengan API Promise. Modul membaca `events`, `user_groups g` (status `active`), `memberships m` (`status = 'active'`, role `user` atau `pengurus_ukm`), dan `users u` (`status = 'active'`, `email_verified_at IS NOT NULL`).
+- `pool` merupakan pool MySQL2 dengan API Promise. Modul membaca `events`, `user_groups g` (status `active`), `memberships m` (`status = 'active'`, role `user` atau `pengurus_ukm`), dan `users u` (`status = 'active'`).
 - Semua endpoint mensyaratkan path `id` angka positif (`/^[1-9]\d{0,19}$/`) dan sesi login.
 - List dan detail hanya melayani member aktif UKM pemilik event (access join). Cross-UKM menjadi `403 FORBIDDEN`. Create dan patch hanya untuk role `pengurus_ukm`.
 - Update memakai last-write-wins: tanpa lock dan tanpa kolom versi.

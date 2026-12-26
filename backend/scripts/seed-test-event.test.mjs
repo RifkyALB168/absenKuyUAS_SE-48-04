@@ -24,10 +24,10 @@ test('parseArgs menerapkan nilai default saat hanya --group diberikan', () => {
   assert.equal(config.radius, 50);
   assert.equal(config.address, 'Titik uji kampus');
   assert.equal(config.title, 'Kegiatan Uji Lapangan');
-  assert.equal(config.userEmail, null);
+  assert.equal(config.username, null);
 });
 
-test('parseArgs membaca flag yang diberikan dan menormalkan email', () => {
+test('parseArgs membaca flag yang diberikan dan menormalkan username', () => {
   const config = parseArgs([
     '--group=12',
     '--lat',
@@ -41,7 +41,7 @@ test('parseArgs membaca flag yang diberikan dan menormalkan email', () => {
     '--title',
     'Uji Lapangan',
     '--user',
-    '  Anggota@Example.com ',
+    '  Anggota.Demo ',
   ]);
 
   assert.equal(config.groupId, 12);
@@ -50,7 +50,7 @@ test('parseArgs membaca flag yang diberikan dan menormalkan email', () => {
   assert.equal(config.radius, 75);
   assert.equal(config.address, 'Lapangan Kampus');
   assert.equal(config.title, 'Uji Lapangan');
-  assert.equal(config.userEmail, 'anggota@example.com');
+  assert.equal(config.username, 'anggota.demo');
 });
 
 test('parseArgs menolak --group yang hilang', () => {

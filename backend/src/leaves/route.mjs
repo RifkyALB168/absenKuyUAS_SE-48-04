@@ -36,7 +36,7 @@ export function createLeavesRouter({ authenticate, multer, pool, photoStore }) {
     createRequirePengurus({ pool }),
     async (req, res) => {
       const [rows] = await pool.execute(
-        `SELECT l.id, l.type, l.reason, a.status, u.name, u.email,
+        `SELECT l.id, l.type, l.reason, a.status, u.name, u.username, u.nim,
                 e.title AS event_title,
                 DATE_FORMAT(e.window_open, '%Y-%m-%dT%H:%i:%sZ') AS window_open,
                 DATE_FORMAT(l.created_at, '%Y-%m-%dT%H:%i:%sZ') AS submitted_at

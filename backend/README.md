@@ -53,7 +53,19 @@ Gunakan runner otomatis hanya pada database kosong atau database yang sudah memi
 
 MySQL dapat melakukan implicit commit pada perintah DDL. Jika migrasi gagal di tengah proses, sebagian perubahan mungkin sudah diterapkan walaupun migrasi belum tercatat berhasil. Periksa kondisi database dan lakukan pemulihan manual sebelum mencoba kembali. Jangan mengubah file migrasi yang sudah diterapkan; buat file migrasi baru.
 
-Pengujian migrasi pada database MySQL kosong dan verifikasi staging masih harus dilakukan setelah seluruh tiket Affan selesai. Dokumentasi ini bukan bukti bahwa migrasi staging atau produksi sudah berhasil.
+### Database lama
+
+1. Buat backup dan pulihkan salinannya ke database lain. Kerjakan langkah berikut pada salinan itu lebih dulu.
+2. Periksa apakah tabel `schema_migrations` ada:
+   - Ada: jalankan `npm run migrate`. Hanya migrasi yang belum tercatat yang dijalankan.
+   - Tidak ada: runner berhenti tanpa mengubah tabel. Jangan menjalankan ulang file SQL satu per satu, karena `ALTER TABLE` yang sudah pernah diterapkan akan gagal. Cocokkan skema dengan isi `migrations/` dulu, atau pakai database kosong untuk pengembangan.
+3. Jalankan `npm run backfill:join-code` untuk UKM lama. Kode yang sudah ada tidak diganti.
+4. Bandingkan jumlah akun, keanggotaan, dan presensi sebelum dan sesudahnya.
+
+Migrasi 011 memberi akun lama username dari bagian depan email ditambah ID, misalnya `budi_5`, atau `legacy_12` bila bagian depannya terlalu pendek. ID, kata sandi, keanggotaan, dan riwayat tidak berubah. NIM kosong sampai pemilik akun melengkapinya. Beri tahu pemilik akun username barunya lewat kanal yang sudah dikenal.
+
+Hasil uji migrasi dan alur demo ada di [Demo dan bukti MySQL](docs/demo-dan-bukti-mysql.md). Migrasi staging belum dijalankan.
+
 ## Menjalankan dan memeriksa server
 
 Dari direktori `backend`:
@@ -73,15 +85,15 @@ Invoke-RestMethod -Uri http://localhost:3000/health/db
 
 ## Akun dan kegiatan demo
 
-`npm run provision:ukm` menjalankan script interaktif untuk membuat UKM dan akun Pengurus pada database yang dikonfigurasi. Pada versi saat audit, script meminta email dan kata sandi awal. Jalankan untuk UKM A dan UKM B dengan data fiktif, lalu catat ID hasilnya secara lokal. Jangan menggunakan database produksi untuk persiapan demo.
+`npm run provision:ukm` menjalankan script interaktif untuk membuat UKM dan akun Pengurus pada database yang dikonfigurasi. Script meminta nama operator, data UKM, serta nama, username, NIM, dan kata sandi awal Pengurus. Jalankan untuk UKM A dan UKM B dengan data fiktif, lalu catat ID UKM, Kode UKM, dan kode pemulihan secara lokal. Jangan menggunakan database produksi untuk persiapan demo.
 
-Anggota dapat didaftarkan melalui aplikasi lama. Untuk kegiatan uji lokal, script berikut dapat digunakan setelah UKM dan akun Anggota tersedia:
+Anggota mendaftar lewat aplikasi, lalu bergabung dengan Kode UKM dan persetujuan Pengurus. Untuk membuat kegiatan uji:
 
 ```bash
-npm run seed:test-event -- --group 1 --lat -6.97321 --lng 107.6384 --radius 50 --user anggota-demo@example.test
+npm run seed:test-event -- --group 1 --lat -6.97321 --lng 107.6384 --radius 50
 ```
 
-Ganti ID, koordinat, dan email contoh dengan data uji lokal. Script membuat jendela presensi relatif terhadap waktu eksekusi. Opsi `--user` menandai akun contoh sebagai terverifikasi dan menambah/mengaktifkan keanggotaan, sehingga hanya digunakan pada data demo terisolasi. Itu bukan implementasi registrasi tanpa email atau persetujuan kode UKM, dan tidak boleh dipresentasikan sebagai bukti fitur tersebut selesai. Untuk demo GPS sah, titik kegiatan harus sesuai lokasi perangkat sebenarnya.
+Ganti ID dan koordinat dengan data uji lokal. Script membuat jendela presensi relatif terhadap waktu eksekusi. Opsi `--user <username>` langsung menjadikan akun tersebut anggota aktif tanpa persetujuan Pengurus. Gunakan hanya pada data demo terisolasi, dan jangan dipresentasikan sebagai bukti fitur Kode UKM. Untuk demo GPS sah, titik kegiatan harus sesuai lokasi perangkat sebenarnya.
 
 Untuk akun yang kehilangan kata sandi dan kode pemulihan, `npm run recovery:issue` menerbitkan kode sementara 60 menit dengan catatan audit. Ikuti prosedur [Bantuan Admin](docs/auth.md#bantuan-admin). Script lama `reset:password` sudah dihapus.
 
@@ -93,7 +105,7 @@ Semua rute utama dipasang pada [server.mjs](server.mjs). Mayoritas fitur memerlu
 | --- | --- |
 | Autentikasi dan sesi | [auth.routes.mjs](src/auth/auth.routes.mjs), [auth.middleware.mjs](src/auth/auth.middleware.mjs) |
 | UKM dan anggota | [Panduan UKM](src/groups/README.md) |
-| Undangan email lama | [Panduan undangan](src/invitations/README.md), akan diganti KHA-02 |
+| Undangan email lama | [Panduan undangan](src/invitations/README.md), sudah diganti Kode UKM |
 | Kegiatan dan lokasi | [Panduan kegiatan](src/events/README.md) |
 | Presensi GPS/selfie | [Panduan presensi](src/attendance/README.md) |
 | Riwayat dan bukti | [Panduan riwayat](src/history/README.md) |
@@ -107,6 +119,6 @@ Foto disimpan melalui [photo-store.mjs](src/storage/photo-store.mjs), dengan ung
 
 Dari `backend`, `npm test` menjalankan suite yang tersedia. Tes API tertentu memakai SQLite di memori sebagai harness. Hasil itu tidak menggantikan uji database utama MySQL. Untuk uji MySQL, atur `TEST_DB_HOST`, `TEST_DB_PORT`, `TEST_DB_USER`, dan `TEST_DB_PASSWORD` pada sesi terminal lokal dengan akun tes yang sesuai, lalu jalankan `npm test`.
 
-Harness membuat database bernama `absenkuy_test_*` dan membersihkannya setelah tes. Gunakan akun/lingkungan pengujian tersendiri, dan periksa hasil skip atau kegagalan. Catat tanggal, commit, mode database, jumlah tes lulus/gagal/skip, serta keterbatasannya. AFF-08 menutup bukti MySQL termasuk kasus bersamaan yang tidak dijalankan oleh mode bawaan.
+Harness membuat database bernama `absenkuy_test_*` dan membersihkannya setelah tes. Gunakan akun/lingkungan pengujian tersendiri, dan periksa hasil skip atau kegagalan. Catat tanggal, commit, mode database, jumlah tes lulus/gagal/skip, serta keterbatasannya. Hasil terakhir dicatat di [Demo dan bukti MySQL](docs/demo-dan-bukti-mysql.md).
 
-Panduan ini diperbarui melalui inspeksi kode dan pemeriksaan dokumen. Tidak ada eksekusi migrasi, pengujian runtime baru, atau deployment yang dinyatakan lulus hanya karena panduan tersedia. File tes baru, log, `.env`, foto, dan artefak build tetap lokal. Daftar package beserta kegunaan tersedia pada [README utama](../README.md#package-utama).
+File tes baru, log, `.env`, foto, dan artefak build tetap lokal. Daftar package beserta kegunaan tersedia pada [README utama](../README.md#package-utama).

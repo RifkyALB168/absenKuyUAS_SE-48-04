@@ -54,7 +54,7 @@ export function createListMembersHandler({ pool }) {
   return async (req, res, next) => {
     try {
       const [rows] = await pool.execute(
-        `SELECT u.id AS user_id, u.name, u.email, m.role, m.joined_at
+        `SELECT u.id AS user_id, u.name, u.username, u.nim, m.role, m.joined_at
            FROM memberships m
            JOIN users u ON u.id = m.user_id AND u.status = 'active'
           WHERE m.group_id = ? AND m.status = 'active'
