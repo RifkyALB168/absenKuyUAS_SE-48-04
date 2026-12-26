@@ -51,7 +51,7 @@ function validUsername(value) {
     && /^[a-zA-Z0-9._-]{3,50}$/.test(value.trim());
 }
 
-async function issueSession(pool, userId) {
+async function issueSession(db, userId) {
   const jwtSecret = process.env.JWT_SECRET;
 
   if (!jwtSecret) {
@@ -68,13 +68,40 @@ async function issueSession(pool, userId) {
     Date.now() + SESSION_DURATION_DAYS * 24 * 60 * 60 * 1000,
   );
 
-  await pool.execute(
+  await db.execute(
     `INSERT INTO sessions (user_id, token_hash, expires_at)
      VALUES (?, ?, ?)`,
     [userId, hashToken(token), expiresAt],
   );
 
   return { token, expiresAt };
+}
+
+// Menerbitkan sesi sambil mengunci baris akun. Reset kata sandi mengunci baris
+// yang sama, jadi sesi baru tidak dapat lolos dari pencabutan semua sesi.
+// `isAllowed` diperiksa di dalam kunci; `null` jika ditolak.
+async function issueSessionLocked(pool, userId, isAllowed) {
+  const connection = await pool.getConnection();
+
+  try {
+    await connection.beginTransaction();
+
+    const [[user]] = await connection.execute(
+      'SELECT password_hash, status FROM users WHERE id = ? LIMIT 1 FOR UPDATE',
+      [userId],
+    );
+    const allowed = user?.status === 'active'
+      && await isAllowed(user, connection);
+    const session = allowed ? await issueSession(connection, userId) : null;
+
+    await connection.commit();
+    return session;
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
 }
 
 // POST /auth/register
@@ -273,7 +300,20 @@ router.post(
         );
       }
 
-      const { token, expiresAt } = await issueSession(pool, user.id);
+      // Kata sandi bisa saja direset setelah diperiksa di atas.
+      const session = await issueSessionLocked(
+        pool,
+        user.id,
+        (current) => current.password_hash === user.password_hash,
+      );
+
+      if (!session) {
+        return sendError(
+          res, 401, 'INVALID_CREDENTIALS', 'Username atau password salah.',
+        );
+      }
+
+      const { token, expiresAt } = session;
 
       return res.status(200).json({
         status: 'success',
@@ -430,16 +470,30 @@ router.post('/refresh', authenticate, async (req, res) => {
     const pool = req.app.locals.pool;
     const oldToken = req.headers.authorization.slice(7);
 
-    const { token, expiresAt } = await issueSession(pool, req.user.id);
-
-    await pool.execute(
-      `UPDATE sessions
-       SET revoked_at = NOW()
-       WHERE user_id = ?
-         AND token_hash = ?
-         AND revoked_at IS NULL`,
-      [req.user.id, hashToken(oldToken)],
+    // Token lama ditukar tepat sekali: hanya sesi yang masih aktif yang diganti.
+    const session = await issueSessionLocked(
+      pool,
+      req.user.id,
+      async (_user, db) => {
+        const [revoked] = await db.execute(
+          `UPDATE sessions
+           SET revoked_at = NOW()
+           WHERE user_id = ?
+             AND token_hash = ?
+             AND revoked_at IS NULL`,
+          [req.user.id, hashToken(oldToken)],
+        );
+        return revoked.affectedRows === 1;
+      },
     );
+
+    if (!session) {
+      return sendError(
+        res, 401, 'SESSION_INVALID', 'Sesi tidak valid atau sudah dicabut.',
+      );
+    }
+
+    const { token, expiresAt } = session;
 
     return res.status(200).json({
       status: 'success',

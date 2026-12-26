@@ -114,6 +114,9 @@ ikut.
 
 Tanpa body. Menerbitkan sesi baru 7 hari (`data = { token, expiresAt }`), lalu
 mencabut token lama. Klien wajib menyimpan token baru; token lama langsung ditolak.
+Satu token hanya dapat ditukar sekali; percobaan kedua dibalas `401 SESSION_INVALID`.
+Login, refresh, dan reset kata sandi mengunci baris akun yang sama, sehingga tidak ada
+sesi yang lolos dari pencabutan saat permintaannya bersamaan.
 
 ### POST /auth/logout
 
@@ -206,8 +209,14 @@ Kode: `mobile/lib/features/auth/domain/services/session_service.dart`,
     dihapus dan pengguna diarahkan ke Login.
   - Jaringan putus, timeout, `5xx`, atau `429`: sesi **dipertahankan** dengan status
     `unreachable`, agar pengguna tidak logout hanya karena offline.
+  - Sesi akun lama (skema SQLite v3 ke bawah) tetap berlaku setelah pembaruan. Kolom
+    email lokal dibuang; username dan NIM diisi dari `/auth/me`.
   - Sesi sah yang tersisa 2 hari atau kurang diperbarui otomatis lewat
     `/auth/refresh`.
+
+- Saat aplikasi sedang dipakai, `ApiClient` menghapus sesi lokal dan pengingat begitu
+  server membalas `SESSION_INVALID` atau `ACCOUNT_INACTIVE`. Token dibandingkan dulu
+  agar jawaban lama tidak menghapus sesi dari login baru.
 
 ## Middleware untuk fitur lain
 

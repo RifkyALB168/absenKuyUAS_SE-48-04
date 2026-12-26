@@ -780,3 +780,51 @@ test(
     assert.equal((await login('fajar', winner)).status, 200);
   },
 );
+
+test(
+  'sesi dari refresh dan login serentak tidak lolos dari reset password',
+  { skip: !useMysql },
+  async () => {
+    for (let round = 0; round < 5; round += 1) {
+      resetRateLimits();
+      const password = round === 0 ? PASSWORD : `sandiPutaran${round - 1}`;
+      const { token } = (await login('dina', password)).body.data;
+      const code = (await rotateCode(token, password)).body.data.recoveryCode;
+
+      const [reset, refreshed, loggedIn] = await Promise.all([
+        resetPassword('dina', code, `sandiPutaran${round}`),
+        new Promise((resolve) => { setTimeout(resolve, 150 + round * 20); })
+          .then(() => api.call(null, '/auth/refresh', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}` },
+          })),
+        login('dina', password),
+      ]);
+
+      assert.equal(reset.status, 200);
+      for (const response of [refreshed, loggedIn]) {
+        assert.ok([200, 401].includes(response.status));
+      }
+
+      const [active] = await api.pool.execute(
+        'SELECT id FROM sessions WHERE user_id = 10 AND revoked_at IS NULL',
+      );
+      assert.equal(active.length, 0, `putaran ${round}`);
+    }
+  },
+);
+
+test(
+  'token yang sama hanya dapat diperbarui satu kali',
+  { skip: !useMysql },
+  async () => {
+    const { token } = (await login('dina', PASSWORD)).body.data;
+    const refresh = () => api.call(null, '/auth/refresh', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const results = await Promise.all([refresh(), refresh()]);
+
+    assert.deepEqual(results.map((r) => r.status).sort(), [200, 401]);
+  },
+);

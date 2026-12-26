@@ -13,16 +13,34 @@ class ApiClient {
   const ApiClient({
     this.baseUrl = apiBaseUrl,
     this.accessToken = _sessionToken,
+    this.onSessionRejected = _clearSession,
     this.client,
   });
 
   final String baseUrl;
   final Future<String?> Function() accessToken;
+
+  /// Dipanggil dengan token yang ditolak server (dicabut, kedaluwarsa, atau
+  /// akun nonaktif). Bawaannya menghapus sesi lokal beserta pengingat.
+  final Future<void> Function(String token) onSessionRejected;
   final http.Client? client;
 
   static Future<String?> _sessionToken() async {
     final session = await DatabaseHelper.instance.getSession();
     return session?['token']?.toString();
+  }
+
+  static Future<void> _clearSession(String token) =>
+      DatabaseHelper.instance.clearRejectedSession(token);
+
+  static bool _isSessionRejected(http.Response response) {
+    if (response.statusCode != 401 && response.statusCode != 403) return false;
+    try {
+      final code = (jsonDecode(response.body) as Map)['code'];
+      return code == 'SESSION_INVALID' || code == 'ACCOUNT_INACTIVE';
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Respons mentah, untuk file seperti CSV dan foto.
@@ -76,6 +94,13 @@ class ApiClient {
           .then(http.Response.fromStream)
           .timeout(timeout);
       if (response.statusCode != 200 && response.statusCode != 201) {
+        if (_isSessionRejected(response)) {
+          try {
+            await onSessionRejected(token);
+          } catch (_) {
+            // Pemanggil tetap menerima error sesi; dibersihkan saat login ulang.
+          }
+        }
         throw ErrorMapper.fromHttpResponse(response.statusCode, response.body);
       }
       return response;

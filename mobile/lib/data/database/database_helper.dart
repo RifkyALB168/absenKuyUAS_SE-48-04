@@ -209,6 +209,13 @@ class DatabaseHelper implements SessionStorage {
     await _clearStoredSession(db);
   }
 
+  /// Menghapus sesi yang tokennya ditolak server. Sesi baru dari login ulang
+  /// tidak ikut terhapus oleh jawaban permintaan lama.
+  Future<void> clearRejectedSession(String token) async {
+    final session = await getSession();
+    if (session?['token'] == token) await clearSession();
+  }
+
   // Pakai database yang sedang dibuka saat migrasi agar tidak membuka ulang
   // koneksi melalui getter database di dalam onUpgrade.
   Future<void> _clearStoredSession(DatabaseExecutor db) async {

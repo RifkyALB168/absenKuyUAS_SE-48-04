@@ -126,7 +126,9 @@ class SessionService {
         token: renewed.token,
         expiresAt: renewed.expiresAt,
       );
-    } on AuthApiException {
+    } on AuthApiException catch (error) {
+      // Token dicabut di antara dua permintaan, mis. karena reset kata sandi.
+      if (error.isSessionRejected) rethrow;
       // Token lama masih sah; coba lagi pada pembukaan berikutnya.
     }
   }
