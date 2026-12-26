@@ -38,31 +38,25 @@ Gunakan `http://10.0.2.2:3000` sebagai alamat server yang dilihat Android Emulat
 
 ## Database kosong dan migrasi
 
-Migrasi belum memiliki runner pada `package.json`. Dari direktori `backend`, buka MySQL client dengan akun pengelola lokal:
-
-```bash
-mysql -u root -p
-```
-
-Lalu jalankan SQL berikut pada client. Nama database harus sama dengan `DB_NAME` di `.env`.
+Buat database terlebih dahulu menggunakan MySQL client:
 
 ```sql
 CREATE DATABASE absenkuy_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE absenkuy_db;
-SOURCE migrations/001_create_users_and_sessions.sql;
-SOURCE migrations/002_create_groups_and_memberships.sql;
-SOURCE migrations/003_create_events_and_attendances.sql;
-SOURCE migrations/004_events_schedule_and_creator.sql;
-SOURCE migrations/005_add_membership_left_at.sql;
-SOURCE migrations/006_create_auth_tokens.sql;
-SOURCE migrations/007_account_deletion.sql;
-SOURCE migrations/008_create_group_invitations.sql;
-SOURCE migrations/009_create_leave_requests.sql;
-SHOW TABLES;
 ```
 
-Urutan tersebut untuk database baru. Sebagian migrasi memakai `ALTER TABLE` dan tidak aman diasumsikan dapat dijalankan ulang. Untuk database lama, periksa migrasi yang sudah diterapkan dan buat backup sebelum perubahan. AFF-01/AFF-08 masih memerlukan bukti eksekusi dari database MySQL kosong serta prosedur pembaruan yang dapat diulang. Contoh perintah ini bukan laporan migrasi sudah lulus pada server tim.
+Pastikan `DB_NAME` pada `.env` menunjuk ke database tersebut. Dari direktori `backend`, jalankan:
 
+```bash
+npm run migrate
+```
+
+Migration runner membaca file SQL bernomor secara berurutan. Migrasi yang berhasil dicatat pada tabel `schema_migrations` beserta checksum SHA-256. Migrasi yang sudah tercatat akan dilewati. Jika isi file migrasi yang sudah diterapkan berubah, runner akan berhenti.
+
+Gunakan runner otomatis hanya pada database kosong atau database yang sudah memiliki riwayat `schema_migrations` yang benar. Jika database sudah berisi tabel aplikasi tetapi belum memiliki tabel riwayat migrasi, runner akan menolak melanjutkan. Jangan membuat catatan migrasi secara manual tanpa memverifikasi skema.
+
+MySQL dapat melakukan implicit commit pada perintah DDL. Jika migrasi gagal di tengah proses, sebagian perubahan mungkin sudah diterapkan walaupun migrasi belum tercatat berhasil. Periksa kondisi database dan lakukan pemulihan manual sebelum mencoba kembali. Jangan mengubah file migrasi yang sudah diterapkan; buat file migrasi baru.
+
+Pengujian migrasi pada database MySQL kosong dan verifikasi staging masih harus dilakukan setelah seluruh tiket Affan selesai. Dokumentasi ini bukan bukti bahwa migrasi staging atau produksi sudah berhasil.
 ## Menjalankan dan memeriksa server
 
 Dari direktori `backend`:
