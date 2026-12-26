@@ -293,6 +293,7 @@ pengguna terlihat dari satu IP (milik proxy) dan saling menghabiskan kuota.
 | Perintah | Kegunaan |
 |---|---|
 | `node scripts/provision-ukm.mjs` | Buat UKM baru beserta akun Pengurus-nya. Mencetak ID UKM, Kode UKM, dan kode pemulihan Pengurus. |
+| `npm run access:manage` | Ganti Pengurus, keluarkan anggota, serta tangguhkan akun atau UKM. Lihat [kelola-akses.md](kelola-akses.md). |
 | `npm run recovery:issue` | Terbitkan kode pemulihan sementara (Bantuan Admin). |
 
 ## Tabel terkait

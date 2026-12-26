@@ -95,6 +95,8 @@ npm run seed:test-event -- --group 1 --lat -6.97321 --lng 107.6384 --radius 50
 
 Ganti ID dan koordinat dengan data uji lokal. Script membuat jendela presensi relatif terhadap waktu eksekusi. Opsi `--user <username>` langsung menjadikan akun tersebut anggota aktif tanpa persetujuan Pengurus. Gunakan hanya pada data demo terisolasi, dan jangan dipresentasikan sebagai bukti fitur Kode UKM. Untuk demo GPS sah, titik kegiatan harus sesuai lokasi perangkat sebenarnya.
 
+Untuk mengganti Pengurus atau menangguhkan akun/UKM, ikuti [Kelola akses](docs/kelola-akses.md).
+
 Untuk akun yang kehilangan kata sandi dan kode pemulihan, `npm run recovery:issue` menerbitkan kode sementara 60 menit dengan catatan audit. Ikuti prosedur [Bantuan Admin](docs/auth.md#bantuan-admin). Script lama `reset:password` sudah dihapus.
 
 ## API dan penyimpanan

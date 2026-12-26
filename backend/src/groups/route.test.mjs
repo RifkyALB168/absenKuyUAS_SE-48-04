@@ -3,6 +3,7 @@ import { after, before, beforeEach, test } from 'node:test';
 
 import { authenticate } from '../auth/auth.middleware.mjs';
 import { startApi } from '../testing/api-harness.mjs';
+import { changeAccess } from './admin-access.mjs';
 import { createGroupsRouter } from './route.mjs';
 
 const ids = { arif: 1, budi: 2, citra: 3, dewi: 4 };
@@ -137,4 +138,73 @@ test('hak Pengurus yang dicabut Admin berlaku pada permintaan berikutnya', async
   assert.equal((await call('arif', '/groups/1/members')).status, 403);
   assert.equal((await revoke('arif', groups.a, ids.budi)).status, 403);
   assert.equal(await membershipStatus(groups.a, ids.budi), 'active');
+});
+
+// ---- Perubahan akses oleh Admin (AFF-02) ----
+
+const admin = (action, extra) =>
+  changeAccess(api.pool, { action, operator: 'Affan', reason: 'Uji', ...extra });
+
+test('Admin mengganti Pengurus dan perubahannya tercatat', async () => {
+  await api.pool.query('DELETE FROM access_audit');
+  await api.pool.query('DELETE FROM memberships WHERE user_id = 3 AND group_id = 1');
+
+  // Pengurus terakhir tidak bisa dicabut sebelum ada pengganti.
+  for (const action of ['revoke_pengurus', 'remove_member']) {
+    await assert.rejects(admin(action, { username: 'arif', groupId: 1 }), /terakhir/);
+  }
+  assert.equal((await call('arif', '/groups/1/members')).status, 200);
+
+  await admin('grant_pengurus', { username: 'Budi', groupId: 1 });
+  await admin('revoke_pengurus', { username: 'arif', groupId: 1 });
+  assert.equal((await call('budi', '/groups/1/members')).status, 200);
+  assert.equal((await call('arif', '/groups/1/members')).status, 403);
+  assert.equal(await membershipStatus(groups.a, ids.arif), 'active');
+
+  // Yang gagal tidak ikut tercatat.
+  const [rows] = await api.pool.query(
+    'SELECT user_id, group_id, actor_identifier, action, reason FROM access_audit ORDER BY id',
+  );
+  assert.deepEqual(rows.map((row) => Object.values(row)), [
+    [ids.budi, 1, 'Affan', 'grant_pengurus', 'Uji'],
+    [ids.arif, 1, 'Affan', 'revoke_pengurus', 'Uji'],
+  ]);
+});
+
+test('Pengurus yang dikeluarkan kehilangan akses dan bisa diangkat kembali', async () => {
+  await admin('remove_member', { username: 'arif', groupId: 1 });
+  assert.equal(await membershipStatus(groups.a, ids.arif), 'inactive');
+  assert.equal((await call('arif', '/groups/1/members')).status, 403);
+  await admin('grant_pengurus', { username: 'arif', groupId: 1 });
+  assert.equal((await call('arif', '/groups/1/members')).status, 200);
+});
+
+test('UKM nonaktif menutup akses tanpa menghapus keanggotaan', async () => {
+  await admin('suspend_group', { groupId: 1 });
+  try {
+    assert.equal((await call('arif', '/groups/1/members')).status, 403);
+    assert.equal(await membershipStatus(groups.a, ids.budi), 'active');
+    await assert.rejects(admin('grant_pengurus', { username: 'dewi', groupId: 1 }), /tidak aktif/);
+  } finally {
+    await admin('restore_group', { groupId: 1 });
+  }
+  assert.equal((await call('arif', '/groups/1/members')).status, 200);
+});
+
+test('permintaan akses yang tidak sah ditolak', async () => {
+  await assert.rejects(admin('hapus_semua', {}), /tidak dikenal/);
+  await assert.rejects(admin('suspend_account', { username: 'budi', reason: ' ' }), /wajib/);
+  await assert.rejects(admin('suspend_account', { username: 'tidak-ada' }), /tidak ditemukan/);
+  await assert.rejects(admin('suspend_group', { groupId: 'abc' }), /tidak ditemukan/);
+  await assert.rejects(admin('grant_pengurus', { username: 'arif', groupId: 1 }), /sudah/);
+});
+
+// Terakhir, karena sesi Budi dicabut dan tidak dipakai lagi.
+test('akun ditangguhkan kehilangan seluruh sesi dan harus login ulang', async () => {
+  assert.equal((await call('budi', '/groups')).status, 200);
+  await admin('suspend_account', { username: 'budi' });
+  assert.equal((await call('budi', '/groups')).status, 401);
+  await admin('restore_account', { username: 'budi' });
+  assert.equal((await call('budi', '/groups')).status, 401);
+  await assert.rejects(admin('restore_account', { username: 'budi' }), /sudah aktif/);
 });

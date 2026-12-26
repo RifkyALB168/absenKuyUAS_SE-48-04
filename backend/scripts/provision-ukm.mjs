@@ -3,6 +3,7 @@ import { stdin as input, stdout as output } from 'node:process';
 import bcrypt from 'bcrypt';
 import pool from '../config/database.mjs';
 import { ensureJoinCode, formatJoinCode } from '../src/groups/join-code.mjs';
+import { recordAccessChange } from '../src/groups/admin-access.mjs';
 import { issueRecoveryCode } from '../src/auth/auth.recovery.service.mjs';
 
 const rl = readline.createInterface({ input, output });
@@ -95,6 +96,14 @@ async function provisionUkm() {
        VALUES (?, ?, 'pengurus_ukm', 'active', NOW())`,
       [userResult.insertId, groupResult.insertId],
     );
+
+    await recordAccessChange(connection, {
+      userId: userResult.insertId,
+      groupId: groupResult.insertId,
+      operator,
+      action: 'grant_pengurus',
+      reason: 'Provisioning awal UKM dan Pengurus',
+    });
 
     const joinCode = await ensureJoinCode(connection, groupResult.insertId);
 

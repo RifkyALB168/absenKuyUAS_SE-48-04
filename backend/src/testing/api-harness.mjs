@@ -169,6 +169,9 @@ function createSqlitePool() {
       reason TEXT,
       created_at TEXT DEFAULT CURRENT_TIMESTAMP
     );
+    CREATE TABLE access_audit (id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER, group_id INTEGER, actor_identifier TEXT, action TEXT,
+      reason TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
     CREATE INDEX idx_recovery_audit_user
       ON account_recovery_audit(user_id);
     CREATE INDEX idx_recovery_audit_created

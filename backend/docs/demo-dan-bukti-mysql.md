@@ -20,16 +20,17 @@ Untuk HP di jaringan lain, ikuti [panduan staging](staging.md).
 
 ## Hasil uji 26 Desember 2026
 
-Kode yang diuji: commit `731edb8` ditambah perubahan AFF-08. Server dan database berjalan di Linux dalam satu mesin, dan permintaan dikirim lewat HTTP ke `npm start`.
+Kode yang diuji: commit `731edb8` ditambah perubahan AFF-08, lalu diulang setelah AFF-02 (migrasi 013) untuk migrasi 013 dan `npm test`. Server dan database berjalan di Linux dalam satu mesin, dan permintaan dikirim lewat HTTP ke `npm start`.
 
 | Pemeriksaan | MySQL 8.0.46 | MariaDB 10.11.14 |
 | --- | --- | --- |
 | Migrasi 001–012 dari database kosong | Lulus | Lulus |
+| Migrasi 013 pada database yang sudah berisi data demo | Lulus | Lulus |
 | Migrasi 011–012 pada database lama yang tercatat sampai 010 | Lulus | Lulus |
-| `npm test` (zona waktu UTC dan WIB) | 177 lulus, 0 gagal, 0 skip | 177 lulus, 0 gagal, 0 skip |
+| `npm test` (zona waktu UTC dan WIB) | 182 lulus, 0 gagal, 0 skip | 182 lulus, 0 gagal, 0 skip |
 | Alur demo dua UKM lewat HTTP (36 pemeriksaan) | 36 lulus | 36 lulus |
 
-Tanpa MySQL, `npm test` memakai SQLite: 167 lulus, 0 gagal, 10 skip. Yang dilewati adalah kasus serentak yang membutuhkan MySQL.
+Tanpa MySQL, `npm test` memakai SQLite: 172 lulus, 0 gagal, 10 skip. Yang dilewati adalah kasus serentak yang membutuhkan MySQL.
 
 Alur demo mencakup `/health`, `/health/db`, provisioning dua UKM, registrasi serentak (satu berhasil), login, permintaan bergabung, persetujuan, presensi dengan unggah foto, riwayat, pembacaan foto, rekap, CSV, izin dengan bukti, dan dua keputusan izin serentak (satu berhasil). Pengurus UKM lain ditolak pada daftar anggota, Kode UKM, permintaan bergabung, rekap, CSV, foto, pencabutan anggota, bukti izin, dan keputusan izin.
 
