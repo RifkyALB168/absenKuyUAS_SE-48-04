@@ -18,15 +18,16 @@ class AccountDeletionState extends Equatable {
   final AppFailure? failure;
   final DeletionRequestResult? result;
 
+  /// Mengirim permintaan atau membatalkan jadwal.
   bool get isSubmitting => status == AccountDeletionStatus.submitting;
 
   bool get canSubmit =>
       consentChecked &&
-      !isAlreadyRequested &&
       status != AccountDeletionStatus.submitting &&
-      status != AccountDeletionStatus.submitted;
+      !isScheduled;
 
-  bool get isAlreadyRequested => failure?.statusCode == 409;
+  /// Penghapusan sudah dijadwalkan di server dan masih dapat dibatalkan.
+  bool get isScheduled => result?.isScheduled ?? false;
 
   AccountDeletionState copyWith({
     bool? consentChecked,

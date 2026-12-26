@@ -1,19 +1,14 @@
 import 'package:equatable/equatable.dart';
 
-/// Status permintaan penghapusan akun (DAN-05).
+/// Status penghapusan akun di server (AFF-06, DAN-05).
 class DeletionRequestResult extends Equatable {
-  const DeletionRequestResult({
-    required this.id,
-    required this.status,
-    required this.requestedAt,
-    this.reason,
-  });
+  const DeletionRequestResult({this.executeAfter});
 
-  final String id;
-  final String status;
-  final DateTime requestedAt;
-  final String? reason;
+  /// Waktu akun dihapus. `null` jika tidak ada penghapusan yang dijadwalkan.
+  final DateTime? executeAfter;
+
+  bool get isScheduled => executeAfter != null;
 
   @override
-  List<Object?> get props => [id, status, requestedAt, reason];
+  List<Object?> get props => [executeAfter];
 }
