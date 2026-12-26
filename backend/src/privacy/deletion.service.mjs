@@ -1,116 +1,13 @@
-import { randomBytes } from 'node:crypto';
-import { hashToken } from '../auth/auth.access.mjs';
-import { escapeHtml } from '../common/html.mjs';
+import { hashRecoveryCode } from '../auth/auth.recovery.service.mjs';
 
-// Kebijakan yang disepakati: masa tunggu 7 hari setelah konfirmasi email,
+// Kebijakan: masa tunggu 7 hari setelah verifikasi kode pemulihan,
 // riwayat presensi dianonimkan, dan bukti (foto + koordinat) dihapus
 // otomatis 180 hari setelah presensi.
 export const DELETION_GRACE_DAYS = 7;
-export const CONFIRM_TTL_MINUTES = 60;
 export const EVIDENCE_RETENTION_DAYS = 180;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const OPEN_STATUSES = "('pending_confirmation','scheduled')";
-
-// ---- Token sekali pakai (tabel auth_tokens) ----
-
-async function createToken(pool, userId, type, minutes, now) {
-  // Token lama jenis yang sama yang belum dipakai dicabut.
-  await pool.execute(
-    `UPDATE auth_tokens
-     SET revoked_at = ?
-     WHERE user_id = ?
-       AND token_type = ?
-       AND used_at IS NULL
-       AND revoked_at IS NULL`,
-    [now, userId, type]
-  );
-
-  const token = randomBytes(32).toString('hex');
-
-  await pool.execute(
-    `INSERT INTO auth_tokens (user_id, token_type, token_hash, expires_at)
-     VALUES (?, ?, ?, ?)`,
-    [userId, type, hashToken(token), new Date(now.getTime() + minutes * 60_000)]
-  );
-
-  return token;
-}
-
-async function consumeToken(pool, token, type, now) {
-  if (typeof token !== 'string' || !token) return null;
-
-  const tokenHash = hashToken(token);
-
-  const [result] = await pool.execute(
-    `UPDATE auth_tokens
-     SET used_at = ?
-     WHERE token_hash = ?
-       AND token_type = ?
-       AND expires_at > ?
-       AND used_at IS NULL
-       AND revoked_at IS NULL`,
-    [now, tokenHash, type, now]
-  );
-
-  if (result.affectedRows !== 1) return null;
-
-  const [rows] = await pool.execute(
-    `SELECT user_id
-     FROM auth_tokens
-     WHERE token_hash = ?
-       AND token_type = ?
-     LIMIT 1`,
-    [tokenHash, type]
-  );
-
-  return rows[0]?.user_id ?? null;
-}
-
-// ---- Email ----
-
-function emailHtml({ title, nama, paragraphs, url, label }) {
-  return `
-    <div>
-      <h2>${escapeHtml(title)}</h2>
-      <p>Halo ${escapeHtml(nama)},</p>
-      ${paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('\n      ')}
-      <p><a href="${escapeHtml(url)}">${escapeHtml(label)}</a></p>
-      <p>Tim absenKuy</p>
-    </div>
-  `;
-}
-
-function linkFor(path, token) {
-  return `${process.env.APP_URL}${path}?token=${encodeURIComponent(token)}`;
-}
-
-export function confirmEmailHtml(nama, token) {
-  return emailHtml({
-    title: 'Konfirmasi penghapusan akun absenKuy',
-    nama,
-    paragraphs: [
-      'Kami menerima permintaan untuk menghapus akun absenKuy Anda. Klik tautan di bawah untuk mengonfirmasi bahwa Anda pemilik akun. Tautan berlaku 60 menit dan hanya dapat dipakai sekali.',
-      `Setelah dikonfirmasi, akun akan dihapus ${DELETION_GRACE_DAYS} hari kemudian dan Anda masih bisa membatalkannya sebelum itu.`,
-      'Jika Anda tidak meminta ini, abaikan email ini. Akun Anda tidak berubah.',
-    ],
-    url: linkFor('/hapus-akun/konfirmasi', token),
-    label: 'Konfirmasi penghapusan akun',
-  });
-}
-
-export function scheduledEmailHtml(nama, token, executeAfter) {
-  return emailHtml({
-    title: 'Penghapusan akun absenKuy dijadwalkan',
-    nama,
-    paragraphs: [
-      `Akun Anda akan dihapus permanen setelah ${formatDate(executeAfter)}. Sebelum itu, Anda dapat membatalkannya dengan tautan di bawah, atau dari menu Profil di aplikasi.`,
-      'Jika Anda tidak melakukan apa pun, nama, email, kata sandi, foto selfie, dan koordinat presensi Anda akan dihapus.',
-    ],
-    url: linkFor('/hapus-akun/batal', token),
-    label: 'Batalkan penghapusan akun',
-  });
-}
 
 export function formatDate(value) {
   const date = value instanceof Date ? value : new Date(value);
@@ -119,6 +16,132 @@ export function formatDate(value) {
     dateStyle: 'long',
     timeZone: 'Asia/Jakarta',
   }).format(date);
+}
+
+
+// Memverifikasi pemilik akun dengan kode pemulihan dan langsung
+// menjadwalkan penghapusan dalam satu transaksi.
+export async function scheduleDeletionWithRecoveryCode(
+  pool,
+  { username, code },
+  now = new Date(),
+) {
+  if (
+    typeof username !== 'string' || !username.trim()
+    || typeof code !== 'string' || !code
+  ) {
+    return null;
+  }
+
+  const connection = await pool.getConnection();
+  let transactionStarted = false;
+
+  try {
+    await connection.beginTransaction();
+    transactionStarted = true;
+
+    const [rows] = await connection.execute(
+      `SELECT
+         c.id AS recovery_code_id,
+         c.user_id,
+         u.username
+       FROM account_recovery_codes c
+       JOIN users u ON u.id = c.user_id
+       WHERE u.username = ?
+         AND c.code_hash = ?
+         AND c.used_at IS NULL
+         AND c.revoked_at IS NULL
+         AND (c.expires_at IS NULL OR c.expires_at > ?)
+         AND u.status = 'active'
+       LIMIT 1
+       FOR UPDATE`,
+      [username.trim(), hashRecoveryCode(code), now],
+    );
+
+    const recovery = rows[0];
+
+    if (!recovery) {
+      await connection.rollback();
+      transactionStarted = false;
+      return null;
+    }
+
+    const [consumed] = await connection.execute(
+      `UPDATE account_recovery_codes
+       SET used_at = ?
+       WHERE id = ?
+         AND used_at IS NULL
+         AND revoked_at IS NULL
+         AND (expires_at IS NULL OR expires_at > ?)`,
+      [now, recovery.recovery_code_id, now],
+    );
+
+    if (consumed.affectedRows !== 1) {
+      await connection.rollback();
+      transactionStarted = false;
+      return null;
+    }
+
+    const [openRows] = await connection.execute(
+      `SELECT id, status, execute_after
+       FROM account_deletion_requests
+       WHERE user_id = ?
+         AND status IN ${OPEN_STATUSES}
+       ORDER BY id DESC
+       LIMIT 1
+       FOR UPDATE`,
+      [recovery.user_id],
+    );
+
+    const open = openRows[0];
+    let executeAfter;
+
+    if (open?.status === 'scheduled') {
+      executeAfter = new Date(open.execute_after);
+    } else {
+      executeAfter = new Date(
+        now.getTime() + DELETION_GRACE_DAYS * DAY_MS,
+      );
+
+      if (open) {
+        await connection.execute(
+          `UPDATE account_deletion_requests
+           SET status = 'scheduled',
+               confirmed_at = ?,
+               execute_after = ?
+           WHERE id = ?
+             AND status = 'pending_confirmation'`,
+          [now, executeAfter, open.id],
+        );
+      } else {
+        await connection.execute(
+          `INSERT INTO account_deletion_requests
+             (user_id, status, requested_at, confirmed_at, execute_after)
+           VALUES (?, 'scheduled', ?, ?, ?)`,
+          [recovery.user_id, now, now, executeAfter],
+        );
+      }
+    }
+
+    await connection.execute(
+      `INSERT INTO account_recovery_audit
+         (user_id, actor_type, actor_identifier, action, reason)
+       VALUES (?, 'user', ?, 'consumed', 'account_deletion')`,
+      [recovery.user_id, recovery.username],
+    );
+
+    await connection.commit();
+    transactionStarted = false;
+
+    return { executeAfter: executeAfter.toISOString() };
+  } catch (error) {
+    if (transactionStarted) {
+      await connection.rollback();
+    }
+    throw error;
+  } finally {
+    connection.release();
+  }
 }
 
 // ---- Permintaan penghapusan ----
@@ -150,89 +173,6 @@ export async function getDeletionStatus(pool, userId) {
   };
 }
 
-// Membuat permintaan dan mengirim email konfirmasi ke pemilik akun.
-// `user` = { id, name, email }.
-export async function requestDeletion(pool, send, user, now = new Date()) {
-  const open = await findOpenRequest(pool, user.id);
-
-  if (open?.status === 'scheduled') {
-    return {
-      status: 'scheduled',
-      executeAfter: new Date(open.execute_after).toISOString(),
-    };
-  }
-
-  if (!open) {
-    await pool.execute(
-      `INSERT INTO account_deletion_requests (user_id, status, requested_at)
-       VALUES (?, 'pending_confirmation', ?)`,
-      [user.id, now]
-    );
-  }
-
-  const token = await createToken(
-    pool, user.id, 'account_deletion', CONFIRM_TTL_MINUTES, now
-  );
-
-  await send({
-    to: user.email,
-    subject: 'Konfirmasi penghapusan akun absenKuy',
-    html: confirmEmailHtml(user.name, token),
-  });
-
-  return { status: 'pending_confirmation' };
-}
-
-// Memakai token konfirmasi. Mengembalikan { executeAfter } atau null.
-export async function confirmDeletion(pool, send, token, now = new Date()) {
-  const userId = await consumeToken(pool, token, 'account_deletion', now);
-
-  if (!userId) return null;
-
-  const open = await findOpenRequest(pool, userId);
-
-  if (!open || open.status !== 'pending_confirmation') return null;
-
-  const [users] = await pool.execute(
-    `SELECT id, name, email, status
-     FROM users
-     WHERE id = ?
-     LIMIT 1`,
-    [userId]
-  );
-
-  const user = users[0];
-
-  if (!user || user.status !== 'active') return null;
-
-  const executeAfter = new Date(now.getTime() + DELETION_GRACE_DAYS * DAY_MS);
-
-  await pool.execute(
-    `UPDATE account_deletion_requests
-     SET status = 'scheduled', confirmed_at = ?, execute_after = ?
-     WHERE id = ?
-       AND status = 'pending_confirmation'`,
-    [now, executeAfter, open.id]
-  );
-
-  const cancelToken = await createToken(
-    pool, userId, 'account_deletion_cancel', DELETION_GRACE_DAYS * 24 * 60, now
-  );
-
-  try {
-    await send({
-      to: user.email,
-      subject: 'Penghapusan akun absenKuy dijadwalkan',
-      html: scheduledEmailHtml(user.name, cancelToken, executeAfter),
-    });
-  } catch (error) {
-    // Permintaan tetap sah; pembatalan masih bisa lewat aplikasi.
-    console.error('Gagal mengirim email penjadwalan:', error.message);
-  }
-
-  return { executeAfter: executeAfter.toISOString() };
-}
-
 // Membatalkan permintaan terbuka milik pengguna. true jika ada yang dibatalkan.
 export async function cancelDeletion(pool, userId, now = new Date()) {
   const [result] = await pool.execute(
@@ -254,16 +194,6 @@ export async function cancelDeletion(pool, userId, now = new Date()) {
   );
 
   return result.affectedRows > 0;
-}
-
-export async function cancelDeletionWithToken(pool, token, now = new Date()) {
-  const userId = await consumeToken(
-    pool, token, 'account_deletion_cancel', now
-  );
-
-  if (!userId) return false;
-
-  return cancelDeletion(pool, userId, now);
 }
 
 // ---- Pelaksanaan penghapusan ----
@@ -295,7 +225,7 @@ async function removePhotos(pool, photoStore, userId) {
 // diulang, sehingga proses yang terputus dapat dijalankan lagi.
 export async function anonymizeUser(pool, photoStore, userId, now) {
   const [users] = await pool.execute(
-    `SELECT id, email
+    `SELECT id, email, username, nim
      FROM users
      WHERE id = ?
      LIMIT 1`,
@@ -320,6 +250,19 @@ export async function anonymizeUser(pool, photoStore, userId, now) {
 
   await pool.execute('DELETE FROM sessions WHERE user_id = ?', [userId]);
   await pool.execute('DELETE FROM auth_tokens WHERE user_id = ?', [userId]);
+  await pool.execute(
+    'DELETE FROM account_recovery_codes WHERE user_id = ?',
+    [userId],
+  );
+
+  // Pertahankan audit, tetapi hilangkan identitas yang dapat dikenali.
+  await pool.execute(
+    `UPDATE account_recovery_audit
+     SET actor_identifier = 'account_deleted',
+         reason = 'account_deleted'
+     WHERE user_id = ?`,
+    [userId],
+  );
 
   await pool.execute(
     `UPDATE memberships
@@ -329,10 +272,12 @@ export async function anonymizeUser(pool, photoStore, userId, now) {
     [userId]
   );
 
-  await pool.execute(
-    'DELETE FROM group_invitations WHERE email = ?',
-    [user.email]
-  );
+  if (user.email) {
+    await pool.execute(
+      'DELETE FROM group_invitations WHERE email = ?',
+      [user.email]
+    );
+  }
 
   await pool.execute(
     'UPDATE group_invitations SET invited_by = NULL WHERE invited_by = ?',
@@ -355,13 +300,15 @@ export async function anonymizeUser(pool, photoStore, userId, now) {
   await pool.execute(
     `UPDATE users
      SET name = 'Akun dihapus',
-         email = ?,
+         username = NULL,
+         nim = NULL,
+         email = NULL,
          password_hash = '!',
          status = 'deleted',
          email_verified_at = NULL,
          password_changed_at = NULL
      WHERE id = ?`,
-    [`deleted-${userId}@deleted.invalid`, userId]
+    [userId]
   );
 }
 
