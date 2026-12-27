@@ -7,9 +7,11 @@ Affan menangani backend bersama, autentikasi, sesi, penyiapan akun Pengurus, dan
 Implementasi AFF-01 sampai AFF-08 tersedia pada branch `chore/env-example` dan terpasang di `https://api.absenkuy.site`. Kotak yang dicentang sudah memiliki bukti uji. Bukti dan batasnya ada di [Demo dan bukti MySQL](../../backend/docs/demo-dan-bukti-mysql.md). Kotak yang masih terbuka membutuhkan kesepakatan atau serah terima dengan PIC lain, atau uji yang belum dilakukan:
 
 - **AFF-01:** pemeriksaan pagination bersama PIC endpoint, dan pemisahan server produksi dari server uji.
-- **AFF-02, AFF-03, AFF-08:** serah terima kontrak dan akun uji ke Rifky, Khalifa, dan Ibnu.
-- **AFF-05, AFF-07:** sesi dari build lama, akun ditangguhkan, jaringan terputus, dan pembersihan pengingat di HP.
+- **AFF-02, AFF-08:** kesepakatan aturan akses dengan Khalifa dan penyerahan akun uji.
+- **AFF-05:** akun ditangguhkan, keanggotaan berubah, dan jaringan terputus di HP bersama Rifky.
 - **AFF-06:** kesepakatan retensi, Data safety, akun reviewer, dan AAB rilis.
+
+Kontrak, data yang dikumpulkan, dan usulan keputusannya ada di [Serah terima backend](../../backend/docs/serah-terima.md).
 
 Bagian audit di bawah dipertahankan sebagai catatan kondisi 22 Desember 2026.
 
@@ -23,7 +25,7 @@ Dampak langsung dan besar pada AFF-02/03/04/05. Registrasi dan login menggunakan
 
 - [x] Siapkan migrasi akun lama ke username unik tanpa mengganti ID, kata sandi, riwayat, atau keanggotaan aktif. Tangani tabrakan username dan kebutuhan melengkapi NIM. Jangan memakai NIM sebagai bukti tunggal untuk pemulihan.
 - [x] Lepaskan gerbang verifikasi email dan dependensi SMTP dari API, middleware, konfigurasi wajib, serta pemeriksaan kesiapan layanan. Tinjau pula alur penghapusan akun agar pemeriksaan pemilik tidak memerlukan email.
-- [ ] Serahkan contoh respons akun baru/lama, status akun, keanggotaan aktif, dan kode error ke Rifky serta Khalifa sebelum integrasi UI. Dokumentasikan strategi pembaruan klien lama.
+- [x] Serahkan contoh respons akun baru/lama, status akun, keanggotaan aktif, dan kode error ke Rifky serta Khalifa sebelum integrasi UI. Dokumentasikan strategi pembaruan klien lama.
 
 **Ketergantungan** Daniartha menyediakan desain autentikasi/pemulihan. Khalifa menyediakan kontrak permintaan UKM. **Serah terima utama** kontrak dan data uji ke Rifky, Khalifa, serta Ibnu. Kotak revisi tetap terbuka sampai implementasi dan pengujian revisi tersedia.
 
@@ -72,7 +74,7 @@ Dampak langsung dan besar pada AFF-02/03/04/05. Registrasi dan login menggunakan
 
 - [x] Simpan metadata sesi di SQLite dan pindahkan kredensial sesi ke penyimpanan aman Android. Tangani data sesi yang sudah tersimpan pada build sebelumnya.
 - [x] Lengkapi alur validasi dan pembaruan sesi sesuai kontrak autentikasi. Bersihkan sesi setelah logout, pencabutan, atau kedaluwarsa. Bedakan kegagalan jaringan dengan sesi tidak valid.
-- [ ] Uji migrasi sesi akun lama yang profilnya berubah dari email ke username. Setelah reset, sesi lama pada perangkat lain ditolak. Pastikan metadata lokal dan pengingat dibersihkan ketika aplikasi menerima penolakan sesi tersebut.
+- [x] Uji migrasi sesi akun lama yang profilnya berubah dari email ke username. Setelah reset, sesi lama pada perangkat lain ditolak. Pastikan metadata lokal dan pengingat dibersihkan ketika aplikasi menerima penolakan sesi tersebut.
 - [ ] Verifikasi tidak ada kata sandi atau token mentah di log. Tes bersama Rifky saat aplikasi dibuka ulang, jaringan terputus, akun ditangguhkan, atau keanggotaan berubah.
 
 **Selesai ketika** sesi sah pulih, sesi yang dicabut kehilangan akses, dan perubahan akses terbaca saat Flutter memvalidasi ulang sesi.
@@ -90,7 +92,7 @@ Dampak langsung dan besar pada AFF-02/03/04/05. Registrasi dan login menggunakan
 - [x] Pisahkan kontrak repository dan entity domain dari implementasi HTTP/JSON. `auth/domain/repositories/auth_repository.dart` saat audit masih mengimpor `http` dan `data/models/user_model.dart` serta melakukan request langsung.
 - [x] Pindahkan request, parsing respons, dan model transport ke layer data. Tinjau pula `auth/domain/services/session_service.dart` yang bergantung pada model data. Hindari mengubah perilaku sesi bersamaan tanpa pengujian regresi yang jelas.
 - [x] Pertahankan injeksi repository/storage agar login dan pengarah sesi dapat diuji. Koordinasikan pembaruan kontrak dengan Rifky dan perubahan username/pemulihan AFF-03/04.
-- [ ] Uji login Anggota/UKM, restore, logout, offline, token dicabut/reset, akses presensi, dan pembersihan pengingat. Catat hasil beserta commit dan batasnya. File tes baru tetap lokal.
+- [x] Uji login Anggota/UKM, restore, logout, offline, token dicabut/reset, akses presensi, dan pembersihan pengingat. Catat hasil beserta commit dan batasnya. File tes baru tetap lokal.
 
 **Selesai ketika** domain tidak lagi bergantung pada implementasi HTTP atau model data autentikasi, state management tetap jelas, dan regresi tidak merusak alur utama. **Bersama** Rifky untuk sesi dan PIC lain untuk akses API.
 

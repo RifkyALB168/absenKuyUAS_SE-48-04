@@ -44,9 +44,20 @@ Pengujian ini menemukan bahwa pengajuan bergabung yang terkirim bersamaan bisa d
 - Affan menguji APK debug di HP fisik terhadap server tersebut dan melaporkan seluruh langkah lancar: registrasi, gabung dengan Kode UKM, persetujuan, pembuatan kegiatan, presensi GPS dengan selfie, notifikasi presensi, riwayat, pemulihan sesi, rekap, CSV, dan pembatasan antar-UKM.
 - Lupa kata sandi juga lulus di HP: kode salah dan kode terpakai ditolak, kode sah mengganti kata sandi, dan kode pengganti dibuat setelah login. Permintaan hapus akun menampilkan jadwal dan bisa dibatalkan.
 
+## Sesi, 27 Desember 2026
+
+Diuji otomatis pada `main` @ `5eb6cc1` dan `fix/rifky-perbaikan-audit` @ `537b689`. File tesnya tetap lokal.
+
+- File SQLite dari tiga skema lama yang berbasis email (versi 1, 2, dan 3) dibuka dengan aplikasi baru. Sesi tetap masuk, username terisi dari server, dan mode UKM tidak berubah. Token dipindahkan ke penyimpanan aman.
+- Setelah server menolak token, sesi lokal, token, dan pengingat terhapus.
+- Login Anggota dan UKM, pemulihan sesi, logout, jaringan terputus, dan token dicabut lulus.
+- Di backend, reset kata sandi menolak sesi lama dan akun ditangguhkan ditolak. Log server tidak memuat kata sandi, hash, token, maupun kode pemulihan, termasuk saat database error dan JSON rusak.
+
+Penyimpanan aman dan jawaban server disimulasikan pada tes aplikasi, jadi ini belum menggantikan uji di HP.
+
 ## Belum diuji
 
-- Sesi dari aplikasi versi lama yang diperbarui di HP.
+- APK versi lama yang diperbarui langsung di HP.
 - Akun ditangguhkan dan jaringan terputus di HP.
 - Pengingat kegiatan terjadwal di HP.
 - Build rilis (AAB).
