@@ -63,7 +63,10 @@ export function createLeavesRouter({ authenticate, multer, pool, photoStore }) {
     authenticate,
     requireLeavePengurus,
     async (req, res) => {
-      const file = await photoStore.get(req.leave.evidence_path);
+      // Kosong setelah bukti dihapus oleh retensi atau penghapusan akun.
+      const file = req.leave.evidence_path
+        ? await photoStore.get(req.leave.evidence_path)
+        : null;
       if (!file) {
         return res.status(404).json({
           code: 'PHOTO_NOT_FOUND',

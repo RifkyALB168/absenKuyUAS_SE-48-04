@@ -108,10 +108,6 @@ test('penghapusan terjadwal menandai permintaan selesai setelah anonimisasi', as
         }]];
       }
 
-      if (normalized.startsWith('SELECT id, photo_path FROM attendances')) {
-        return [[]];
-      }
-
       if (normalized.startsWith('SELECT')) return [[]];
       return [{ affectedRows: 1 }];
     },
@@ -139,8 +135,8 @@ test('retensi bukti menghapus foto dan koordinat tanpa menghapus baris presensi'
       const normalized = sql.replace(/\s+/g, ' ').trim();
       statements.push({ sql: normalized, params });
 
-      if (normalized.startsWith('SELECT id, photo_path FROM attendances')) {
-        return [[{ id: 31, photo_path: 'attendance/31.jpg' }]];
+      if (normalized.startsWith('SELECT a.id, a.photo_path')) {
+        return [[{ id: 31, photo_path: 'attendance/31.jpg', evidence_path: null }]];
       }
 
       if (normalized.startsWith('SELECT')) return [[]];

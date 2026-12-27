@@ -7,6 +7,7 @@ import multer from 'multer';
 import { registerAttendanceRoute } from '../attendance/route.mjs';
 import { authenticate } from '../auth/auth.middleware.mjs';
 import { registerHistoryRoutes } from '../history/route.mjs';
+import { anonymizeUser, purgeExpiredEvidence } from '../privacy/deletion.service.mjs';
 import { createRecapRouter } from '../recap/route.mjs';
 import { startApi, useMysql } from '../testing/api-harness.mjs';
 import { createLeavesRouter, createSubmitHandler } from './route.mjs';
@@ -25,7 +26,10 @@ const photoStore = {
     files.set(key, { buffer, mimeType });
     return key;
   },
-  get: async (key) => files.get(key) ?? null,
+  async get(key) {
+    if (!key) throw new Error('ID file tidak valid');
+    return files.get(key) ?? null;
+  },
   remove: async (key) => files.delete(key),
 };
 
@@ -329,4 +333,31 @@ test('bukti izin dihapus ketika INSERT leave_requests gagal', async () => {
   assert.equal(storedFiles.size, 0);
   assert.equal(rolledBack, true);
   assert.equal(released, true);
+});
+
+test('retensi menghapus bukti izin peserta yang akhirnya hadir', async () => {
+  const { body } = await submit('budi');
+  assert.equal((await attend('budi')).status, 201);
+  assert.equal(files.size, 2);
+
+  const now = new Date(Date.now() + 181 * 24 * hour);
+  const purge = () => purgeExpiredEvidence({ pool: api.pool, photoStore, now });
+  assert.deepEqual(await purge(), { purged: 1, failed: 0 });
+  assert.equal(files.size, 0);
+  assert.deepEqual(await purge(), { purged: 0, failed: 0 });
+
+  const evidence = await api.call('arif', `/leaves/${body.data.id}/evidence`);
+  assert.equal(evidence.status, 404);
+  assert.equal(await statusInRecap(), 'hadir');
+});
+
+test('penghapusan akun menghapus selfie dan bukti izin', async () => {
+  if (!useMysql) await api.pool.query('CREATE TABLE auth_tokens (user_id INTEGER)');
+  await submit('dewi');
+  assert.equal((await attend('dewi')).status, 201);
+  await submit('budi');
+  assert.equal(files.size, 3);
+
+  await anonymizeUser(api.pool, photoStore, ids.dewi, new Date());
+  assert.equal(files.size, 1, 'hanya bukti milik akun lain yang tersisa');
 });
