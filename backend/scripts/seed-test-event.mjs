@@ -188,14 +188,14 @@ async function seedTestEvent() {
       if (memberships.length === 0) {
         await connection.execute(
           `INSERT INTO memberships (user_id, group_id, role, status, joined_at)
-           VALUES (?, ?, 'user', 'active', NOW())`,
-          [member.id, group.id],
+           VALUES (?, ?, 'user', 'active', ?)`,
+          [member.id, group.id, new Date()],
         );
       } else if (memberships[0].status !== 'active') {
         await connection.execute(
-          `UPDATE memberships SET status = 'active', joined_at = COALESCE(joined_at, NOW()), left_at = NULL
+          `UPDATE memberships SET status = 'active', joined_at = COALESCE(joined_at, ?), left_at = NULL
             WHERE id = ?`,
-          [memberships[0].id],
+          [new Date(), memberships[0].id],
         );
       }
     }
