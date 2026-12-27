@@ -8,7 +8,7 @@ Implementasi AFF-01 sampai AFF-08 tersedia pada branch `chore/env-example` dan t
 
 - **AFF-01:** pemeriksaan pagination bersama PIC endpoint, dan pemisahan server produksi dari server uji.
 - **AFF-02:** kesepakatan aturan akses dengan Khalifa.
-- **AFF-05:** akun ditangguhkan, keanggotaan berubah, dan jaringan terputus di HP bersama Rifky.
+- **AFF-05:** akun ditangguhkan, keanggotaan berubah, dan jaringan terputus sudah lulus di HP Affan. Tinggal diulang oleh Rifky.
 - **AFF-06:** kesepakatan retensi, Data safety, akun reviewer, dan AAB rilis.
 
 Kontrak, data yang dikumpulkan, dan usulan keputusannya ada di [Serah terima backend](../../backend/docs/serah-terima.md).

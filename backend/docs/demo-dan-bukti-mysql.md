@@ -55,6 +55,18 @@ Diuji otomatis pada `main` @ `5eb6cc1` dan `fix/rifky-perbaikan-audit` @ `537b68
 
 Penyimpanan aman dan jawaban server disimulasikan pada tes aplikasi, jadi ini belum menggantikan uji di HP.
 
+Affan lalu menguji tiga keadaan di HP fisik terhadap `https://api.absenkuy.site`, dan ketiganya lulus. Pengulangan oleh Rifky belum dilakukan.
+
+- Aplikasi dibuka dalam mode pesawat: akun tidak keluar, dan aplikasi pulih setelah jaringan kembali.
+- Akun ditangguhkan: aplikasi kembali ke Login dan login ditolak sampai akun diaktifkan lagi.
+- Akun dikeluarkan dari UKM: UKM dan kegiatannya hilang.
+
+## Backup dan pekerjaan berkala di server, 27 Desember 2026
+
+- Backup server dipulihkan ke database terpisah di MariaDB 10.11.14. Migrasi 014 dari `537b689` dijalankan pada salinan itu. Checksum `users`, `sessions`, `memberships`, dan `attendances` sama sebelum dan sesudahnya (6 akun, 64 sesi, 6 keanggotaan, 5 presensi). NIM yang sama diterima dan username duplikat ditolak.
+- Cron 26 Desember berjalan: backup pukul 19.00 UTC selesai, dan retensi pukul 20.00 UTC selesai tanpa kegagalan. Pemeriksaan kesehatan tidak mencatat error.
+- Pencocokan file dengan database menemukan bahwa bukti izin milik anggota yang akhirnya hadir tidak ikut terhapus oleh retensi dan penghapusan akun. Penyebabnya sudah diperbaiki di `src/privacy/deletion.service.mjs`. Setelah perbaikan, `npm test` mencatat 184 lulus, 0 gagal, 0 skip di MariaDB, dan 174 lulus, 0 gagal, 10 skip di SQLite.
+
 ## Belum diuji
 
 - APK versi lama yang diperbarui langsung di HP.
