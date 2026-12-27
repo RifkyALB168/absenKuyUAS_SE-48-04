@@ -129,7 +129,7 @@ test('akun lama dapat login dan melengkapi NIM setelah login', async () => {
   assert.equal(response.body.data.user.nim, 'NIM012');
 });
 
-test('pelengkapan profil menolak NIM yang sudah digunakan', async () => {
+test('pelengkapan profil menerima NIM sama milik akun berbeda', async () => {
   await api.pool.execute(
     `INSERT INTO users
        (id, name, username, nim, email, password_hash, status)
@@ -146,8 +146,8 @@ test('pelengkapan profil menolak NIM yang sudah digunakan', async () => {
     body: { nim: 'NIM011' },
   });
 
-  assert.equal(response.status, 409);
-  assert.equal(response.body.code, 'NIM_TAKEN');
+  assert.equal(response.status, 200);
+  assert.equal(response.body.data.user.nim, 'NIM011');
 });
 
 test('pelengkapan profil tidak mengizinkan NIM yang sudah terisi ditimpa', async () => {
@@ -315,7 +315,7 @@ test('register menolak password yang terlalu pendek', async () => {
   assert.equal(response.body.code, 'VALIDATION_ERROR');
 });
 
-test('register membedakan username dan NIM yang sudah digunakan', async () => {
+test('register menjaga username unik dan menerima NIM sama', async () => {
   const username = await register({ username: 'dina' });
 
   assert.equal(username.status, 409);
@@ -323,8 +323,8 @@ test('register membedakan username dan NIM yang sudah digunakan', async () => {
 
   const nim = await register({ nim: 'NIM010' });
 
-  assert.equal(nim.status, 409);
-  assert.equal(nim.body.code, 'NIM_TAKEN');
+  assert.equal(nim.status, 201);
+  assert.equal(nim.body.data.user.nim, 'NIM010');
 });
 
 test('reset password memakai kode recovery dan mencabut seluruh sesi', async () => {

@@ -13,6 +13,51 @@ Implementasi AFF-01 sampai AFF-08 tersedia pada branch `chore/env-example` dan t
 
 Bagian audit di bawah dipertahankan sebagai catatan kondisi 22 Desember 2026.
 
+## Tindak lanjut penerapan setelah audit 27 Desember 2026
+
+Perbaikan bersama Rifky menyelaraskan NIM dengan PRD: username tetap unik,
+NIM boleh sama antar akun, dan format NIM 3–30 karakter tanpa spasi dipakai
+pada registrasi, pelengkapan profil, serta provisioning Pengurus. Perubahan
+schema ada pada `014_allow_shared_nim.sql`; migrasi 001–013 tidak diubah.
+Integrasi klien juga memperbaiki persistensi Tetap masuk, filter kegiatan,
+Login teks besar, serta pembersihan pengingat dan cache CSV saat sesi berakhir.
+
+Pengujian lokal mencatat 182 tes backend pada MySQL tanpa gagal/skip,
+20 tes batas kredensial, 5 pemeriksaan migrasi, 3 pemeriksaan provisioning,
+dan 97 tes Flutter lulus. Notifikasi/CSV/sesi diuji pada emulator, dan AAB
+kunci uji lulus pemeriksaan paket serta runtime x86_64 16 KB. Tes tambahan,
+log, kredensial dan artefak biner tetap lokal. Hasil ini belum membuktikan
+penerapan pada MariaDB server atau seluruh penerimaan HP fisik.
+
+Tugas Affan yang perlu ditutup:
+
+1. [ ] Tinjau dan gunakan revision perbaikan yang sudah tersedia di repository.
+   Pastikan kode autentikasi dan migrasi 014 diterapkan sebagai satu perubahan.
+2. [ ] Backup database dan foto bukti, lalu pastikan arsip dapat dipulihkan
+   ke database terpisah. Database aktif tetap dipertahankan.
+3. [ ] Uji migrasi 014 pada salinan MariaDB server. Bandingkan akun, sesi,
+   keanggotaan dan presensi sebelum/sesudah; buktikan NIM sama dapat dipakai
+   dua username berbeda dan username duplikat tetap ditolak.
+4. [ ] Deploy backend sesuai [panduan operasional](../../backend/docs/operasional-server.md):
+   perbarui kode yang ditinjau, `npm ci --omit=dev`, `npm run migrate`,
+   lalu restart `absenkuy-backend`. Berhenti jika ada langkah gagal.
+5. [ ] Verifikasi health API/database, registrasi, login Anggota/Pengurus,
+   validasi NIM, presensi, foto privat, riwayat, rekap/CSV dan penolakan
+   akses antar-UKM memakai data uji yang disepakati.
+6. [ ] Periksa cron dan hasil terakhir backup, retensi bukti, penghapusan
+   akun serta health monitoring. Sertakan bukti eksekusi yang berhasil;
+   keberadaan konfigurasi saja belum menutup tugas ini.
+7. [ ] Bersama tim, siapkan akun/data reviewer Anggota dan Pengurus yang
+   terisolasi serta petunjuk App access. Bagikan kredensial secara privat.
+8. [ ] Jika Rifky membantu administrasi server, tambahkan public key SSH
+   miliknya. Jangan mengirim private key, `.env`, atau password database
+   ke repository/grup. Laptop Rifky belum memiliki kunci SSH server yang sesuai.
+
+**Serah terima:** catat commit yang benar-benar terpasang, migrasi terakhir,
+status layanan, hasil verifikasi, dan pekerjaan yang masih memerlukan HP
+atau keputusan rilis tim. Pengujian HP, ARM64 16 KB, profil performa, serta
+latihan/rekaman demo tetap dikoordinasikan bersama Rifky dan PIC terkait.
+
 ## Dampak audit pedoman
 
 Temuan utama Affan adalah pencampuran HTTP/JSON dan model data pada domain autentikasi, bukti migrasi/operasi MySQL yang belum ditutup, serta panduan backend yang sebelumnya usang. Panduan instalasi dan migrasi sudah diperbarui pada revisi dokumen ini. AFF-07/AFF-08 tetap memerlukan perubahan implementasi atau bukti runtime. Konfirmasi akun Git yang dipakai dan jelaskan kontribusi serta package autentikasi/backend saat wawancara.

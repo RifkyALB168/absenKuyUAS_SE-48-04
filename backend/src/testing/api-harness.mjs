@@ -89,6 +89,13 @@ async function createMysqlPool() {
     port: Number(process.env.TEST_DB_PORT) || 3306,
     user: process.env.TEST_DB_USER || 'root',
     password: process.env.TEST_DB_PASSWORD || '',
+    ...(process.env.TEST_DB_SSL_CA ? {
+      ssl: {
+        ca: await readFile(process.env.TEST_DB_SSL_CA, 'utf8'),
+        rejectUnauthorized: true,
+        verifyIdentity: true,
+      },
+    } : {}),
   };
   const setup = await mysql.createConnection({
     ...config,
@@ -117,7 +124,7 @@ function createSqlitePool() {
   db.function('DATE_FORMAT', (value, _format) => value && `${value.replace(' ', 'T')}Z`);
   db.exec(`
     CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT,
-      username TEXT UNIQUE, nim TEXT UNIQUE, email TEXT,
+      username TEXT UNIQUE, nim TEXT, email TEXT,
       password_hash TEXT, status TEXT DEFAULT 'active',
       email_verified_at TEXT, password_changed_at TEXT);
     CREATE TABLE sessions (user_id INTEGER, token_hash TEXT, expires_at TEXT,

@@ -66,7 +66,10 @@ class _SessionPageState extends State<SessionPage> {
 
   Future<Widget> _resolve() async {
     final check = await _sessions.restore();
-    if (check.status == SessionStatus.none) return const LoginPage();
+    if (check.status == SessionStatus.none) {
+      await _storage.clearSession();
+      return const LoginPage();
+    }
     if (check.status == SessionStatus.invalid) {
       final error = check.error;
       if (error?.code == 'ACCOUNT_INACTIVE') {

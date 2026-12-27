@@ -64,6 +64,8 @@ MySQL dapat melakukan implicit commit pada perintah DDL. Jika migrasi gagal di t
 
 Migrasi 011 memberi akun lama username dari bagian depan email ditambah ID, misalnya `budi_5`, atau `legacy_12` bila bagian depannya terlalu pendek. ID, kata sandi, keanggotaan, dan riwayat tidak berubah. NIM kosong sampai pemilik akun melengkapinya. Beri tahu pemilik akun username barunya lewat kanal yang sudah dikenal.
 
+Migrasi 014 melepas batas unik NIM agar sesuai PRD lintas kampus. Username tetap unik; akun, sesi, riwayat, dan keanggotaan dipertahankan. Jalankan `npm run migrate` sebelum mengaktifkan backend yang memakai aturan baru. Registrasi, pelengkapan profil, dan provisioning Pengurus memakai NIM 3–30 karakter tanpa spasi (huruf, angka, titik, garis miring, atau tanda hubung).
+
 Hasil uji migrasi dan alur demo ada di [Demo dan bukti MySQL](docs/demo-dan-bukti-mysql.md). Migrasi staging belum dijalankan.
 
 ## Menjalankan dan memeriksa server

@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -47,10 +46,10 @@ class _RegisterPageState extends State<RegisterPage> {
     final password = passwordController.text;
 
     // Validasi nama.
-    if (nama.isEmpty) {
+    if (nama.isEmpty || nama.length > 100) {
       messenger.showSnackBar(
         const SnackBar(
-          content: Text('Nama lengkap wajib diisi!'),
+          content: Text('Nama lengkap wajib diisi, maksimal 100 karakter!'),
         ),
       );
       return;
@@ -69,9 +68,7 @@ class _RegisterPageState extends State<RegisterPage> {
     // Validasi NIM.
     if (!nimPattern.hasMatch(nim)) {
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text('NIM harus 3-30 karakter tanpa spasi!'),
-        ),
+        const SnackBar(content: Text('NIM harus 3-30 karakter tanpa spasi!')),
       );
       return;
     }
@@ -121,20 +118,12 @@ class _RegisterPageState extends State<RegisterPage> {
     } on AuthApiException catch (error) {
       if (!mounted) return;
 
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(error.message),
-        ),
-      );
+      messenger.showSnackBar(SnackBar(content: Text(error.message)));
     } catch (error) {
       if (!mounted) return;
 
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Terjadi kesalahan. Silakan coba lagi.',
-          ),
-        ),
+        const SnackBar(content: Text('Terjadi kesalahan. Silakan coba lagi.')),
       );
     } finally {
       if (mounted) {
@@ -166,12 +155,7 @@ class _RegisterPageState extends State<RegisterPage> {
               const SizedBox(height: 24),
 
               // Logo.
-              Center(
-                child: Image.asset(
-                  'assets/images/logo.webp',
-                  height: 80,
-                ),
-              ),
+              Center(child: Image.asset('assets/images/logo.webp', height: 80)),
 
               const SizedBox(height: 32),
 
@@ -188,19 +172,14 @@ class _RegisterPageState extends State<RegisterPage> {
 
               const Text(
                 'Daftarkan akunmu untuk mulai menggunakan absenKuy.',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: AppColors.textSecondary,
-                ),
+                style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
               ),
 
               const SizedBox(height: 32),
 
               const Text(
                 'Nama Lengkap',
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                ),
+                style: TextStyle(fontWeight: FontWeight.w600),
               ),
 
               const SizedBox(height: 8),
@@ -218,9 +197,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
               const Text(
                 'Username',
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                ),
+                style: TextStyle(fontWeight: FontWeight.w600),
               ),
 
               const SizedBox(height: 8),
@@ -240,12 +217,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
               const SizedBox(height: 20),
 
-              const Text(
-                'NIM',
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+              const Text('NIM', style: TextStyle(fontWeight: FontWeight.w600)),
 
               const SizedBox(height: 8),
 
@@ -266,9 +238,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
               const Text(
                 'Password',
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                ),
+                style: TextStyle(fontWeight: FontWeight.w600),
               ),
 
               const SizedBox(height: 8),

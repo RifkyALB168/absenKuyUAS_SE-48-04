@@ -51,8 +51,8 @@ async function provisionUkm() {
       );
     }
 
-    if (nim.length > 30) {
-      throw new Error('NIM maksimal 30 karakter.');
+    if (!/^[A-Za-z0-9./-]{3,30}$/.test(nim)) {
+      throw new Error('NIM wajib 3–30 karakter tanpa spasi; gunakan huruf, angka, titik, garis miring, atau tanda hubung.');
     }
 
     if (password.length < 6) {
@@ -68,13 +68,13 @@ async function provisionUkm() {
     const [existingUsers] = await connection.execute(
       `SELECT id
        FROM users
-       WHERE username = ? OR nim = ?
+       WHERE username = ?
        LIMIT 1`,
-      [username, nim],
+      [username],
     );
 
     if (existingUsers.length > 0) {
-      throw new Error('Username atau NIM sudah digunakan akun lain.');
+      throw new Error('Username sudah digunakan akun lain.');
     }
 
     const [groupResult] = await connection.execute(

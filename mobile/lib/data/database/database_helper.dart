@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
+import '../../core/files/csv_share_cache.dart';
 import '../../features/auth/domain/services/session_service.dart';
 import '../session/token_store.dart';
 
@@ -18,9 +21,10 @@ class DatabaseHelper implements SessionStorage {
   static const int _schemaVersion = 4;
 
   static Database? _database;
+  Map<String, dynamic>? _temporarySession;
 
   /// Dipanggil setiap kali sesi dihapus, mis. untuk membatalkan pengingat.
-  void Function()? onSessionCleared;
+  FutureOr<void> Function()? onSessionCleared;
 
   Future<Database> get database async {
     if (_database != null) {
@@ -117,7 +121,8 @@ class DatabaseHelper implements SessionStorage {
     }
   }
 
-  // Menyimpan sesi login. Token masuk penyimpanan aman, sisanya ke SQLite.
+  // Sesi tanpa "Tetap masuk" hanya berada di memori proses aplikasi.
+  // Sesi persisten menyimpan metadata di SQLite dan token di penyimpanan aman.
   @override
   Future<void> saveSession({
     required String token,
@@ -127,32 +132,39 @@ class DatabaseHelper implements SessionStorage {
     String? nim,
     String? expiresAt,
     String loginMode = 'anggota',
+    bool persistent = true,
   }) async {
     final db = await database;
-
-    await tokenStore.write(token);
-
-    await db.transaction((txn) async {
-      await txn.delete('sessions');
-
-      await txn.insert('sessions', {
-        'token': '',
-        'user_id': userId,
-        'nama': nama,
-        'username': username,
-        'nim': nim,
-        'expires_at': expiresAt,
-        'created_at': DateTime.now().toIso8601String(),
-        'login_mode': loginMode,
-        'last_validated_at': DateTime.now().toIso8601String(),
-      });
-    });
+    _temporarySession = null;
+    await _clearStoredSession(db);
+    final metadata = <String, dynamic>{
+      'user_id': userId,
+      'nama': nama,
+      'username': username,
+      'nim': nim,
+      'expires_at': expiresAt,
+      'created_at': DateTime.now().toIso8601String(),
+      'login_mode': loginMode,
+      'last_validated_at': DateTime.now().toIso8601String(),
+    };
+    if (!persistent) {
+      _temporarySession = {...metadata, 'token': token, 'is_persistent': false};
+      return;
+    }
+    try {
+      await tokenStore.write(token);
+      await db.insert('sessions', {...metadata, 'token': ''});
+    } catch (_) {
+      await _clearStoredSession(db);
+      rethrow;
+    }
   }
 
   // Mengambil sesi login beserta token. Sesi tanpa token yang bisa dibaca
   // dianggap rusak dan dihapus.
   @override
   Future<Map<String, dynamic>?> getSession() async {
+    if (_temporarySession case final session?) return {...session};
     final db = await database;
 
     final result = await db.query('sessions', limit: 1);
@@ -174,7 +186,7 @@ class DatabaseHelper implements SessionStorage {
       return null;
     }
 
-    return {...result.first, 'token': token};
+    return {...result.first, 'token': token, 'is_persistent': true};
   }
 
   // Memperbarui data profil hasil validasi ulang ke server.
@@ -184,6 +196,16 @@ class DatabaseHelper implements SessionStorage {
     required String username,
     required String? nim,
   }) async {
+    if (_temporarySession case final session?) {
+      _temporarySession = {
+        ...session,
+        'nama': nama,
+        'username': username,
+        'nim': nim,
+        'last_validated_at': DateTime.now().toIso8601String(),
+      };
+      return;
+    }
     final db = await database;
 
     await db.update('sessions', {
@@ -197,6 +219,10 @@ class DatabaseHelper implements SessionStorage {
   // Mengganti token setelah pembaruan sesi di server.
   @override
   Future<void> replaceToken({required String token, String? expiresAt}) async {
+    if (_temporarySession case final session?) {
+      _temporarySession = {...session, 'token': token, 'expires_at': expiresAt};
+      return;
+    }
     final db = await database;
 
     await tokenStore.write(token);
@@ -206,6 +232,7 @@ class DatabaseHelper implements SessionStorage {
   // Menghapus sesi saat logout, pencabutan, atau kedaluwarsa.
   @override
   Future<void> clearSession() async {
+    _temporarySession = null;
     final db = await database;
     await _clearStoredSession(db);
   }
@@ -227,6 +254,7 @@ class DatabaseHelper implements SessionStorage {
     } catch (_) {
       // Token sudah tidak terhubung ke sesi mana pun.
     }
-    onSessionCleared?.call();
+    await CsvShareCache.instance.clear();
+    await onSessionCleared?.call();
   }
 }
