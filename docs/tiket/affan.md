@@ -7,7 +7,7 @@ Affan menangani backend bersama, autentikasi, sesi, penyiapan akun Pengurus, dan
 Implementasi AFF-01 sampai AFF-08 tersedia pada branch `chore/env-example` dan terpasang di `https://api.absenkuy.site`. Kotak yang dicentang sudah memiliki bukti uji. Bukti dan batasnya ada di [Demo dan bukti MySQL](../../backend/docs/demo-dan-bukti-mysql.md). Kotak yang masih terbuka membutuhkan kesepakatan atau serah terima dengan PIC lain, atau uji yang belum dilakukan:
 
 - **AFF-01:** pemeriksaan pagination bersama PIC endpoint, dan pemisahan server produksi dari server uji.
-- **AFF-02, AFF-08:** kesepakatan aturan akses dengan Khalifa dan penyerahan akun uji.
+- **AFF-02:** kesepakatan aturan akses dengan Khalifa.
 - **AFF-05:** akun ditangguhkan, keanggotaan berubah, dan jaringan terputus di HP bersama Rifky.
 - **AFF-06:** kesepakatan retensi, Data safety, akun reviewer, dan AAB rilis.
 
@@ -101,7 +101,7 @@ Dampak langsung dan besar pada AFF-02/03/04/05. Registrasi dan login menggunakan
 - [x] Jalankan langkah [panduan backend](../../backend/README.md) dari database MySQL kosong. Periksa seluruh migrasi berurutan dan dokumentasikan prosedur database lama tanpa menjalankan ulang `ALTER TABLE` secara buta.
 - [x] Siapkan dua UKM, akun Pengurus/Anggota, serta API yang bisa diakses HP. Buktikan `/health`, `/health/db`, API fitur, unggah/baca foto, dan penolakan akses lintas UKM. Untuk demo kelas server lokal dapat digunakan, sementara staging HTTPS tetap target rilis.
 - [x] Jalankan mode tes MySQL sebenarnya, termasuk kasus duplikasi registrasi dan keputusan bersamaan yang bisa dilewati oleh mode harness. Catat tanggal, commit, jumlah lulus/gagal/skip, serta database yang digunakan.
-- [ ] Serahkan akun demo secara privat dan instruksi menjalankan server kepada tim. Kredensial, `.env`, database uji, file tes baru, serta log tetap lokal. Simulasi atau seed administratif diberi label dan tidak menggantikan bukti fitur baru.
+- [x] Serahkan akun demo secara privat dan instruksi menjalankan server kepada tim. Kredensial, `.env`, database uji, file tes baru, serta log tetap lokal. Simulasi atau seed administratif diberi label dan tidak menggantikan bukti fitur baru.
 - [x] Bersama Khalifa, revisi skema/profil/CSV yang masih memakai email sesudah migrasi username. Pertahankan ID akun, riwayat, dan keanggotaan aktif.
 
 **Selesai ketika** tim dapat mengulangi persiapan demo dari panduan, aplikasi berkomunikasi dengan MySQL nyata, dan bukti hasil tersedia untuk RIF-07. Panduan yang sudah ditulis tidak otomatis menutup pengujian ini.
