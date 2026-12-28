@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:intl/intl.dart';
 
 import '../../../../core/error/error.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_typography.dart';
+import '../../../../core/utils/device_time_zone.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../attendance/data/datasources/attendance_location.dart';
 import '../../../attendance/domain/attendance_check.dart';
@@ -15,9 +19,9 @@ import '../../../leave/domain/leave.dart';
 import '../../data/datasources/event_remote_data_source.dart';
 import '../../domain/entities/event.dart';
 import '../../domain/repositories/event_repository.dart';
+import '../widgets/geofence_map_preview.dart';
 import 'event_form_page.dart';
 import 'kegiatan.dart';
-import '../widgets/geofence_map_preview.dart';
 
 class EventDetailPage extends StatefulWidget {
   const EventDetailPage({
@@ -99,6 +103,8 @@ class _EventDetailPageState extends State<EventDetailPage> {
           repository: repository,
           initialEvent: event,
           groupId: event.groupId,
+          groupName: widget.groupName ?? widget.kegiatan.kelompok,
+          mapTileProvider: widget.mapTileProvider,
         ),
       ),
     );
@@ -215,57 +221,162 @@ class _EventDetailPageState extends State<EventDetailPage> {
 
   Widget _buildDetails(BuildContext context, Kegiatan kegiatan) {
     final event = kegiatan.presensi;
-    final theme = Theme.of(context);
     final managedEvent = _event;
     final repository = widget.eventRepository;
+    final open = event?.opensAt ?? managedEvent?.windowOpen;
+    final close = event?.closesAt ?? managedEvent?.windowClose;
+    String format(DateTime value) =>
+        DateFormat('dd/MM/yyyy • HH:mm').format(value.toLocal());
+    final (status, foreground, background, icon) = switch (kegiatan.status) {
+      StatusKegiatan.berlangsung => (
+        'Berlangsung',
+        AppColors.successText,
+        AppColors.successTint,
+        Icons.play_circle_outline,
+      ),
+      StatusKegiatan.dijadwalkan => (
+        'Dijadwalkan',
+        AppColors.primary,
+        AppColors.primaryTint,
+        Icons.event_outlined,
+      ),
+      StatusKegiatan.ditutup => (
+        'Ditutup',
+        AppColors.textSecondary,
+        AppColors.background,
+        Icons.lock_outline,
+      ),
+      StatusKegiatan.dibatalkan => (
+        'Dibatalkan',
+        AppColors.errorText,
+        AppColors.errorTint,
+        Icons.cancel_outlined,
+      ),
+    };
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: AppSpacing.pagePadding,
       children: [
-        Text(kegiatan.judul, style: theme.textTheme.headlineSmall),
-        const SizedBox(height: 8),
-        Text(kegiatan.kelompok),
-        const SizedBox(height: 16),
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                kegiatan.kelompok,
+                style: AppTypography.label.copyWith(color: AppColors.primary),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(kegiatan.judul, style: AppTypography.headline),
+              const SizedBox(height: AppSpacing.md),
+              AppStatusBadge(
+                label: status,
+                color: foreground,
+                background: background,
+                icon: icon,
+              ),
+            ],
+          ),
+        ),
         if (kegiatan.deskripsi case final description?
             when description.trim().isNotEmpty) ...[
-          Text(description),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.lg),
+          _DetailSection(
+            icon: Icons.notes_outlined,
+            title: 'Tentang kegiatan',
+            child: Text(description, style: AppTypography.body),
+          ),
         ],
-        Text(kegiatan.lokasi),
-        const SizedBox(height: 8),
-        if (event != null || managedEvent != null) ...[
-          SizedBox(
-            height: 200,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: GeofenceMapPreview(
-                latitude: event?.latitude ?? managedEvent!.latitude,
-                longitude: event?.longitude ?? managedEvent!.longitude,
-                radiusMeter: event?.radiusMeters ?? managedEvent!.radiusMeters,
-                centerLabel: kegiatan.lokasi,
-                showTooltip: false,
-                tileProvider: widget.mapTileProvider,
+        const SizedBox(height: AppSpacing.lg),
+        _DetailSection(
+          icon: Icons.schedule_outlined,
+          title: 'Jadwal kegiatan',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.md,
+            children: [
+              _InfoLine(
+                label: 'Mulai',
+                value: managedEvent != null
+                    ? format(managedEvent.schedule)
+                    : kegiatan.tanggal + ' • ' + kegiatan.jam,
               ),
-            ),
+              if (managedEvent?.endsAt case final end?)
+                _InfoLine(label: 'Selesai', value: format(end)),
+              Text(
+                'Zona waktu perangkat: ' + deviceTimeZone(DateTime.now()),
+                style: AppTypography.caption.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
-        ],
-        if (event == null) ...[
-          Text('${kegiatan.tanggal} · ${kegiatan.jam}'),
-          const SizedBox(height: 8),
-          Text(
-            kegiatan.status == StatusKegiatan.dibatalkan
-                ? 'Kegiatan dibatalkan. Presensi tidak tersedia.'
-                : 'Jadwal dan titik presensi belum tersedia.',
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        _DetailSection(
+          icon: Icons.place_outlined,
+          title: 'Lokasi kegiatan',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.md,
+            children: [
+              Text(kegiatan.lokasi, style: AppTypography.body),
+              if (event != null || managedEvent != null)
+                SizedBox(
+                  height: 180,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: GeofenceMapPreview(
+                      latitude: event?.latitude ?? managedEvent!.latitude,
+                      longitude: event?.longitude ?? managedEvent!.longitude,
+                      radiusMeter:
+                          event?.radiusMeters ?? managedEvent!.radiusMeters,
+                      centerLabel: kegiatan.lokasi,
+                      showTooltip: false,
+                      tileProvider: widget.mapTileProvider,
+                    ),
+                  ),
+                ),
+              Text(
+                'Radius presensi ' +
+                    (event?.radiusMeters ??
+                            managedEvent?.radiusMeters ??
+                            kegiatan.radiusMeter)
+                        .toString() +
+                    ' m',
+                style: AppTypography.label,
+              ),
+            ],
           ),
-        ] else ...[
-          Text('Radius presensi ${event.radiusMeters} m'),
-          Text('Jadwal presensi ${attendanceWindow(event)}'),
-          if (event.isDemo) ...[
-            const SizedBox(height: 8),
-            const Text('Kegiatan demo. Hasil presensi tidak dikirim.'),
-          ],
-        ],
-        const SizedBox(height: 24),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        _DetailSection(
+          icon: Icons.fact_check_outlined,
+          title: 'Ketentuan presensi',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.md,
+            children: [
+              if (open != null && close != null) ...[
+                _InfoLine(label: 'Presensi dibuka', value: format(open)),
+                _InfoLine(label: 'Presensi ditutup', value: format(close)),
+              ],
+              if (event == null)
+                Text(
+                  kegiatan.status == StatusKegiatan.dibatalkan
+                      ? 'Kegiatan dibatalkan. Presensi tidak tersedia.'
+                      : 'Jadwal dan titik presensi belum tersedia.',
+                )
+              else
+                Text(
+                  widget.isManaged
+                      ? 'Anggota melakukan presensi di dalam radius dan waktu yang ditentukan, dengan foto selfie.'
+                      : 'Berada di dalam radius dan waktu presensi, lalu ambil foto selfie. Data diperiksa kembali saat dikirim.',
+                ),
+              if (event?.isDemo == true)
+                const Text('Kegiatan demo. Hasil presensi tidak dikirim.'),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xl),
         if (!widget.isManaged) ...[
           FilledButton.icon(
             onPressed: event == null || _checking || _attendanceRecorded
@@ -280,7 +391,8 @@ class _EventDetailPageState extends State<EventDetailPage> {
                   : 'Hadir',
             ),
           ),
-          if (event != null)
+          if (event != null) ...[
+            const SizedBox(height: AppSpacing.sm),
             OutlinedButton.icon(
               onPressed: _checking
                   ? null
@@ -294,34 +406,87 @@ class _EventDetailPageState extends State<EventDetailPage> {
                       ),
                     ),
               icon: const Icon(Icons.assignment_turned_in_outlined),
-              label: const Text('Ajukan Izin / Sakit'),
+              label: const Text(
+                'Ajukan Izin / Sakit',
+                textAlign: TextAlign.center,
+              ),
             ),
+          ],
         ],
         if (widget.isManaged &&
             repository != null &&
             managedEvent != null &&
             managedEvent.status == EventStatus.published) ...[
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
+          FilledButton.icon(
             onPressed: _cancelling
                 ? null
                 : () => _ubah(managedEvent, repository),
             icon: const Icon(Icons.edit_outlined),
             label: const Text('Ubah Kegiatan'),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.md),
           OutlinedButton.icon(
             onPressed: _cancelling
                 ? null
                 : () => _batalkan(managedEvent, repository),
             style: OutlinedButton.styleFrom(
               foregroundColor: AppColors.errorText,
+              side: const BorderSide(color: AppColors.errorText),
             ),
             icon: const Icon(Icons.event_busy_outlined),
-            label: const Text('Batalkan Kegiatan'),
+            label: const Text('Batalkan Kegiatan', textAlign: TextAlign.center),
           ),
         ],
+        const SizedBox(height: AppSpacing.lg),
       ],
     );
   }
+}
+
+class _DetailSection extends StatelessWidget {
+  const _DetailSection({
+    required this.icon,
+    required this.title,
+    required this.child,
+  });
+  final IconData icon;
+  final String title;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => AppCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            ExcludeSemantics(
+              child: Icon(icon, size: 20, color: AppColors.primary),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(child: Text(title, style: AppTypography.sectionTitle)),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.md),
+        child,
+      ],
+    ),
+  );
+}
+
+class _InfoLine extends StatelessWidget {
+  const _InfoLine({required this.label, required this.value});
+  final String label;
+  final String value;
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        label,
+        style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+      ),
+      const SizedBox(height: AppSpacing.xs),
+      Text(value, style: AppTypography.label),
+    ],
+  );
 }

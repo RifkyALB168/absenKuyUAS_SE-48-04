@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_typography.dart';
 
 /// Statistik rekap presensi semester.
 class SemesterOverviewCard extends StatelessWidget {
@@ -43,8 +45,11 @@ class SemesterOverviewCard extends StatelessWidget {
         : AppColors.error;
 
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      padding: const EdgeInsets.all(14),
+      margin: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.sm,
+      ),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         color: AppColors.primaryTint,
         borderRadius: BorderRadius.circular(16),
@@ -61,18 +66,16 @@ class SemesterOverviewCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'TOTAL SEMESTER GANJIL 2026/2027',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  'Ringkasan riwayat',
                   style: TextStyle(
                     color: AppColors.primary,
-                    fontSize: 12,
+                    fontSize: AppTypography.captionSize,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.5,
                   ),
                 ),
               ),
-              SizedBox(width: 8),
+              SizedBox(width: AppSpacing.sm),
               Icon(
                 Icons.calendar_month_outlined,
                 color: AppColors.primary,
@@ -80,34 +83,58 @@ class SemesterOverviewCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              _buildStatBox(
-                icon: Icons.check_circle_rounded,
-                iconColor: AppColors.success,
-                count: '$hadirCount',
-                label: 'HADIR',
-              ),
-              const SizedBox(width: 8),
-              _buildStatBox(
-                icon: Icons.assignment_outlined,
-                iconColor: AppColors.warning,
-                count: '$izinCount',
-                label: 'IZIN',
-              ),
-              const SizedBox(width: 8),
-              _buildStatBox(
-                icon: Icons.cancel_rounded,
-                iconColor: AppColors.error,
-                count: '$ditolakCount',
-                label: 'DITOLAK',
-              ),
-            ],
+          const SizedBox(height: AppSpacing.md),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final columns =
+                  constraints.maxWidth < 280 ||
+                      MediaQuery.textScalerOf(context).scale(14) > 20
+                  ? 1
+                  : 3;
+              final width =
+                  (constraints.maxWidth - AppSpacing.sm * (columns - 1)) /
+                  columns;
+              return Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                children: [
+                  SizedBox(
+                    width: width,
+                    child: _buildStatBox(
+                      icon: Icons.check_circle_rounded,
+                      iconColor: AppColors.successText,
+                      count: '$hadirCount',
+                      label: 'HADIR',
+                    ),
+                  ),
+                  SizedBox(
+                    width: width,
+                    child: _buildStatBox(
+                      icon: Icons.assignment_outlined,
+                      iconColor: AppColors.warningText,
+                      count: '$izinCount',
+                      label: 'IZIN',
+                    ),
+                  ),
+                  SizedBox(
+                    width: width,
+                    child: _buildStatBox(
+                      icon: Icons.cancel_rounded,
+                      iconColor: AppColors.errorText,
+                      count: '$ditolakCount',
+                      label: 'DITOLAK',
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.md),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: 7,
+            ),
             decoration: BoxDecoration(
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(20),
@@ -130,13 +157,13 @@ class SemesterOverviewCard extends StatelessWidget {
                         shape: BoxShape.circle,
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: AppSpacing.sm),
                     Flexible(
                       child: Text(
                         'Tingkat Kehadiran: ${attendanceRate.toStringAsFixed(1)}%',
                         style: const TextStyle(
                           color: AppColors.textPrimary,
-                          fontSize: 12,
+                          fontSize: AppTypography.captionSize,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -156,7 +183,7 @@ class SemesterOverviewCard extends StatelessWidget {
                     badgeLabel,
                     style: TextStyle(
                       color: badgeFg,
-                      fontSize: 11,
+                      fontSize: AppTypography.captionSize,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -175,49 +202,50 @@ class SemesterOverviewCard extends StatelessWidget {
     required String count,
     required String label,
   }) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.border, width: 1),
-        ),
-        child: Column(
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icon, color: iconColor, size: 15),
-                const SizedBox(width: 4),
-                Flexible(
-                  child: Text(
-                    count,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                    ),
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        vertical: AppSpacing.md,
+        horizontal: AppSpacing.xs,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.border, width: 1),
+      ),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: iconColor, size: 15),
+              const SizedBox(width: AppSpacing.xs),
+              Flexible(
+                child: Text(
+                  count,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: AppTypography.titleSize,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-              ],
-            ),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 10.5,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.5,
               ),
+            ],
+          ),
+          const SizedBox(height: 3),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: AppTypography.captionSize,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.5,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

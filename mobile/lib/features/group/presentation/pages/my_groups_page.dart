@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../attendance/domain/repositories/attendance_repository.dart';
 import '../../../event/domain/repositories/event_repository.dart';
@@ -112,7 +114,7 @@ class _MyGroupsPageState extends State<MyGroupsPage> {
             tooltip: 'Gabung UKM dengan kode',
             icon: const Icon(Icons.group_add_outlined),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.sm),
         ],
       ),
       body: SafeArea(
@@ -144,7 +146,7 @@ class _MyGroupsPageState extends State<MyGroupsPage> {
                     child: state.groups.isEmpty
                         ? ListView(
                             physics: const AlwaysScrollableScrollPhysics(),
-                            padding: const EdgeInsets.all(16),
+                            padding: const EdgeInsets.all(AppSpacing.lg),
                             children: [
                               const _JoinRequestsSection(),
                               AppStateView.empty(
@@ -162,9 +164,31 @@ class _MyGroupsPageState extends State<MyGroupsPage> {
                           )
                         : ListView(
                             physics: const AlwaysScrollableScrollPhysics(),
-                            padding: const EdgeInsets.all(16),
+                            padding: const EdgeInsets.all(AppSpacing.lg),
                             children: [
                               const _JoinRequestsSection(),
+                              const Text(
+                                'Pilih UKM aktif',
+                                style: AppTypography.sectionTitle,
+                              ),
+                              const SizedBox(height: AppSpacing.xs),
+                              const Text(
+                                'Kegiatan dan skor mengikuti UKM yang Anda pilih.',
+                                style: TextStyle(
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                              for (final group in state.groups)
+                                _GroupItem(
+                                  group: group,
+                                  isActive: group.id == state.active?.id,
+                                  onSelect: () => cubit.select(group.id),
+                                  onManage: group.isManaged
+                                      ? () => _openManage(context, group)
+                                      : null,
+                                ),
+                              const SizedBox(height: AppSpacing.sm),
                               if (state.active != null &&
                                   widget.historyRepository != null)
                                 ActivityScoreCard(
@@ -180,15 +204,6 @@ class _MyGroupsPageState extends State<MyGroupsPage> {
                                       widget.attendanceRepository,
                                   eventRepository: widget.eventRepository,
                                   onReauthenticate: widget.onReauthenticate,
-                                ),
-                              for (final group in state.groups)
-                                _GroupItem(
-                                  group: group,
-                                  isActive: group.id == state.active?.id,
-                                  onSelect: () => cubit.select(group.id),
-                                  onManage: group.isManaged
-                                      ? () => _openManage(context, group)
-                                      : null,
                                 ),
                             ],
                           ),
@@ -214,7 +229,7 @@ class _JoinRequestsSection extends StatelessWidget {
         final open = state.open;
         if (open.isEmpty) return const SizedBox.shrink();
         return Padding(
-          padding: const EdgeInsets.only(bottom: 16),
+          padding: const EdgeInsets.only(bottom: AppSpacing.lg),
           child: GroupCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -223,11 +238,11 @@ class _JoinRequestsSection extends StatelessWidget {
                   'Permintaan Bergabung',
                   style: TextStyle(
                     color: AppColors.textPrimary,
-                    fontSize: 16,
+                    fontSize: AppTypography.sectionSize,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpacing.xs),
                 Text(
                   state.hasPending
                       ? 'Akses UKM terbuka setelah Pengurus menyetujui. '
@@ -235,11 +250,11 @@ class _JoinRequestsSection extends StatelessWidget {
                       : 'Anda dapat mengajukan ulang dengan Kode UKM.',
                   style: const TextStyle(
                     color: AppColors.textSecondary,
-                    fontSize: 13,
+                    fontSize: AppTypography.bodySize,
                   ),
                 ),
                 for (final request in open) ...[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpacing.md),
                   Row(
                     children: [
                       Expanded(
@@ -251,7 +266,7 @@ class _JoinRequestsSection extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: AppSpacing.sm),
                       JoinRequestStatusBadge(status: request.status),
                     ],
                   ),
@@ -283,7 +298,7 @@ class _GroupItem extends StatelessWidget {
     final description = group.description?.trim() ?? '';
     final statusColor = isActive ? AppColors.primary : AppColors.textSecondary;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
       child: GroupCard(
         highlighted: isActive,
         onTap: isActive ? null : onSelect,
@@ -294,11 +309,11 @@ class _GroupItem extends StatelessWidget {
               group.name,
               style: const TextStyle(
                 color: AppColors.textPrimary,
-                fontSize: 16,
+                fontSize: AppTypography.sectionSize,
                 fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.sm),
             Wrap(
               spacing: 8,
               runSpacing: 4,
@@ -312,13 +327,13 @@ class _GroupItem extends StatelessWidget {
               ],
             ),
             if (description.isNotEmpty) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.sm),
               Text(
                 description,
                 style: const TextStyle(color: AppColors.textSecondary),
               ),
             ],
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.md),
             Row(
               children: [
                 Icon(
@@ -326,7 +341,7 @@ class _GroupItem extends StatelessWidget {
                   size: 20,
                   color: statusColor,
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Text(
                     isActive ? 'UKM aktif' : 'Ketuk untuk memilih',
@@ -339,7 +354,7 @@ class _GroupItem extends StatelessWidget {
               ],
             ),
             if (onManage != null) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.md),
               AppLoadingButton(
                 label: 'Kelola UKM',
                 outlined: true,

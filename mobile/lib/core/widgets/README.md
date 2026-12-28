@@ -2,6 +2,26 @@
 
 Panduan penggunaan `core/error/` dan `core/widgets/` agar penanganan loading, error, offline, sesi kedaluwarsa (`401`), akses ditolak (`403`), validasi per kolom form, dan keadaan kosong konsisten di seluruh fitur **absenKuy** (M1–M10, S1–S4).
 
+## Fondasi tampilan
+
+- `AppTypography`: judul halaman 24sp, judul 20sp, judul bagian 16sp,
+  isi dan label tombol 14sp, serta keterangan/badge minimal 12sp.
+  Gunakan `Theme.of(context).textTheme` atau gaya bersama ini. Biarkan ukuran
+  teks mengikuti pengaturan perangkat.
+- `AppSpacing`: `xs` 4dp, `sm` 8dp, `md` 12dp, `lg` 16dp, `xl` 24dp,
+  `xxl` 32dp. Padding halaman dan kartu 16dp; jarak antarbagian 24dp.
+- Tombol Material mengikuti `AppTheme`: radius 12dp, tinggi minimum 48dp,
+  serta gaya aktif/nonaktif bersama. Gunakan tinggi minimum, bukan tinggi tetap,
+  agar label panjang dan teks besar dapat menambah tinggi tombol.
+- `AppCard`: kartu putih, radius 16dp, garis tepi, dan padding 16dp.
+  Isi `onTap` hanya untuk kartu yang interaktif; `selected` menandai kartu aktif.
+  `GroupCard` memakai komponen ini agar kartu UKM mengikuti gaya yang sama.
+- `AppStatusBadge`: label dan ikon status dengan warna semantik. Gunakan untuk
+  status kegiatan, riwayat, peran, dan langkah presensi agar informasi tetap
+  terbaca tanpa bergantung pada warna. Label boleh membungkus saat teks besar.
+- Warna berasal dari `AppColors`. Gaya lokal tombol hanya diperlukan untuk
+  makna khusus, misalnya tindakan berbahaya; ukuran dan padding mengikuti tema.
+
 Contoh integrasi lengkap tersedia di `lib/features/history/`.
 
 ---

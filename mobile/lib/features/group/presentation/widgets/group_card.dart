@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/app_status_badge.dart';
 import '../../domain/entities/ukm.dart';
 
 /// Kartu dasar layar UKM.
@@ -18,21 +19,8 @@ class GroupCard extends StatelessWidget {
   final bool highlighted;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: AppColors.surface,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-      side: BorderSide(
-        color: highlighted ? AppColors.primary : AppColors.border,
-        width: highlighted ? 1.5 : 1,
-      ),
-    ),
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: onTap,
-      child: Padding(padding: const EdgeInsets.all(16), child: child),
-    ),
-  );
+  Widget build(BuildContext context) =>
+      AppCard(onTap: onTap, selected: highlighted, child: child);
 }
 
 class RoleBadge extends StatelessWidget {
@@ -45,6 +33,7 @@ class RoleBadge extends StatelessWidget {
     final isPengurus = role == UkmRole.pengurus;
     return StatusBadge(
       label: role.label,
+      icon: isPengurus ? Icons.manage_accounts_outlined : Icons.person_outline,
       color: isPengurus ? AppColors.primary : AppColors.textSecondary,
       background: isPengurus ? AppColors.primaryTint : AppColors.background,
     );
@@ -57,23 +46,19 @@ class StatusBadge extends StatelessWidget {
     required this.label,
     required this.color,
     required this.background,
+    this.icon = Icons.info_outline,
   });
 
   final String label;
   final Color color;
   final Color background;
+  final IconData icon;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-    decoration: BoxDecoration(
-      color: background,
-      borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: AppColors.border),
-    ),
-    child: Text(
-      label,
-      style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w700),
-    ),
+  Widget build(BuildContext context) => AppStatusBadge(
+    label: label,
+    icon: icon,
+    color: color,
+    background: background,
   );
 }

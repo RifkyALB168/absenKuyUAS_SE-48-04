@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 
 import '../../../../core/error/error.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../domain/entities/join_request.dart';
 import '../../domain/repositories/group_repository.dart';
 import 'group_card.dart';
@@ -102,47 +104,58 @@ class _JoinCodeCardState extends State<JoinCodeCard> {
                 'Kode UKM',
                 style: TextStyle(
                   color: AppColors.textPrimary,
-                  fontSize: 16,
+                  fontSize: AppTypography.sectionSize,
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: AppSpacing.xs),
               Text(
-                'Bagikan kode ini ke calon anggota ${widget.groupName}. '
-                'Kode tidak berubah dan setiap permintaan tetap perlu '
-                'persetujuan Anda.',
+                'Kode permanen untuk bergabung ke ${widget.groupName}. '
+                'Calon anggota tetap memerlukan persetujuan Anda.',
                 style: const TextStyle(
                   color: AppColors.textSecondary,
-                  fontSize: 13,
+                  fontSize: AppTypography.captionSize,
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.md),
               if (code != null)
-                Row(
-                  children: [
-                    Expanded(
-                      child: SelectableText(
-                        code.displayCode,
-                        semanticsLabel:
-                            'Kode UKM ${code.code.split('').join(' ')}',
-                        style: const TextStyle(
-                          color: AppColors.primary,
-                          fontSize: 24,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 2,
-                          fontFamily: 'monospace',
-                        ),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final value = SelectableText(
+                      code.displayCode,
+                      semanticsLabel:
+                          'Kode UKM ' + code.code.split('').join(' '),
+                      style: const TextStyle(
+                        color: AppColors.primary,
+                        fontSize: AppTypography.headlineSize,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1,
+                        fontFamily: 'monospace',
                       ),
-                    ),
-                    TextButton.icon(
+                    );
+                    final copy = TextButton.icon(
                       onPressed: () => _copy(code),
-                      style: TextButton.styleFrom(
-                        minimumSize: const Size(0, AppTheme.minTouchTarget),
-                      ),
                       icon: const Icon(Icons.copy_rounded, size: 18),
                       label: const Text('Salin'),
-                    ),
-                  ],
+                    );
+                    if (constraints.maxWidth < 300 ||
+                        MediaQuery.textScalerOf(context).scale(24) > 30) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          value,
+                          Align(alignment: Alignment.centerRight, child: copy),
+                        ],
+                      );
+                    }
+                    return Row(
+                      children: [
+                        Expanded(child: value),
+                        const SizedBox(width: AppSpacing.sm),
+                        copy,
+                      ],
+                    );
+                  },
                 )
               else if (failure != null)
                 Row(
@@ -164,7 +177,7 @@ class _JoinCodeCardState extends State<JoinCodeCard> {
                 )
               else
                 const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 8),
+                  padding: EdgeInsets.symmetric(vertical: AppSpacing.sm),
                   child: LinearProgressIndicator(),
                 ),
             ],

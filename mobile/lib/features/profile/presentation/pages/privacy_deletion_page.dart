@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/database/database_helper.dart';
 import '../../../auth/presentation/pages/login_page.dart';
@@ -39,10 +41,7 @@ class PrivacyDeletionPage extends StatelessWidget {
 }
 
 class _PrivacyDeletionView extends StatefulWidget {
-  const _PrivacyDeletionView({
-    this.onReauthenticate,
-    this.onOpenPrivacyPolicy,
-  });
+  const _PrivacyDeletionView({this.onReauthenticate, this.onOpenPrivacyPolicy});
 
   final VoidCallback? onReauthenticate;
   final VoidCallback? onOpenPrivacyPolicy;
@@ -205,7 +204,7 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: AppColors.textPrimary,
-                  fontSize: 16,
+                  fontSize: AppTypography.sectionSize,
                   fontWeight: FontWeight.w700,
                   height: 1.25,
                 ),
@@ -220,7 +219,10 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.only(right: 16, left: 4),
+                  padding: const EdgeInsets.only(
+                    right: AppSpacing.lg,
+                    left: AppSpacing.xs,
+                  ),
                   child: Semantics(
                     label: 'Ikon profil pengguna',
                     child: const CircleAvatar(
@@ -237,7 +239,11 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
               ],
               bottom: const PreferredSize(
                 preferredSize: Size.fromHeight(1),
-                child: Divider(height: 1, thickness: 1, color: AppColors.border),
+                child: Divider(
+                  height: 1,
+                  thickness: 1,
+                  color: AppColors.border,
+                ),
               ),
             ),
             body: isUnauthorized
@@ -270,20 +276,22 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (showOfflineBanner)
-          AppOfflineBanner(
-            onRetry: () => _retry(cubit),
-          ),
+        if (showOfflineBanner) AppOfflineBanner(onRetry: () => _retry(cubit)),
         Expanded(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.lg,
+              AppSpacing.lg,
+              AppSpacing.xl,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _buildRetentionCard(context),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.lg),
                 _buildImpactCard(),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.lg),
                 _buildConsentCard(
                   checked: state.consentChecked,
                   enabled: !state.isSubmitting,
@@ -303,11 +311,11 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
   ) {
     final executeAfter = state.result!.executeAfter!;
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(AppSpacing.xl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SizedBox(height: 24),
+          const SizedBox(height: AppSpacing.xl),
           Center(
             child: Container(
               width: 72,
@@ -323,17 +331,17 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
               ),
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: AppSpacing.xl),
           const Text(
             'Penghapusan Akun Dijadwalkan',
             textAlign: TextAlign.center,
             style: TextStyle(
               color: AppColors.textPrimary,
-              fontSize: 18,
+              fontSize: AppTypography.titleSize,
               fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.md),
           Text(
             'Akun dan data pribadi Anda akan dihapus setelah '
             '${_formatDate(executeAfter)}. Anda dapat membatalkannya sebelum '
@@ -341,11 +349,11 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
             textAlign: TextAlign.center,
             style: const TextStyle(
               color: AppColors.textSecondary,
-              fontSize: 13.5,
+              fontSize: AppTypography.bodySize,
               height: 1.5,
             ),
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: AppSpacing.xl),
           ConstrainedBox(
             constraints: const BoxConstraints(
               minHeight: AppTheme.minTouchTarget,
@@ -356,8 +364,8 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
                 backgroundColor: AppColors.primary,
                 foregroundColor: AppColors.surface,
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
+                  horizontal: AppSpacing.lg,
+                  vertical: AppSpacing.md,
                 ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppTheme.controlRadius),
@@ -366,11 +374,14 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
               child: const Text(
                 'Kembali ke Profil',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                style: TextStyle(
+                  fontSize: AppTypography.sectionSize,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.md),
           ConstrainedBox(
             constraints: const BoxConstraints(
               minHeight: AppTheme.minTouchTarget,
@@ -383,19 +394,20 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
                 foregroundColor: AppColors.textPrimary,
                 side: const BorderSide(color: AppColors.border),
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
+                  horizontal: AppSpacing.lg,
+                  vertical: AppSpacing.md,
                 ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppTheme.controlRadius),
                 ),
               ),
               child: Text(
-                state.isSubmitting
-                    ? 'Membatalkan...'
-                    : 'Batalkan Penghapusan',
+                state.isSubmitting ? 'Membatalkan...' : 'Batalkan Penghapusan',
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                style: const TextStyle(
+                  fontSize: AppTypography.sectionSize,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ),
@@ -408,24 +420,31 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
     return SafeArea(
       top: false,
       child: Container(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          AppSpacing.md,
+          AppSpacing.lg,
+          AppSpacing.lg,
+        ),
         decoration: const BoxDecoration(
           color: AppColors.surface,
           border: Border(top: BorderSide(color: AppColors.border)),
         ),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minHeight: AppTheme.minTouchTarget,
-          ),
+          constraints: const BoxConstraints(minHeight: AppTheme.minTouchTarget),
           child: FilledButton(
-            onPressed:
-                state.canSubmit ? () => _showConfirmDialog(context) : null,
+            onPressed: state.canSubmit
+                ? () => _showConfirmDialog(context)
+                : null,
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.primary,
               foregroundColor: AppColors.surface,
               disabledBackgroundColor: AppColors.border,
               disabledForegroundColor: AppColors.textSecondary,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.md,
+              ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(AppTheme.controlRadius),
               ),
@@ -442,13 +461,13 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
                           color: AppColors.surface,
                         ),
                       ),
-                      SizedBox(width: 10),
+                      SizedBox(width: AppSpacing.md),
                       Flexible(
                         child: Text(
                           'Mengirim permintaan...',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: 15,
+                            fontSize: AppTypography.sectionSize,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -459,7 +478,7 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(Icons.delete_outline_rounded, size: 20),
-                      SizedBox(width: 8),
+                      SizedBox(width: AppSpacing.sm),
                       Flexible(
                         child: Text(
                           'Ajukan Penghapusan Akun',
@@ -467,7 +486,7 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 15,
+                            fontSize: AppTypography.sectionSize,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -482,7 +501,7 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
 
   Widget _buildRetentionCard(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         color: AppColors.background,
         borderRadius: BorderRadius.circular(AppTheme.cardRadius),
@@ -506,41 +525,47 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
                   size: 22,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.md),
               const Expanded(
                 child: Text(
                   'Ringkasan Privasi & Retensi',
                   style: TextStyle(
                     color: AppColors.textPrimary,
-                    fontSize: 16,
+                    fontSize: AppTypography.sectionSize,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.md),
           const Text(
             'Foto selfie dan koordinat presensi hanya diakses pengurus UKM '
             'terkait dan dihapus otomatis 180 hari setelah presensi.',
             style: TextStyle(
               color: AppColors.textSecondary,
-              fontSize: 13.5,
+              fontSize: AppTypography.bodySize,
               height: 1.45,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.sm),
           TextButton.icon(
             onPressed: () => _showPrivacyInfoDialog(context),
             style: TextButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.xs,
+                vertical: AppSpacing.sm,
+              ),
               minimumSize: const Size(0, AppTheme.minTouchTarget),
               foregroundColor: AppColors.primary,
             ),
             icon: const Icon(Icons.open_in_new_rounded, size: 16),
             label: const Text(
               'Baca Kebijakan Privasi Publik',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+              style: TextStyle(
+                fontSize: AppTypography.bodySize,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
@@ -550,7 +575,7 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
 
   Widget _buildImpactCard() {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         color: AppColors.errorTint,
         borderRadius: BorderRadius.circular(AppTheme.cardRadius),
@@ -574,24 +599,24 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
                   size: 24,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.md),
               const Expanded(
                 child: Text(
                   'Dampak Penghapusan Akun',
                   style: TextStyle(
                     color: AppColors.errorText,
-                    fontSize: 16,
+                    fontSize: AppTypography.sectionSize,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.lg),
           for (var i = 0; i < _impacts.length; i++) ...[
-            if (i > 0) const SizedBox(height: 10),
+            if (i > 0) const SizedBox(height: AppSpacing.md),
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(AppSpacing.md),
               decoration: BoxDecoration(
                 color: AppColors.surface.withValues(alpha: 0.78),
                 borderRadius: BorderRadius.circular(AppTheme.controlRadius),
@@ -607,13 +632,13 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
                       color: AppColors.errorText,
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: Text(
                       _impacts[i].$2,
                       style: const TextStyle(
                         color: AppColors.errorText,
-                        fontSize: 13.5,
+                        fontSize: AppTypography.bodySize,
                         fontWeight: FontWeight.w500,
                         height: 1.4,
                       ),
@@ -649,7 +674,7 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
             constraints: const BoxConstraints(
               minHeight: AppTheme.minTouchTarget,
             ),
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppSpacing.lg),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(AppTheme.cardRadius),
               border: Border.all(
@@ -675,14 +700,14 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
                         )
                       : null,
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: AppSpacing.lg),
                 const Expanded(
                   child: ExcludeSemantics(
                     child: Text(
                       label,
                       style: TextStyle(
                         color: AppColors.textPrimary,
-                        fontSize: 13.5,
+                        fontSize: AppTypography.bodySize,
                         fontWeight: FontWeight.w500,
                         height: 1.4,
                       ),
@@ -747,11 +772,11 @@ class _RecoveryCodeDialogState extends State<_RecoveryCodeDialog> {
             'itu Anda dapat membatalkannya dari halaman ini.',
             style: TextStyle(
               color: AppColors.textSecondary,
-              fontSize: 13.5,
+              fontSize: AppTypography.bodySize,
               height: 1.45,
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.lg),
           TextField(
             controller: _code,
             autocorrect: false,

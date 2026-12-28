@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../widgets/recovery_code_card.dart';
 
 /// Menampilkan kode pemulihan satu kali. Tidak dapat ditinggalkan sebelum
@@ -35,25 +38,25 @@ class _SaveRecoveryCodePageState extends State<SaveRecoveryCodePage> {
       ),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(AppSpacing.lg),
           children: [
             const Text(
               'Simpan Kode Pemulihan Akun Anda',
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: AppColors.textPrimary,
-                fontSize: 20,
+                fontSize: AppTypography.titleSize,
                 fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.sm),
             const Text(
               'Kode ini hanya ditampilkan satu kali untuk mengatur ulang kata '
               'sandi jika lupa.',
               textAlign: TextAlign.center,
               style: TextStyle(color: AppColors.textSecondary),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: AppSpacing.xl),
             const RecoveryNotice(
               title: 'Berbeda dari Kode UKM',
               message:
@@ -61,15 +64,17 @@ class _SaveRecoveryCodePageState extends State<SaveRecoveryCodePage> {
                   '1 kali untuk Lupa Kata Sandi. Gunakan Kode UKM dari '
                   'Pengurus saat ingin bergabung ke UKM.',
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.lg),
             RecoveryCodeCard(
               code: widget.code,
               isSaved: _isSaved,
               onSavedChanged: (value) => setState(() => _isSaved = value),
             ),
-            const SizedBox(height: 16),
-            SizedBox(
-              height: 52,
+            const SizedBox(height: AppSpacing.lg),
+            ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: AppTheme.minTouchTarget,
+              ),
               child: FilledButton(
                 onPressed: _isSaved ? widget.onDone : null,
                 child: Text(widget.doneLabel),

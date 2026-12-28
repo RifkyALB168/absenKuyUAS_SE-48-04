@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_spacing.dart';
 import '../theme/app_theme.dart';
+import '../theme/app_typography.dart';
 
 /// Tata letak dasar bersama untuk state layar penuh atau bagian konten
 /// (kosong, error, offline, sesi berakhir, dan akses ditolak).
@@ -21,7 +23,10 @@ class AppStateView extends StatelessWidget {
     this.outlinedAction = false,
     this.liveRegion = false,
     this.physics = const AlwaysScrollableScrollPhysics(),
-    this.padding = const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+    this.padding = const EdgeInsets.symmetric(
+      horizontal: AppSpacing.xl,
+      vertical: AppSpacing.xxl,
+    ),
   });
 
   /// Keadaan kosong bersama untuk daftar kegiatan, riwayat, UKM, atau filter.
@@ -34,7 +39,10 @@ class AppStateView extends StatelessWidget {
     this.onAction,
     this.outlinedAction = true,
     this.physics = const AlwaysScrollableScrollPhysics(),
-    this.padding = const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+    this.padding = const EdgeInsets.symmetric(
+      horizontal: AppSpacing.xl,
+      vertical: AppSpacing.xxl,
+    ),
   }) : iconColor = AppColors.textSecondary,
        iconBackgroundColor = null,
        liveRegion = false;
@@ -93,31 +101,31 @@ class AppStateView extends StatelessWidget {
                           child: Icon(icon, size: 30, color: iconColor),
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppSpacing.lg),
                       Text(
                         title,
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           color: AppColors.textPrimary,
-                          fontSize: 16,
+                          fontSize: AppTypography.sectionSize,
                           fontWeight: FontWeight.w700,
                           height: 1.35,
                         ),
                       ),
                       if (message != null && message!.trim().isNotEmpty) ...[
-                        const SizedBox(height: 8),
+                        const SizedBox(height: AppSpacing.sm),
                         Text(
                           message!,
                           textAlign: TextAlign.center,
                           style: const TextStyle(
                             color: AppColors.textSecondary,
-                            fontSize: 14,
+                            fontSize: AppTypography.bodySize,
                             height: 1.45,
                           ),
                         ),
                       ],
                       if (actionLabel != null && onAction != null) ...[
-                        const SizedBox(height: 20),
+                        const SizedBox(height: AppSpacing.xl),
                         _ActionButton(
                           label: actionLabel!,
                           onPressed: onAction!,
@@ -149,22 +157,12 @@ class _ActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(AppTheme.controlRadius),
-    );
-    const padding = EdgeInsets.symmetric(horizontal: 20, vertical: 12);
     const minSize = Size(140, AppTheme.minTouchTarget);
 
     if (outlined) {
       return OutlinedButton(
         onPressed: onPressed,
-        style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.primary,
-          side: const BorderSide(color: AppColors.primary),
-          minimumSize: minSize,
-          padding: padding,
-          shape: shape,
-        ),
+        style: OutlinedButton.styleFrom(minimumSize: minSize),
         child: Text(
           label,
           textAlign: TextAlign.center,
@@ -175,14 +173,7 @@ class _ActionButton extends StatelessWidget {
 
     return ElevatedButton(
       onPressed: onPressed,
-      style: ElevatedButton.styleFrom(
-        backgroundColor: AppColors.primary,
-        foregroundColor: AppColors.surface,
-        elevation: 0,
-        minimumSize: minSize,
-        padding: padding,
-        shape: shape,
-      ),
+      style: ElevatedButton.styleFrom(minimumSize: minSize),
       child: Text(
         label,
         textAlign: TextAlign.center,

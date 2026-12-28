@@ -7,6 +7,8 @@ import 'package:path/path.dart' as path;
 
 import '../../../../core/error/error.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../leave/domain/leave.dart';
 import '../../domain/attendance_check.dart';
@@ -207,7 +209,7 @@ class _AjukanIzinBottomSheetState extends State<AjukanIzinBottomSheet> {
           color: AppColors.surface,
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(AppSpacing.xl),
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -216,22 +218,22 @@ class _AjukanIzinBottomSheetState extends State<AjukanIzinBottomSheet> {
               const Text(
                 'Ajukan Izin Ketidakhadiran',
                 style: TextStyle(
-                  fontSize: 18,
+                  fontSize: AppTypography.titleSize,
                   fontWeight: FontWeight.bold,
                   color: AppColors.textPrimary,
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.lg),
 
               const Text(
                 'Jenis Permohonan *',
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: AppTypography.bodySize,
                   fontWeight: FontWeight.w600,
                   color: AppColors.textPrimary,
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpacing.md),
 
               Row(
                 children: [
@@ -242,7 +244,7 @@ class _AjukanIzinBottomSheetState extends State<AjukanIzinBottomSheet> {
                       icon: Icons.local_hospital,
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: _buildTypeCard(
                       type: LeaveType.izin,
@@ -252,7 +254,7 @@ class _AjukanIzinBottomSheetState extends State<AjukanIzinBottomSheet> {
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpacing.xl),
 
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -261,7 +263,7 @@ class _AjukanIzinBottomSheetState extends State<AjukanIzinBottomSheet> {
                     child: Text(
                       'Alasan Lengkap Ketidakhadiran *',
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: AppTypography.bodySize,
                         fontWeight: FontWeight.w600,
                         color: AppColors.textPrimary,
                       ),
@@ -270,13 +272,13 @@ class _AjukanIzinBottomSheetState extends State<AjukanIzinBottomSheet> {
                   Text(
                     '${_reasonController.text.length}/200',
                     style: const TextStyle(
-                      fontSize: 12,
+                      fontSize: AppTypography.captionSize,
                       color: AppColors.textSecondary,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.sm),
 
               TextField(
                 controller: _reasonController,
@@ -289,11 +291,11 @@ class _AjukanIzinBottomSheetState extends State<AjukanIzinBottomSheet> {
                   hintText: 'Jelaskan alasan ketidakhadiran secara objektif kepada pengurus.',
                   hintStyle: const TextStyle(
                     color: AppColors.textSecondary,
-                    fontSize: 13,
+                    fontSize: AppTypography.bodySize,
                   ),
                   filled: true,
                   fillColor: AppColors.background,
-                  contentPadding: const EdgeInsets.all(12),
+                  contentPadding: const EdgeInsets.all(AppSpacing.md),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: const BorderSide(color: AppColors.border),
@@ -309,17 +311,17 @@ class _AjukanIzinBottomSheetState extends State<AjukanIzinBottomSheet> {
                 ),
                 onChanged: (_) => _edit(() => _reasonError = null),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpacing.xl),
 
               const Text(
                 'Lampirkan Bukti Foto (Surat Dokter / Dokumen) *',
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: AppTypography.bodySize,
                   fontWeight: FontWeight.w600,
                   color: AppColors.textPrimary,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.sm),
 
               Semantics(
                 button: true,
@@ -329,8 +331,8 @@ class _AjukanIzinBottomSheetState extends State<AjukanIzinBottomSheet> {
                   child: Container(
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(
-                      vertical: 24,
-                      horizontal: 16,
+                      vertical: AppSpacing.xl,
+                      horizontal: AppSpacing.lg,
                     ),
                     decoration: BoxDecoration(
                       color: AppColors.background,
@@ -354,22 +356,22 @@ class _AjukanIzinBottomSheetState extends State<AjukanIzinBottomSheet> {
                             color: AppColors.primary,
                             size: 28,
                           ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: AppSpacing.sm),
                         Text(
                           _evidence == null ? 'Sisipkan File' : 'Ganti Foto',
                           style: const TextStyle(
                             fontWeight: FontWeight.bold,
-                            fontSize: 14,
+                            fontSize: AppTypography.bodySize,
                             color: AppColors.textPrimary,
                           ),
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: AppSpacing.xs),
                         const Text(
                           'Lampirkan foto surat dokter, surat dispensasi, atau bukti pendukung fisik.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: AppColors.textSecondary,
-                            fontSize: 12,
+                            fontSize: AppTypography.captionSize,
                           ),
                         ),
                       ],
@@ -378,21 +380,21 @@ class _AjukanIzinBottomSheetState extends State<AjukanIzinBottomSheet> {
                 ),
               ),
               AppFieldError(message: _evidenceError),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpacing.xl),
 
               const Divider(height: 1),
               AppFieldError(
                 message: _submitError,
-                padding: const EdgeInsets.only(top: 12),
+                padding: const EdgeInsets.only(top: AppSpacing.md),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.lg),
 
               AppLoadingButton(
                 label: _sending ? 'Mengirim…' : 'Kirim Pengajuan Izin',
                 isLoading: _sending,
                 onPressed: _submit,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.lg),
             ],
           ),
         ),
@@ -412,7 +414,7 @@ class _AjukanIzinBottomSheetState extends State<AjukanIzinBottomSheet> {
       borderRadius: BorderRadius.circular(12),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(AppSpacing.md),
         decoration: BoxDecoration(
           color: isSelected ? AppColors.primaryTint : AppColors.surface,
           borderRadius: BorderRadius.circular(12),
@@ -427,7 +429,7 @@ class _AjukanIzinBottomSheetState extends State<AjukanIzinBottomSheet> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  padding: const EdgeInsets.all(6),
+                  padding: const EdgeInsets.all(AppSpacing.sm),
                   decoration: BoxDecoration(
                     color: isSelected
                         ? AppColors.primary
@@ -440,7 +442,7 @@ class _AjukanIzinBottomSheetState extends State<AjukanIzinBottomSheet> {
                     size: 20,
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.md),
                 Text(
                   type.label,
                   style: TextStyle(
@@ -448,14 +450,14 @@ class _AjukanIzinBottomSheetState extends State<AjukanIzinBottomSheet> {
                     color: isSelected
                         ? AppColors.primary
                         : AppColors.textPrimary,
-                    fontSize: 13,
+                    fontSize: AppTypography.bodySize,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpacing.xs),
                 Text(
                   subtitle,
                   style: const TextStyle(
-                    fontSize: 11,
+                    fontSize: AppTypography.captionSize,
                     color: AppColors.textSecondary,
                     height: 1.2,
                   ),

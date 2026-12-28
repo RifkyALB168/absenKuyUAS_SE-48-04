@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/error/error.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../event/presentation/widgets/geofence_map_preview.dart';
 import '../../domain/entities/attendance_history_item.dart';
@@ -113,7 +116,8 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
       if (!mounted) return;
       final failure = ErrorMapper.fromException(
         error,
-        fallbackMessage: 'Gagal memuat detail riwayat kehadiran. Silakan coba lagi.',
+        fallbackMessage:
+            'Gagal memuat detail riwayat kehadiran. Silakan coba lagi.',
       );
       final revokeVisibleRecord =
           failure.isUnauthorized ||
@@ -176,19 +180,19 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: AppColors.textPrimary,
-                fontSize: 16,
+                fontSize: AppTypography.sectionSize,
                 fontWeight: FontWeight.bold,
               ),
             ),
             if (record != null) ...[
-              const SizedBox(height: 2),
+              const SizedBox(height: AppSpacing.xs),
               Text(
                 record.title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: AppColors.textSecondary,
-                  fontSize: 12,
+                  fontSize: AppTypography.captionSize,
                   fontWeight: FontWeight.w400,
                 ),
               ),
@@ -252,12 +256,12 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
 
     final content = SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _buildStatusBanner(record),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.lg),
           if (!isIzin) ...[
             _HistoryMapCard(
               locationLabel: record.address ?? '-',
@@ -268,7 +272,7 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
               eventLat: record.eventLat,
               eventLng: record.eventLng,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.lg),
           ],
           _buildMetadataCard(
             record: record,
@@ -323,17 +327,17 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
     };
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
         border: Border.all(color: border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(icon, color: fg, size: 22),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -342,16 +346,16 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
                   record.badgeText,
                   style: TextStyle(
                     color: fg,
-                    fontSize: 14,
+                    fontSize: AppTypography.bodySize,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: AppSpacing.xs),
                 Text(
                   record.rejectionReason ?? record.subtitle,
                   style: TextStyle(
                     color: fg,
-                    fontSize: 12,
+                    fontSize: AppTypography.captionSize,
                     fontWeight: FontWeight.w500,
                     height: 1.35,
                   ),
@@ -377,7 +381,7 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
 
     return Container(
       clipBehavior: Clip.antiAlias,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
@@ -398,7 +402,7 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
               borderRadius: BorderRadius.circular(12),
               child: _buildProofPhoto(record: record, isDocument: isIzin),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.sm),
           ],
           if (record.organization != null)
             _buildInfoTile(
@@ -408,7 +412,7 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
                 record.organization!,
                 style: const TextStyle(
                   color: AppColors.textPrimary,
-                  fontSize: 14,
+                  fontSize: AppTypography.bodySize,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -420,7 +424,7 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
               record.date,
               style: const TextStyle(
                 color: AppColors.textPrimary,
-                fontSize: 14,
+                fontSize: AppTypography.bodySize,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -437,7 +441,7 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
                     text: record.address ?? '-',
                     style: const TextStyle(
                       color: AppColors.textPrimary,
-                      fontSize: 14,
+                      fontSize: AppTypography.bodySize,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -449,7 +453,7 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
                         color: isDitolak
                             ? AppColors.errorText
                             : AppColors.textSecondary,
-                        fontSize: 12,
+                        fontSize: AppTypography.captionSize,
                         fontWeight: isDitolak
                             ? FontWeight.w600
                             : FontWeight.w400,
@@ -468,7 +472,7 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
                 'Lat: ${record.latitude!.toStringAsFixed(5)}, Lng: ${record.longitude!.toStringAsFixed(5)}',
                 style: const TextStyle(
                   color: AppColors.textPrimary,
-                  fontSize: 13,
+                  fontSize: AppTypography.bodySize,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -483,7 +487,7 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
                 'Koordinat presensi telah dibersihkan sesuai kebijakan retensi.',
                 style: TextStyle(
                   color: AppColors.textSecondary,
-                  fontSize: 13,
+                  fontSize: AppTypography.bodySize,
                   fontWeight: FontWeight.w500,
                   height: 1.4,
                 ),
@@ -499,7 +503,7 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
                 reason,
                 style: const TextStyle(
                   color: AppColors.errorText,
-                  fontSize: 13,
+                  fontSize: AppTypography.bodySize,
                   fontWeight: FontWeight.w600,
                   height: 1.4,
                 ),
@@ -515,7 +519,7 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
                 record.subtitle,
                 style: const TextStyle(
                   color: AppColors.textPrimary,
-                  fontSize: 13,
+                  fontSize: AppTypography.bodySize,
                   fontWeight: FontWeight.w600,
                   height: 1.4,
                 ),
@@ -590,7 +594,7 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
     return Container(
       width: double.infinity,
       constraints: BoxConstraints(minHeight: isDocument ? 160 : 200),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       color: isDocument ? AppColors.warningTint : AppColors.background,
       alignment: Alignment.center,
       child: Column(
@@ -601,7 +605,7 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
             size: 48,
             color: isDocument ? AppColors.warningText : AppColors.textSecondary,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.sm),
           Text(
             message,
             textAlign: TextAlign.center,
@@ -609,13 +613,13 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
               color: isDocument
                   ? AppColors.warningText
                   : AppColors.textSecondary,
-              fontSize: 13,
+              fontSize: AppTypography.bodySize,
               fontWeight: FontWeight.w600,
               height: 1.4,
             ),
           ),
           if (failed && onRetry != null) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.md),
             OutlinedButton.icon(
               onPressed: onRetry,
               icon: const Icon(Icons.refresh_rounded, size: 18),
@@ -635,7 +639,7 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
     Color iconBg = AppColors.primaryTint,
   }) {
     return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+      contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
       minVerticalPadding: 8,
       leading: Container(
         width: 38,
@@ -650,13 +654,13 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
         title,
         style: const TextStyle(
           color: AppColors.textSecondary,
-          fontSize: 10,
+          fontSize: AppTypography.captionSize,
           fontWeight: FontWeight.w600,
           letterSpacing: 0.5,
         ),
       ),
       subtitle: Padding(
-        padding: const EdgeInsets.only(top: 2),
+        padding: const EdgeInsets.only(top: AppSpacing.xs),
         child: subtitle,
       ),
     );
@@ -701,7 +705,7 @@ class _HistoryMapCard extends StatelessWidget {
     if (!hasCenter) {
       return Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(16),
@@ -710,13 +714,13 @@ class _HistoryMapCard extends StatelessWidget {
         child: const Row(
           children: [
             Icon(Icons.map_outlined, color: AppColors.textSecondary, size: 22),
-            SizedBox(width: 10),
+            SizedBox(width: AppSpacing.md),
             Expanded(
               child: Text(
                 'Peta lokasi tidak tersedia untuk catatan ini.',
                 style: TextStyle(
                   color: AppColors.textSecondary,
-                  fontSize: 13,
+                  fontSize: AppTypography.bodySize,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -768,8 +772,8 @@ class _HistoryMapCard extends StatelessWidget {
               bottom: 10,
               child: Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.sm,
                 ),
                 decoration: BoxDecoration(
                   color: AppColors.surface.withValues(alpha: 0.94),
@@ -783,7 +787,7 @@ class _HistoryMapCard extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     color: AppColors.textPrimary,
-                    fontSize: 11,
+                    fontSize: AppTypography.captionSize,
                     fontWeight: FontWeight.w600,
                   ),
                 ),

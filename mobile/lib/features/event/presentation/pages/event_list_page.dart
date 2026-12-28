@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/error/error.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../attendance/domain/repositories/attendance_repository.dart';
 import '../../../group/domain/entities/ukm.dart';
@@ -10,10 +12,10 @@ import '../../data/datasources/event_remote_data_source.dart';
 import '../../data/repositories/event_repository_impl.dart';
 import '../../domain/entities/event.dart';
 import '../../domain/repositories/event_repository.dart';
-import 'kegiatan.dart';
 import '../widgets/event_card.dart';
-import 'event_form_page.dart';
 import 'event_detail_page.dart';
+import 'event_form_page.dart';
+import 'kegiatan.dart';
 
 /// Daftar kegiatan (M3).
 ///
@@ -97,18 +99,18 @@ class _EventListPageState extends State<EventListPage> {
             const Text(
               'Kegiatan',
               style: TextStyle(
-                fontSize: 18,
+                fontSize: AppTypography.titleSize,
                 fontWeight: FontWeight.w700,
                 color: AppColors.textPrimary,
               ),
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: AppSpacing.xs),
             Text(
               group?.name ?? 'Kelola Kegiatan & Aktivitasmu',
               overflow: TextOverflow.ellipsis,
               maxLines: 1,
               style: const TextStyle(
-                fontSize: 11,
+                fontSize: AppTypography.captionSize,
                 fontWeight: FontWeight.w500,
                 color: AppColors.textSecondary,
               ),
@@ -158,7 +160,12 @@ class _EventListPageState extends State<EventListPage> {
         .toList();
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.md,
+        AppSpacing.lg,
+        96,
+      ),
       children: <Widget>[
         if (widget.group?.isManaged ?? false) ...[
           SizedBox(
@@ -176,21 +183,24 @@ class _EventListPageState extends State<EventListPage> {
               icon: const Icon(Icons.add, size: 18),
               label: const Text(
                 'Buat Kegiatan',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                style: TextStyle(
+                  fontSize: AppTypography.bodySize,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.lg),
         ],
         _FilterRow(
           count: items.length,
           selected: _selectedStatus,
           onSelected: (status) => setState(() => _selectedStatus = status),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpacing.lg),
         if (visible.isEmpty)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 28),
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
             child: Center(
               child: Text(
                 items.isEmpty
@@ -204,7 +214,7 @@ class _EventListPageState extends State<EventListPage> {
             kegiatan: kegiatan,
             onTap: () => _openDetail(context, kegiatan),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.md),
         ],
       ],
     );
@@ -247,6 +257,7 @@ class _EventListPageState extends State<EventListPage> {
         builder: (_) => EventFormPage(
           repository: _repository,
           groupId: group.id.toString(),
+          groupName: group.name,
         ),
       ),
     );
@@ -280,7 +291,7 @@ class _FilterRow extends StatelessWidget {
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: labels.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
         itemBuilder: (BuildContext context, int index) => ChoiceChip(
           selected: selected == statuses[index],
           onSelected: (_) => onSelected(statuses[index]),
@@ -296,7 +307,7 @@ class _FilterRow extends StatelessWidget {
           label: Text(
             labels[index],
             style: TextStyle(
-              fontSize: 11,
+              fontSize: AppTypography.captionSize,
               fontWeight: FontWeight.w600,
               color: selected == statuses[index]
                   ? AppColors.surface

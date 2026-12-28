@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/app_status_badge.dart';
+import '../../../../core/utils/device_time_zone.dart';
 import '../../domain/entities/event.dart';
 import '../../domain/event_input_rules.dart';
 import '../../domain/repositories/event_repository.dart';
@@ -28,11 +34,15 @@ class EventFormPage extends StatefulWidget {
     this.repository,
     this.initialEvent,
     this.groupId,
+    this.groupName,
+    this.mapTileProvider,
   });
 
   final EventRepository? repository;
   final Event? initialEvent;
   final String? groupId;
+  final String? groupName;
+  final TileProvider? mapTileProvider;
 
   @override
   State<EventFormPage> createState() => _EventFormPageState();
@@ -61,12 +71,14 @@ class _EventFormPageState extends State<EventFormPage> {
   String? _windowError;
   String? _radiusError;
   bool _menyimpan = false;
+  bool _locationSelected = false;
 
   @override
   void initState() {
     super.initState();
     final event = widget.initialEvent;
     if (event != null) {
+      _locationSelected = true;
       _judul.text = event.title;
       _deskripsi.text = event.description ?? '';
       final schedule = event.schedule.toLocal();
@@ -84,13 +96,18 @@ class _EventFormPageState extends State<EventFormPage> {
         address: event.address,
       );
     } else {
-      _judul.text = judulKegiatan;
-      _deskripsi.text = deskripsiKegiatan;
-      _tanggal = DateTime(2026, 10, 24);
-      _jamMulai = const TimeOfDay(hour: 15, minute: 30);
-      _jamSelesai = const TimeOfDay(hour: 17, minute: 30);
-      _windowBuka = const TimeOfDay(hour: 15, minute: 0);
-      _windowTutup = const TimeOfDay(hour: 17, minute: 0);
+      final now = DateTime.now();
+      final start = now.hour >= 22
+          ? DateTime(now.year, now.month, now.day + 1, 9)
+          : DateTime(now.year, now.month, now.day, now.hour + 1);
+      final end = start.add(const Duration(hours: 1));
+      _tanggal = DateUtils.dateOnly(start);
+      _jamMulai = TimeOfDay.fromDateTime(start);
+      _jamSelesai = TimeOfDay.fromDateTime(end);
+      _windowBuka = TimeOfDay.fromDateTime(
+        start.subtract(const Duration(minutes: 15)),
+      );
+      _windowTutup = TimeOfDay.fromDateTime(end);
       _lokasi = (
         latitude: double.parse(koordinatLat),
         longitude: double.parse(koordinatLng),
@@ -128,11 +145,21 @@ class _EventFormPageState extends State<EventFormPage> {
     setState(() => _tanggal = hasil);
   }
 
+  String _formatTime(TimeOfDay time) =>
+      MaterialLocalizations.of(context)
+          .formatTimeOfDay(time, alwaysUse24HourFormat: true);
+
+  Future<TimeOfDay?> _timePicker(TimeOfDay initial) => showTimePicker(
+    context: context,
+    initialTime: initial,
+    builder: (context, child) => MediaQuery(
+      data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+      child: child!,
+    ),
+  );
+
   Future<void> _pilihJam({required bool mulai}) async {
-    final hasil = await showTimePicker(
-      context: context,
-      initialTime: mulai ? _jamMulai : _jamSelesai,
-    );
+    final hasil = await _timePicker(mulai ? _jamMulai : _jamSelesai);
     if (hasil == null || !mounted) return;
     setState(() {
       if (mulai) {
@@ -144,10 +171,7 @@ class _EventFormPageState extends State<EventFormPage> {
   }
 
   Future<void> _pilihJendela({required bool buka}) async {
-    final hasil = await showTimePicker(
-      context: context,
-      initialTime: buka ? _windowBuka : _windowTutup,
-    );
+    final hasil = await _timePicker(buka ? _windowBuka : _windowTutup);
     if (hasil == null || !mounted) return;
     setState(() {
       if (buka) {
@@ -164,6 +188,7 @@ class _EventFormPageState extends State<EventFormPage> {
     final hasil = await Navigator.of(context).push<GeofenceSelection>(
       MaterialPageRoute<GeofenceSelection>(
         builder: (_) => GeofencePickerPage(
+          tileProvider: widget.mapTileProvider,
           initialLatitude: lokasi.latitude,
           initialLongitude: lokasi.longitude,
           initialRadiusMeters: lokasi.radiusMeters,
@@ -174,6 +199,7 @@ class _EventFormPageState extends State<EventFormPage> {
     if (hasil == null || !mounted) return;
     setState(() {
       _lokasi = hasil;
+      _locationSelected = true;
       _radiusError = null;
     });
   }
@@ -197,10 +223,9 @@ class _EventFormPageState extends State<EventFormPage> {
     final windowError = windowClose.isAfter(windowOpen)
         ? null
         : 'Jendela presensi tutup harus setelah jendela buka.';
-    final radiusError = EventInputRules.locationError(
-      lokasi.radiusMeters,
-      lokasi.address,
-    );
+    final radiusError = !_locationSelected
+        ? 'Pilih titik lokasi kegiatan di peta terlebih dahulu.'
+        : EventInputRules.locationError(lokasi.radiusMeters, lokasi.address);
 
     setState(() {
       _judulError = judulError;
@@ -303,43 +328,26 @@ class _EventFormPageState extends State<EventFormPage> {
   @override
   Widget build(BuildContext context) {
     final event = widget.initialEvent;
-    final kelompok = widget.groupId ?? event?.groupId ?? 'UKM CCI';
+    final kelompok = widget.groupName?.trim().isNotEmpty == true
+        ? widget.groupName!.trim()
+        : 'UKM terpilih';
     final tanggalTeks = DateFormat('dd/MM/yyyy').format(_tanggal);
     final alamat = _lokasi.address;
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        toolbarHeight: 66,
-        leading: IconButton(
-          onPressed: () => Navigator.of(context).maybePop(),
-          icon: const Icon(Icons.arrow_back),
-        ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            Text(
-              event != null ? 'Ubah Kegiatan' : 'Buat Kegiatan Baru',
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 2),
-            const Text(
-              'Kelola Jadwal & Geofence',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w500,
-                color: AppColors.textSecondary,
-              ),
-            ),
-          ],
-        ),
+        toolbarHeight: MediaQuery.textScalerOf(context)
+            .scale(kToolbarHeight)
+            .clamp(kToolbarHeight, 160.0),
+        title: Text(event != null ? 'Ubah Kegiatan' : 'Buat Kegiatan Baru'),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          AppSpacing.lg,
+          AppSpacing.lg,
+          AppSpacing.xl,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
@@ -350,34 +358,37 @@ class _EventFormPageState extends State<EventFormPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   const _LabelRow(
-                    label: 'Pilih Kelompok / Organisasi',
-                    trailing: _AdminBadge(),
+                    label: 'UKM penyelenggara',
+                    trailing: _PengurusBadge(),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.sm),
                   _DropdownField(value: kelompok),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.sm),
                   const _HelperNote(
-                    text: 'Hanya kelompok di mana Anda berstatus Pengurus',
+                    text: 'Kegiatan dibuat untuk UKM yang Anda kelola.',
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.lg),
                   const _LabelText('Judul Kegiatan'),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.sm),
                   _InputField(
                     key: const Key('event-title'),
                     controller: _judul,
+                    hintText: 'Contoh: Latihan rutin mingguan',
                     fieldKey: _titleAnchor,
                     maxLength: EventInputRules.maxTitleLength,
                     errorText: _judulError,
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.lg),
                   const _LabelRow(
                     label: 'Deskripsi & Agenda',
-                    muted: 'Optional',
+                    muted: 'Opsional',
+                    requiredField: false,
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.sm),
                   _InputField(
                     key: const Key('event-description'),
                     controller: _deskripsi,
+                    hintText: 'Jelaskan agenda atau informasi yang perlu diketahui anggota',
                     fieldKey: _descriptionAnchor,
                     errorText: _deskripsiError,
                     lines: 5,
@@ -385,75 +396,75 @@ class _EventFormPageState extends State<EventFormPage> {
                 ],
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.lg),
             _SectionCard(
               icon: Icons.schedule,
               title: 'Jadwal & Waktu Presensi',
-              subtitle: 'Sinkronisasi server kampus',
+              subtitle: 'Bedakan jadwal acara dan waktu penerimaan presensi',
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  const _SyncNote(),
-                  const SizedBox(height: 16),
+                  const _TimeNote(),
+                  const SizedBox(height: AppSpacing.lg),
                   const _LabelText('Tanggal Kegiatan'),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.sm),
                   _DateField(
                     key: const Key('event-date'),
                     value: tanggalTeks,
                     onTap: _pilihTanggal,
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.lg),
                   const _LabelText('Jam Mulai'),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.sm),
                   _DateField(
                     key: const Key('event-start-time'),
-                    value: _jamMulai.format(context),
+                    value: _formatTime(_jamMulai),
                     onTap: () => _pilihJam(mulai: true),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.lg),
                   const _LabelText('Jam Selesai'),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.sm),
                   _DateField(
                     key: const Key('event-end-time'),
                     anchorKey: _endAnchor,
-                    value: _jamSelesai.format(context),
+                    value: _formatTime(_jamSelesai),
                     onTap: () => _pilihJam(mulai: false),
                   ),
                   if (event != null && event.endsAt == null) ...[
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppSpacing.sm),
                     const Text(
                       'Jam selesai kegiatan lama belum tersimpan. Periksa sebelum menyimpan.',
                     ),
                   ],
                   if (_endError != null) ...[
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppSpacing.sm),
                     _FieldError(text: _endError!),
                   ],
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.lg),
                   const _LabelText('Jendela Presensi Buka'),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.sm),
                   _DateField(
                     key: const Key('event-window-open'),
-                    value: _windowBuka.format(context),
+                    value: _formatTime(_windowBuka),
                     onTap: () => _pilihJendela(buka: true),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.lg),
                   const _LabelText('Jendela Presensi Tutup'),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.sm),
                   _DateField(
                     key: const Key('event-window-close'),
                     anchorKey: _windowAnchor,
-                    value: _windowTutup.format(context),
+                    value: _formatTime(_windowTutup),
                     onTap: () => _pilihJendela(buka: false),
                   ),
                   if (_windowError != null) ...<Widget>[
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppSpacing.sm),
                     _FieldError(text: _windowError!),
                   ],
                 ],
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.lg),
             _SectionCard(
               key: _locationAnchor,
               icon: Icons.place_outlined,
@@ -464,17 +475,18 @@ class _EventFormPageState extends State<EventFormPage> {
                 longitude: _lokasi.longitude,
                 radiusMeters: _lokasi.radiusMeters,
                 address: alamat,
+                selected: _locationSelected,
                 errorText: _radiusError,
                 onPick: _pilihLokasi,
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: AppSpacing.xl),
             _SubmitButton(
               loading: _menyimpan,
               onPressed: _menyimpan ? null : _simpan,
             ),
-            const SizedBox(height: 14),
-            const _FooterNote(),
+            const SizedBox(height: AppSpacing.lg),
+            _FooterNote(groupName: kelompok),
           ],
         ),
       ),
@@ -498,20 +510,14 @@ class _SectionCard extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Container(
-    decoration: BoxDecoration(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-      border: Border.all(color: AppColors.border),
-    ),
-    padding: const EdgeInsets.all(16),
+  Widget build(BuildContext context) => AppCard(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Row(
           children: <Widget>[
             Icon(icon, size: 18, color: AppColors.primary),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -519,7 +525,7 @@ class _SectionCard extends StatelessWidget {
                   Text(
                     title,
                     style: const TextStyle(
-                      fontSize: 14,
+                      fontSize: AppTypography.sectionSize,
                       fontWeight: FontWeight.w700,
                       color: AppColors.textPrimary,
                     ),
@@ -528,7 +534,7 @@ class _SectionCard extends StatelessWidget {
                     Text(
                       subtitle!,
                       style: const TextStyle(
-                        fontSize: 10,
+                        fontSize: AppTypography.captionSize,
                         color: AppColors.textSecondary,
                       ),
                     ),
@@ -537,7 +543,7 @@ class _SectionCard extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.lg),
         child,
       ],
     ),
@@ -546,11 +552,17 @@ class _SectionCard extends StatelessWidget {
 
 /// Label isian dengan tanda wajib dan/atau teks kanan.
 class _LabelRow extends StatelessWidget {
-  const _LabelRow({required this.label, this.trailing, this.muted});
+  const _LabelRow({
+    required this.label,
+    this.trailing,
+    this.muted,
+    this.requiredField = true,
+  });
 
   final String label;
   final Widget? trailing;
   final String? muted;
+  final bool requiredField;
 
   @override
   Widget build(BuildContext context) => Row(
@@ -560,15 +572,16 @@ class _LabelRow extends StatelessWidget {
           TextSpan(
             text: label,
             style: const TextStyle(
-              fontSize: 12,
+              fontSize: AppTypography.bodySize,
               fontWeight: FontWeight.w600,
               color: AppColors.textPrimary,
             ),
             children: <InlineSpan>[
-              const TextSpan(
-                text: ' *',
-                style: TextStyle(color: AppColors.error),
-              ),
+              if (requiredField)
+                const TextSpan(
+                  text: ' *',
+                  style: TextStyle(color: AppColors.error),
+                ),
             ],
           ),
         ),
@@ -576,7 +589,10 @@ class _LabelRow extends StatelessWidget {
       if (muted != null)
         Text(
           muted!,
-          style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+          style: const TextStyle(
+            fontSize: AppTypography.captionSize,
+            color: AppColors.textSecondary,
+          ),
         ),
       ?trailing,
     ],
@@ -594,7 +610,7 @@ class _LabelText extends StatelessWidget {
     TextSpan(
       text: text,
       style: const TextStyle(
-        fontSize: 12,
+        fontSize: AppTypography.bodySize,
         fontWeight: FontWeight.w600,
         color: AppColors.textPrimary,
       ),
@@ -608,26 +624,13 @@ class _LabelText extends StatelessWidget {
   );
 }
 
-/// Pil biru "ADMIN MODE".
-class _AdminBadge extends StatelessWidget {
-  const _AdminBadge();
-
+/// Identitas Pengurus yang mengelola kegiatan.
+class _PengurusBadge extends StatelessWidget {
+  const _PengurusBadge();
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-    decoration: BoxDecoration(
-      color: AppColors.primaryTint,
-      borderRadius: BorderRadius.circular(100),
-    ),
-    child: const Text(
-      'ADMIN MODE',
-      style: TextStyle(
-        fontSize: 9,
-        letterSpacing: 0.5,
-        fontWeight: FontWeight.w700,
-        color: AppColors.primary,
-      ),
-    ),
+  Widget build(BuildContext context) => const AppStatusBadge(
+    label: 'Pengurus',
+    icon: Icons.manage_accounts_outlined,
   );
 }
 
@@ -641,11 +644,14 @@ class _HelperNote extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     children: <Widget>[
       const Icon(Icons.check_circle, size: 13, color: AppColors.success),
-      const SizedBox(width: 6),
+      const SizedBox(width: AppSpacing.sm),
       Expanded(
         child: Text(
           text,
-          style: const TextStyle(fontSize: 10, color: AppColors.textSecondary),
+          style: const TextStyle(
+            fontSize: AppTypography.captionSize,
+            color: AppColors.textSecondary,
+          ),
         ),
       ),
     ],
@@ -660,13 +666,13 @@ class _DropdownField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    height: 48,
+    constraints: const BoxConstraints(minHeight: AppTheme.minTouchTarget),
     decoration: BoxDecoration(
       color: AppColors.background,
       borderRadius: BorderRadius.circular(AppTheme.controlRadius),
       border: Border.all(color: AppColors.border),
     ),
-    padding: const EdgeInsets.symmetric(horizontal: 12),
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
     child: Row(
       children: <Widget>[
         const Icon(
@@ -674,12 +680,12 @@ class _DropdownField extends StatelessWidget {
           size: 17,
           color: AppColors.textSecondary,
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: AppSpacing.md),
         Expanded(
           child: Text(
             value,
             style: const TextStyle(
-              fontSize: 13,
+              fontSize: AppTypography.bodySize,
               fontWeight: FontWeight.w600,
               color: AppColors.textPrimary,
             ),
@@ -696,6 +702,7 @@ class _InputField extends StatelessWidget {
     super.key,
     required this.controller,
     this.lines = 1,
+    this.hintText,
     this.errorText,
     this.fieldKey,
     this.maxLength,
@@ -703,6 +710,7 @@ class _InputField extends StatelessWidget {
 
   final TextEditingController controller;
   final int lines;
+  final String? hintText;
   final String? errorText;
   final GlobalKey? fieldKey;
   final int? maxLength;
@@ -714,15 +722,19 @@ class _InputField extends StatelessWidget {
     maxLines: lines,
     maxLength: maxLength,
     style: const TextStyle(
-      fontSize: 13,
+      fontSize: AppTypography.bodySize,
       height: 1.45,
       color: AppColors.textPrimary,
     ),
     decoration: InputDecoration(
+      hintText: hintText,
       isDense: true,
       filled: true,
       fillColor: AppColors.background,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.md,
+      ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppTheme.controlRadius),
         borderSide: const BorderSide(color: AppColors.border),
@@ -756,20 +768,20 @@ class _DateField extends StatelessWidget {
     onTap: onTap,
     borderRadius: BorderRadius.circular(AppTheme.controlRadius),
     child: Container(
-      height: 48,
+      constraints: const BoxConstraints(minHeight: AppTheme.minTouchTarget),
       decoration: BoxDecoration(
         color: AppColors.background,
         borderRadius: BorderRadius.circular(AppTheme.controlRadius),
         border: Border.all(color: AppColors.border),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
       child: Row(
         children: <Widget>[
           Expanded(
             child: Text(
               value,
               style: const TextStyle(
-                fontSize: 13,
+                fontSize: AppTypography.bodySize,
                 fontWeight: FontWeight.w600,
                 color: AppColors.textPrimary,
               ),
@@ -793,40 +805,23 @@ class _FieldError extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) =>
-      Text(text, style: const TextStyle(fontSize: 11, color: AppColors.error));
+  Widget build(BuildContext context) => Text(
+    text,
+    style: const TextStyle(
+      fontSize: AppTypography.captionSize,
+      color: AppColors.errorText,
+    ),
+  );
 }
 
-/// Kotak biru berisi keterangan sinkronisasi waktu.
-class _SyncNote extends StatelessWidget {
-  const _SyncNote();
+/// Jadwal mengikuti zona waktu perangkat, tanpa klaim sinkronisasi otomatis.
+class _TimeNote extends StatelessWidget {
+  const _TimeNote();
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    decoration: BoxDecoration(
-      color: AppColors.primaryTint,
-      borderRadius: BorderRadius.circular(AppTheme.controlRadius),
-    ),
-    padding: const EdgeInsets.all(12),
-    child: const Row(
-      children: <Widget>[
-        Icon(Icons.wifi, size: 16, color: AppColors.primary),
-        SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            'Waktu sinkronisasi otomatis'
-            ' dengan server kampus (WIB)',
-            style: TextStyle(
-              fontSize: 11,
-              height: 1.35,
-              color: AppColors.primary,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-      ],
-    ),
+  Widget build(BuildContext context) => Text(
+    'Waktu perangkat (${deviceTimeZone(DateTime.now())}). Batas presensi diperiksa kembali saat dikirim.',
+    style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
   );
 }
 
@@ -838,87 +833,64 @@ class _LocationSummary extends StatelessWidget {
     required this.radiusMeters,
     required this.address,
     required this.onPick,
+    required this.selected,
     this.errorText,
   });
-
   final double latitude;
   final double longitude;
   final int radiusMeters;
   final String? address;
   final VoidCallback onPick;
+  final bool selected;
   final String? errorText;
 
   @override
-  Widget build(BuildContext context) {
-    final alamat = address?.trim().isNotEmpty == true
-        ? address!
-        : '${latitude.toStringAsFixed(6)}, ${longitude.toStringAsFixed(6)}';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Row(
-          children: <Widget>[
-            const Icon(Icons.place, size: 16, color: AppColors.primary),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                alamat,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppColors.primaryTint,
-                borderRadius: BorderRadius.circular(100),
-              ),
-              child: Text(
-                '$radiusMeters m',
-                style: const TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.primary,
-                ),
-              ),
-            ),
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(
+        selected
+            ? (address?.trim().isNotEmpty == true
+                  ? address!
+                  : 'Titik lokasi dipilih')
+            : 'Lokasi belum dipilih',
+        style: AppTypography.label,
+      ),
+      const SizedBox(height: AppSpacing.sm),
+      if (selected) ...[
+        Wrap(
+          spacing: AppSpacing.sm,
+          children: [
+            const Text('Radius presensi', style: AppTypography.caption),
+            Text('$radiusMeters m', style: AppTypography.label),
           ],
         ),
-        const SizedBox(height: 4),
-        Text(
-          '${latitude.toStringAsFixed(6)}, ${longitude.toStringAsFixed(6)}',
-          style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
-        ),
-        if (errorText != null) ...<Widget>[
-          const SizedBox(height: 8),
-          _FieldError(text: errorText!),
-        ],
-        const SizedBox(height: 12),
-        SizedBox(
-          width: double.infinity,
-          child: OutlinedButton.icon(
-            onPressed: onPick,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.primary,
-              side: const BorderSide(color: AppColors.primary),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppTheme.controlRadius),
-              ),
-              minimumSize: const Size(0, AppTheme.minTouchTarget),
-            ),
-            icon: const Icon(Icons.map_outlined, size: 17),
-            label: const Text(
-              'Pilih Titik & Radius di Peta',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-            ),
-          ),
-        ),
+        const SizedBox(height: AppSpacing.xs),
       ],
-    );
-  }
+      Text(
+        selected
+            ? '${latitude.toStringAsFixed(6)}, ${longitude.toStringAsFixed(6)}'
+            : 'Pilih titik dan radius agar anggota tahu area presensi yang berlaku.',
+        style: AppTypography.body.copyWith(color: AppColors.textSecondary),
+      ),
+      if (errorText != null) ...[
+        const SizedBox(height: AppSpacing.sm),
+        _FieldError(text: errorText!),
+      ],
+      const SizedBox(height: AppSpacing.md),
+      OutlinedButton.icon(
+        key: const Key('event-pick-location'),
+        onPressed: onPick,
+        icon: const Icon(Icons.map_outlined),
+        label: Text(
+          selected
+              ? 'Ubah Titik & Radius di Peta'
+              : 'Pilih Titik & Radius di Peta',
+          textAlign: TextAlign.center,
+        ),
+      ),
+    ],
+  );
 }
 
 /// Tombol utama "Simpan & Jadwalkan Kegiatan".
@@ -929,19 +901,11 @@ class _SubmitButton extends StatelessWidget {
   final bool loading;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: double.infinity,
-    height: 50,
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(minHeight: AppTheme.minTouchTarget),
     child: FilledButton.icon(
       key: const Key('event-save'),
       onPressed: onPressed,
-      style: FilledButton.styleFrom(
-        backgroundColor: AppColors.primary,
-        foregroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppTheme.controlRadius),
-        ),
-      ),
       icon: loading
           ? const SizedBox(
               width: 18,
@@ -954,27 +918,23 @@ class _SubmitButton extends StatelessWidget {
           : const Icon(Icons.event_available_outlined, size: 19),
       label: Text(
         loading ? 'Menyimpan...' : 'Simpan & Jadwalkan Kegiatan',
-        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+        style: const TextStyle(
+          fontSize: AppTypography.bodySize,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     ),
   );
 }
 
-/// Catatan kaki di bawah tombol simpan.
+/// Ringkasan tujuan penyimpanan, sesuai UKM yang sedang dikelola.
 class _FooterNote extends StatelessWidget {
-  const _FooterNote();
-
+  const _FooterNote({required this.groupName});
+  final String groupName;
   @override
-  Widget build(BuildContext context) => const Row(
-    children: <Widget>[
-      Icon(Icons.info_outline, size: 13, color: AppColors.primary),
-      SizedBox(width: 6),
-      Expanded(
-        child: Text(
-          'Otomatis tersinkronisasi di Beranda anggota UKM CCI',
-          style: TextStyle(fontSize: 10, color: AppColors.textSecondary),
-        ),
-      ),
-    ],
+  Widget build(BuildContext context) => Text(
+    'Setelah berhasil disimpan, kegiatan tampil untuk anggota $groupName.',
+    textAlign: TextAlign.center,
+    style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
   );
 }

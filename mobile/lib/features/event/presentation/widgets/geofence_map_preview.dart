@@ -3,6 +3,8 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_typography.dart';
 
 /// Titik tambahan di atas peta, mis. posisi presensi peserta.
 class GeofenceMarker {
@@ -100,6 +102,11 @@ class _GeofenceMapPreviewState extends State<GeofenceMapPreview> {
   @override
   Widget build(BuildContext context) {
     final LatLng center = LatLng(_latitude, _longitude);
+    final markerHeight =
+        MediaQuery.textScalerOf(context).scale(AppTypography.captionSize) *
+            1.5 +
+        AppSpacing.sm +
+        32;
     return Stack(
       clipBehavior: Clip.hardEdge,
       children: <Widget>[
@@ -137,9 +144,11 @@ class _GeofenceMapPreviewState extends State<GeofenceMapPreview> {
                   Marker(
                     point: center,
                     width: 150,
-                    height: 54,
+                    height: markerHeight,
                     alignment: Alignment.bottomCenter,
-                    child: IgnorePointer(child: _CenterPin(label: widget.centerLabel)),
+                    child: IgnorePointer(
+                      child: _CenterPin(label: widget.centerLabel),
+                    ),
                   ),
                   for (final GeofenceMarker marker in widget.markers)
                     Marker(
@@ -168,7 +177,7 @@ class _GeofenceMapPreviewState extends State<GeofenceMapPreview> {
               children: <Widget>[
                 if (widget.showTooltip) const _Tooltip(),
                 if (widget.showTooltip && widget.showRadiusLabel)
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.sm),
                 if (widget.showRadiusLabel)
                   _RadiusLabel(radiusMeter: widget.radiusMeter),
               ],
@@ -191,7 +200,10 @@ class _CenterPin extends StatelessWidget {
     mainAxisAlignment: MainAxisAlignment.end,
     children: <Widget>[
       Container(
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+        padding: const EdgeInsets.symmetric(
+          horizontal: 7,
+          vertical: AppSpacing.xs,
+        ),
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(6),
@@ -208,7 +220,8 @@ class _CenterPin extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(
-            fontSize: 9,
+            fontSize: AppTypography.captionSize,
+            height: 1.5,
             fontWeight: FontWeight.w700,
             color: AppColors.textPrimary,
           ),
@@ -263,16 +276,19 @@ class _RadiusLabel extends StatelessWidget {
       ],
     ),
     child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.xs,
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           const Icon(Icons.adjust, size: 13, color: AppColors.primary),
-          const SizedBox(width: 5),
+          const SizedBox(width: AppSpacing.xs),
           Text(
             'R ≈ $radiusMeter Meter',
             style: const TextStyle(
-              fontSize: 11,
+              fontSize: AppTypography.captionSize,
               fontWeight: FontWeight.w700,
               color: AppColors.primary,
             ),
@@ -294,7 +310,7 @@ class _Tooltip extends StatelessWidget {
       color: const Color(0xFF1F2937),
       borderRadius: BorderRadius.circular(10),
     ),
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 9),
     child: const Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
@@ -304,7 +320,7 @@ class _Tooltip extends StatelessWidget {
           child: Text(
             'Geser peta untuk tentukan titik tengah',
             style: TextStyle(
-              fontSize: 11,
+              fontSize: AppTypography.captionSize,
               height: 1.3,
               fontWeight: FontWeight.w600,
               color: Colors.white,

@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../core/utils/account_identity.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_typography.dart';
+import '../../../../core/utils/account_identity.dart';
 import '../../../event/presentation/widgets/geofence_map_preview.dart';
 import '../../domain/recap.dart';
 import '../../domain/recap_repository.dart';
@@ -58,7 +60,8 @@ class _EvidenceSheet extends StatelessWidget {
     final event = this.event;
     final eventLat = event?.latitude;
     final eventLng = event?.longitude;
-    final map = location != null &&
+    final map =
+        location != null &&
             event != null &&
             eventLat != null &&
             eventLng != null
@@ -89,7 +92,12 @@ class _EvidenceSheet extends StatelessWidget {
     ];
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.xl,
+        0,
+        AppSpacing.xl,
+        AppSpacing.xl,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -97,7 +105,7 @@ class _EvidenceSheet extends StatelessWidget {
             participant.name,
             style: const TextStyle(
               color: AppColors.textPrimary,
-              fontSize: 18,
+              fontSize: AppTypography.titleSize,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -107,17 +115,14 @@ class _EvidenceSheet extends StatelessWidget {
               identity,
               style: const TextStyle(color: AppColors.textSecondary),
             ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.lg),
           if (participant.hasPhoto)
             EvidencePhoto(
               load: () =>
                   repository.getPhoto(eventId, participant.attendanceId!),
               semanticLabel: 'Foto bukti presensi',
             ),
-          if (map != null) ...[
-            const SizedBox(height: 12),
-            map,
-          ],
+          if (map != null) ...[const SizedBox(height: AppSpacing.md), map],
           for (final (label, value) in rows)
             EvidenceRow(label: label, value: value),
         ],

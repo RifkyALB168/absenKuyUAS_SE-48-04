@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_spacing.dart';
+
 /// Halaman pembuka yang tampil sesaat ketika aplikasi dibuka.
 ///
 /// Setelah [duration], halaman ini diganti (`pushReplacement`) dengan halaman
@@ -85,7 +87,7 @@ class _SplashPageState extends State<SplashPage> {
                 cacheWidth: (_logoSize * pixelRatio).round(),
                 semanticLabel: 'Logo absenKuy',
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.lg),
               Text(
                 'absenKuy',
                 style: textTheme.headlineMedium?.copyWith(
@@ -93,7 +95,7 @@ class _SplashPageState extends State<SplashPage> {
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.sm),
               Text(
                 'Presensi kegiatan UKM & organisasi',
                 style: textTheme.bodyMedium?.copyWith(

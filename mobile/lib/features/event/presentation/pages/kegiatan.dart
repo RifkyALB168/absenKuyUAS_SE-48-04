@@ -67,17 +67,7 @@ class Kegiatan {
 /// Status kegiatan pada daftar M3.
 enum StatusKegiatan { berlangsung, dijadwalkan, ditutup, dibatalkan }
 
-/// Isi awal untuk isian panjang di form.
-const String deskripsiKegiatan =
-    'Riset Pasar dan Analisis Kebutuhan: Mengamati tren industri, perilaku '
-    'konsumen, serta menganalisis kelemahan produk kompetitor untuk mencari '
-    'peluang baru.';
-
-/// Isi awal untuk isian di form M3.
-const String judulKegiatan = 'Weekly Riset & Development';
-const String tanggalKegiatan = 'Jumat, 24 Okt 2026';
-
-/// Isi awal untuk layar pilih titik & radius geofence.
+/// Pusat tampilan awal peta. Form baru tetap meminta konfirmasi lokasi.
 const String alamatGeocoding = 'Gedung Student Center, Jl. Telekomunikasi';
 const String koordinatLat = '-6.973210';
 const String koordinatLng = '107.638400';

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_typography.dart';
 import 'izin_dialog.dart';
 
 /// Tampil setelah server menyimpan pengajuan izin.
@@ -18,28 +20,36 @@ class IzinBerhasilDialog extends StatelessWidget {
             shape: BoxShape.circle,
             border: Border.all(color: _border),
           ),
-          child: const Icon(Icons.assignment_turned_in_rounded, color: _green, size: 36),
+          child: const Icon(
+            Icons.assignment_turned_in_rounded,
+            color: _green,
+            size: 36,
+          ),
         ),
       ),
-      const SizedBox(height: 20),
+      const SizedBox(height: AppSpacing.xl),
       const Text(
         'Perizinan Terkirim!',
         textAlign: TextAlign.center,
         style: TextStyle(
           color: Color(0xFF17212D),
-          fontSize: 22,
+          fontSize: AppTypography.headlineSize,
           fontWeight: FontWeight.w700,
         ),
       ),
-      const SizedBox(height: 8),
+      const SizedBox(height: AppSpacing.sm),
       const Text(
         'Pengurus UKM akan meninjau pengajuan Anda. Statusnya tampil di Riwayat.',
         textAlign: TextAlign.center,
-        style: TextStyle(color: _green, fontSize: 14, height: 1.4),
+        style: TextStyle(
+          color: _green,
+          fontSize: AppTypography.bodySize,
+          height: 1.4,
+        ),
       ),
-      const SizedBox(height: 20),
+      const SizedBox(height: AppSpacing.xl),
       Container(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         decoration: BoxDecoration(
           color: _surface,
           borderRadius: BorderRadius.circular(12),
@@ -48,11 +58,11 @@ class IzinBerhasilDialog extends StatelessWidget {
         child: Row(
           children: [
             const Icon(Icons.schedule_rounded, color: _green, size: 22),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.sm),
             Flexible(
               child: Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
+                  horizontal: AppSpacing.md,
                   vertical: 3,
                 ),
                 decoration: BoxDecoration(
@@ -64,7 +74,7 @@ class IzinBerhasilDialog extends StatelessWidget {
                   style: TextStyle(
                     color: _green,
                     fontWeight: FontWeight.w700,
-                    fontSize: 12,
+                    fontSize: AppTypography.captionSize,
                   ),
                 ),
               ),
@@ -72,7 +82,7 @@ class IzinBerhasilDialog extends StatelessWidget {
           ],
         ),
       ),
-      const SizedBox(height: 16),
+      const SizedBox(height: AppSpacing.lg),
       TextButton(
         onPressed: () => Navigator.of(context).pop(),
         child: const Text('Tutup'),

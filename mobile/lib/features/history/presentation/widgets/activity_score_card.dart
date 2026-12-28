@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/error/error.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../domain/entities/activity_score.dart';
 import '../../domain/repositories/history_repository.dart';
@@ -78,15 +80,8 @@ class _ActivityScoreCardState extends State<ActivityScoreCard> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-          border: Border.all(color: AppColors.border),
-        ),
+      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+      child: AppCard(
         child: FutureBuilder<ActivityScore>(
           future: _scoreFuture,
           builder: (context, snapshot) {
@@ -120,16 +115,14 @@ class _ActivityScoreCardState extends State<ActivityScoreCard> {
         Expanded(
           child: Text(
             'Skor Keaktifan • ${widget.groupName}',
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               color: AppColors.textSecondary,
-              fontSize: 12.5,
+              fontSize: AppTypography.bodySize,
               fontWeight: FontWeight.w600,
             ),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpacing.sm),
         Container(
           width: 34,
           height: 34,
@@ -154,23 +147,23 @@ class _ActivityScoreCardState extends State<ActivityScoreCard> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildHeader(),
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpacing.md),
         const Text(
           'Belum ada kegiatan yang dapat dihitung',
           style: TextStyle(
             color: AppColors.textPrimary,
-            fontSize: 14,
+            fontSize: AppTypography.bodySize,
             fontWeight: FontWeight.w700,
           ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: AppSpacing.xs),
         Text(
           approvedLeaves > 0
               ? 'Semua kegiatan tercatat berstatus izin disetujui ($approvedLeaves). Skor tampil setelah ada kegiatan terhitung.'
               : 'Skor keaktifan akan tampil otomatis setelah ada kegiatan UKM yang selesai atau tercatat.',
           style: const TextStyle(
             color: AppColors.textSecondary,
-            fontSize: 12,
+            fontSize: AppTypography.captionSize,
             height: 1.4,
           ),
         ),
@@ -191,7 +184,7 @@ class _ActivityScoreCardState extends State<ActivityScoreCard> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildHeader(),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.sm),
         Wrap(
           spacing: 10,
           runSpacing: 4,
@@ -212,7 +205,7 @@ class _ActivityScoreCardState extends State<ActivityScoreCard> {
                 '${score.hadir} dari ${score.countedEvents} kegiatan dihadiri',
                 style: const TextStyle(
                   color: AppColors.textSecondary,
-                  fontSize: 12.5,
+                  fontSize: AppTypography.bodySize,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -220,16 +213,16 @@ class _ActivityScoreCardState extends State<ActivityScoreCard> {
           ],
         ),
         if (score.izinDisetujui > 0) ...[
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpacing.xs),
           Text(
             '${score.izinDisetujui} izin disetujui dikecualikan dari penyebut',
             style: const TextStyle(
               color: AppColors.textSecondary,
-              fontSize: 11.5,
+              fontSize: AppTypography.captionSize,
             ),
           ),
         ],
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpacing.md),
         ClipRRect(
           borderRadius: BorderRadius.circular(100),
           child: LinearProgressIndicator(
@@ -239,9 +232,12 @@ class _ActivityScoreCardState extends State<ActivityScoreCard> {
             valueColor: AlwaysStoppedAnimation<Color>(barColor),
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpacing.md),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.xs,
+          ),
           decoration: BoxDecoration(
             color: badgeBg,
             borderRadius: BorderRadius.circular(20),
@@ -250,7 +246,7 @@ class _ActivityScoreCardState extends State<ActivityScoreCard> {
             badgeText,
             style: TextStyle(
               color: badgeFg,
-              fontSize: 11.5,
+              fontSize: AppTypography.captionSize,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -268,30 +264,30 @@ class _ActivityScoreCardState extends State<ActivityScoreCard> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildHeader(),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.sm),
         Text(
           failure.title,
           style: const TextStyle(
             color: AppColors.errorText,
-            fontSize: 13.5,
+            fontSize: AppTypography.bodySize,
             fontWeight: FontWeight.w700,
           ),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: AppSpacing.xs),
         Text(
           failure.message,
           style: const TextStyle(
             color: AppColors.textSecondary,
-            fontSize: 12,
+            fontSize: AppTypography.captionSize,
             height: 1.4,
           ),
         ),
         if (onAction != null && (isUnauthorized || failure.canRetry)) ...[
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.sm),
           TextButton(
             onPressed: onAction,
             style: TextButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
               minimumSize: const Size(0, AppTheme.minTouchTarget),
             ),
             child: Text(label),
