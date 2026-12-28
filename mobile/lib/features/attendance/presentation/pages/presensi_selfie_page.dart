@@ -44,7 +44,7 @@ class PresensiSelfiePage extends StatelessWidget {
             context: context,
             builder: (_) => const PresensiBerhasilDialog(),
           );
-          if (context.mounted) Navigator.of(context).maybePop();
+          if (context.mounted) Navigator.of(context).maybePop(true);
           return;
         }
         if (state.error != null && state.submitBlock == null) {
@@ -366,7 +366,7 @@ class _PhotoControls extends StatelessWidget {
             AttendanceSubmitBlock.sessionExpired => onReauthenticate,
             AttendanceSubmitBlock.alreadyRecorded => () => Navigator.of(
               context,
-            ).maybePop(),
+            ).maybePop(true),
             null when state.photo == null || state.isBusy || state.submitted =>
               null,
             null => onSubmit,

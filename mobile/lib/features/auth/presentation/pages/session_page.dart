@@ -66,7 +66,10 @@ class _SessionPageState extends State<SessionPage> {
 
   Future<Widget> _resolve() async {
     final check = await _sessions.restore();
-    if (check.status == SessionStatus.none) return const LoginPage();
+    if (check.status == SessionStatus.none) {
+      await _storage.clearSession();
+      return const LoginPage();
+    }
     if (check.status == SessionStatus.invalid) {
       final error = check.error;
       if (error?.code == 'ACCOUNT_INACTIVE') {
@@ -122,6 +125,7 @@ class _SessionPageState extends State<SessionPage> {
             baseUrl: baseUrl,
             accessToken: () async =>
                 (await _storage.getSession())?['token'] as String?,
+            onSessionRejected: _clearRejectedSession,
           )
         : null;
 
@@ -166,6 +170,15 @@ class _SessionPageState extends State<SessionPage> {
         ),
       ),
     );
+  }
+
+  Future<void> _clearRejectedSession(String token) async {
+    final storage = _storage;
+    if (storage is DatabaseHelper) {
+      await storage.clearRejectedSession(token);
+    } else if ((await storage.getSession())?['token'] == token) {
+      await storage.clearSession();
+    }
   }
 
   Future<void> _returnToLogin({bool revoke = false}) async {

@@ -11,11 +11,13 @@ class AttendanceApi implements AttendanceRepository {
   AttendanceApi({
     required this.baseUrl,
     required this.accessToken,
+    this.onSessionRejected,
     this.client,
   });
 
   final Uri baseUrl;
   final Future<String?> Function() accessToken;
+  final Future<void> Function(String token)? onSessionRejected;
   final http.Client? client;
 
   static bool supports(Uri url) => url.scheme == 'https' && url.host.isNotEmpty;
@@ -83,7 +85,15 @@ class AttendanceApi implements AttendanceRepository {
           body['id'] != null) {
         return;
       }
-      throw _failure(response.statusCode, body, event);
+      final failure = _failure(response.statusCode, body, event);
+      if (failure.block == AttendanceSubmitBlock.sessionExpired) {
+        try {
+          await onSessionRejected?.call(token);
+        } catch (_) {
+          // Aksi Masuk Ulang tetap tersedia jika pembersihan lokal gagal.
+        }
+      }
+      throw failure;
     } on TimeoutException {
       throw const AttendanceSubmitFailure(
         'Server belum merespons. Coba lagi untuk memeriksa hasil kiriman.',
@@ -144,6 +154,8 @@ class AttendanceApi implements AttendanceRepository {
           : null,
       block: switch (status) {
         401 => AttendanceSubmitBlock.sessionExpired,
+        403 when code == 'ACCOUNT_INACTIVE' =>
+          AttendanceSubmitBlock.sessionExpired,
         409 when code == 'ALREADY_ATTENDED' =>
           AttendanceSubmitBlock.alreadyRecorded,
         _ => null,

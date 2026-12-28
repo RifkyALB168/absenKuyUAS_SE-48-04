@@ -46,13 +46,15 @@ Semua body berupa JSON. Endpoint bertanda 🔒 butuh header
 ```
 
 Nama kolomnya `nama`, bukan `name`. Nama maksimal 100 karakter, username 3-50
-karakter (huruf, angka, `.`, `_`, `-`; disimpan huruf kecil), NIM maksimal 30
-karakter, password minimal 6 karakter.
+karakter (huruf, angka, `.`, `_`, `-`; disimpan huruf kecil), NIM 3–30
+karakter (huruf, angka, `.`, `/`, `-`, tanpa spasi), password minimal 6 karakter.
+NIM boleh sama pada akun berbeda; username tetap unik. Jalankan migrasi
+`014_allow_shared_nim.sql` melalui `npm run migrate` sebelum memakai kontrak ini.
 
 - `201`: `data = { user: { id, nama, username, nim, status }, recoveryCode }`.
   `recoveryCode` hanya muncul pada respons ini; aplikasi harus langsung
   menampilkannya. Akun langsung dapat login.
-- `400 VALIDATION_ERROR`, `409 USERNAME_TAKEN`, `409 NIM_TAKEN`.
+- `400 VALIDATION_ERROR`, `409 USERNAME_TAKEN`.
 
 ### POST /auth/login
 
@@ -198,11 +200,14 @@ Urutan pemeriksaan `authenticate`:
 Kode: `mobile/lib/features/auth/domain/services/session_service.dart`,
 `mobile/lib/data/session/token_store.dart`, `mobile/lib/data/database/database_helper.dart`.
 
-- Token disimpan di `flutter_secure_storage` (`TokenStore`). Tabel SQLite `sessions`
+- Pilihan **Tetap masuk** menentukan persistensi login. Jika tidak dicentang,
+  metadata dan token hanya berada di memori proses; membuka aplikasi setelah
+  prosesnya ditutup meminta login ulang. Jika dicentang, token disimpan di
+  `flutter_secure_storage` (`TokenStore`). Tabel SQLite `sessions`
   hanya menyimpan metadata (`expires_at`, data pengguna, mode login). Token dari build
   lama yang masih tersimpan di SQLite dipindahkan ke secure storage saat upgrade.
   `DatabaseHelper.getSession()` tetap mengembalikan kunci `token` agar kode lama
-  berjalan.
+  berjalan. Logout dan penolakan sesi menunggu pembersihan pengingat selesai.
 - Saat aplikasi dibuka, `SessionService.restore()`:
   - `expires_at` sudah lewat: sesi dihapus tanpa bertanya ke server.
   - Memanggil `/auth/me`. Bila dibalas `401` atau `403 ACCOUNT_INACTIVE`, sesi
@@ -283,7 +288,7 @@ pengguna terlihat dari satu IP (milik proxy) dan saling menghabiskan kuota.
 | 403 | `PENGURUS_REQUIRED` | Aksi khusus Pengurus UKM |
 | 404 | `NOT_FOUND` | Objek tidak ada |
 | 409 | `USERNAME_TAKEN` | Username sudah terdaftar |
-| 409 | `NIM_TAKEN` / `NIM_ALREADY_SET` | NIM dipakai akun lain / sudah terisi |
+| 409 | `NIM_ALREADY_SET` | NIM akun sudah terisi dan tidak dapat ditimpa |
 | 429 | `RATE_LIMITED` | Terlalu banyak percobaan |
 | 500 | `SERVER_ERROR` | Galat tak terduga (detailnya hanya di log server) |
 | 500 | `SERVER_MISCONFIGURED` | `JWT_SECRET` belum diisi |

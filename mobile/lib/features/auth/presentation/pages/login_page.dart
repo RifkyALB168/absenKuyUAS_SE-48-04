@@ -173,7 +173,9 @@ class LoginView extends StatelessWidget {
                     enableSuggestions: false,
                     autofillHints: const [AutofillHints.username],
                     onChanged: (value) {
-                      context.read<LoginBloc>().add(LoginUsernameChanged(value));
+                      context.read<LoginBloc>().add(
+                        LoginUsernameChanged(value),
+                      );
                     },
                     decoration: InputDecoration(
                       hintText: 'Contoh: daniartha.wikus',
@@ -275,9 +277,13 @@ class LoginView extends StatelessWidget {
                   SizedBox(height: 12),
 
                   // Checkbox dan lupa password.
-                  Row(
+                  Wrap(
+                    alignment: WrapAlignment.end,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 12,
                     children: [
-                      Expanded(
+                      SizedBox(
+                        width: double.infinity,
                         child: InkWell(
                           onTap: () {
                             context.read<LoginBloc>().add(
@@ -329,8 +335,8 @@ class LoginView extends StatelessWidget {
                   SizedBox(height: 20),
 
                   // Tombol masuk dengan indikator loading.
-                  SizedBox(
-                    height: 52,
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 52),
                     child: ElevatedButton(
                       onPressed: state.status == LoginStatus.loading
                           ? null

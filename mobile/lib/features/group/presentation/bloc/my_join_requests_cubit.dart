@@ -34,6 +34,7 @@ class MyJoinRequestsCubit extends Cubit<MyJoinRequestsState> {
   MyJoinRequestsCubit(this._repository) : super(const MyJoinRequestsState());
 
   final GroupRepository _repository;
+  int _refreshId = 0;
 
   Future<void> load() {
     emit(const MyJoinRequestsState());
@@ -41,14 +42,15 @@ class MyJoinRequestsCubit extends Cubit<MyJoinRequestsState> {
   }
 
   Future<void> refresh() async {
+    final refreshId = ++_refreshId;
     try {
       final requests = await _repository.getMyJoinRequests();
-      if (isClosed) return;
+      if (isClosed || refreshId != _refreshId) return;
       emit(
         MyJoinRequestsState(status: GroupLoadStatus.loaded, requests: requests),
       );
     } catch (error) {
-      if (isClosed) return;
+      if (isClosed || refreshId != _refreshId) return;
       emit(
         MyJoinRequestsState(
           status: GroupLoadStatus.error,

@@ -14,6 +14,7 @@ abstract class SessionStorage {
     String? nim,
     String? expiresAt,
     String loginMode,
+    bool persistent,
   });
 
   Future<void> updateProfile({

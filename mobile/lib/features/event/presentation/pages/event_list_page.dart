@@ -42,6 +42,7 @@ class EventListPage extends StatefulWidget {
 class _EventListPageState extends State<EventListPage> {
   late final _sessionRepository = EventRepositoryImpl.forSession();
   late Future<List<Event>>? _events;
+  StatusKegiatan? _selectedStatus;
 
   EventRepository get _repository =>
       widget.eventRepository ?? _sessionRepository;
@@ -62,6 +63,7 @@ class _EventListPageState extends State<EventListPage> {
   @override
   void didUpdateWidget(covariant EventListPage oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.group?.id != widget.group?.id) _selectedStatus = null;
     if (oldWidget.group?.id != widget.group?.id ||
         oldWidget.eventRepository != widget.eventRepository) {
       _events = _loadEvents();
@@ -148,48 +150,65 @@ class _EventListPageState extends State<EventListPage> {
     );
   }
 
-  Widget _buildList(BuildContext context, List<Kegiatan> items) => ListView(
-    physics: const AlwaysScrollableScrollPhysics(),
-    padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
-    children: <Widget>[
-      if (widget.group?.isManaged ?? false) ...[
-        SizedBox(
-          width: double.infinity,
-          height: 46,
-          child: FilledButton.icon(
-            onPressed: () => _openForm(context),
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: AppColors.surface,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+  Widget _buildList(BuildContext context, List<Kegiatan> items) {
+    final visible = items
+        .where(
+          (item) => _selectedStatus == null || item.status == _selectedStatus,
+        )
+        .toList();
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+      children: <Widget>[
+        if (widget.group?.isManaged ?? false) ...[
+          SizedBox(
+            width: double.infinity,
+            height: 46,
+            child: FilledButton.icon(
+              onPressed: () => _openForm(context),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: AppColors.surface,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+                ),
+              ),
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text(
+                'Buat Kegiatan',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
               ),
             ),
-            icon: const Icon(Icons.add, size: 18),
-            label: const Text(
-              'Buat Kegiatan',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 16),
+        ],
+        _FilterRow(
+          count: items.length,
+          selected: _selectedStatus,
+          onSelected: (status) => setState(() => _selectedStatus = status),
+        ),
+        const SizedBox(height: 14),
+        if (visible.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 28),
+            child: Center(
+              child: Text(
+                items.isEmpty
+                    ? 'Belum ada kegiatan di UKM ini.'
+                    : 'Tidak ada kegiatan dengan status yang dipilih.',
+              ),
             ),
           ),
-        ),
-        const SizedBox(height: 16),
+        for (final Kegiatan kegiatan in visible) ...<Widget>[
+          EventCard(
+            kegiatan: kegiatan,
+            onTap: () => _openDetail(context, kegiatan),
+          ),
+          const SizedBox(height: 12),
+        ],
       ],
-      _FilterRow(count: items.length),
-      const SizedBox(height: 14),
-      if (items.isEmpty)
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 28),
-          child: Center(child: Text('Belum ada kegiatan di UKM ini.')),
-        ),
-      for (final Kegiatan kegiatan in items) ...<Widget>[
-        EventCard(
-          kegiatan: kegiatan,
-          onTap: () => _openDetail(context, kegiatan),
-        ),
-        const SizedBox(height: 12),
-      ],
-    ],
-  );
+    );
+  }
 
   Future<void> _openDetail(BuildContext context, Kegiatan kegiatan) async {
     final group = widget.group!;
@@ -235,37 +254,53 @@ class _EventListPageState extends State<EventListPage> {
   }
 }
 
-/// Chip penyaring daftar. Hanya tampilan; tidak ada penyaringan.
+/// Penyaring status menggunakan jendela presensi dari kegiatan server.
 class _FilterRow extends StatelessWidget {
-  const _FilterRow({required this.count});
+  const _FilterRow({
+    required this.count,
+    required this.selected,
+    required this.onSelected,
+  });
 
   final int count;
+  final StatusKegiatan? selected;
+  final ValueChanged<StatusKegiatan?> onSelected;
 
   @override
   Widget build(BuildContext context) {
     final labels = ['Semua ($count)', 'Dijadwalkan', 'Berlangsung', 'Ditutup'];
+    const statuses = [
+      null,
+      StatusKegiatan.dijadwalkan,
+      StatusKegiatan.berlangsung,
+      StatusKegiatan.ditutup,
+    ];
     return SizedBox(
-      height: 32,
+      height: MediaQuery.textScalerOf(context).scale(11) + 40,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: labels.length,
         separatorBuilder: (_, _) => const SizedBox(width: 8),
-        itemBuilder: (BuildContext context, int index) => Container(
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(
-            color: index == 0 ? AppColors.primary : AppColors.surface,
-            borderRadius: BorderRadius.circular(100),
-            border: Border.all(
-              color: index == 0 ? AppColors.primary : AppColors.border,
-            ),
+        itemBuilder: (BuildContext context, int index) => ChoiceChip(
+          selected: selected == statuses[index],
+          onSelected: (_) => onSelected(statuses[index]),
+          selectedColor: AppColors.primary,
+          backgroundColor: AppColors.surface,
+          showCheckmark: false,
+          shape: const StadiumBorder(),
+          side: BorderSide(
+            color: selected == statuses[index]
+                ? AppColors.primary
+                : AppColors.border,
           ),
-          child: Text(
+          label: Text(
             labels[index],
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              color: index == 0 ? AppColors.surface : AppColors.textSecondary,
+              color: selected == statuses[index]
+                  ? AppColors.surface
+                  : AppColors.textSecondary,
             ),
           ),
         ),

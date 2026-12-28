@@ -51,6 +51,10 @@ function validUsername(value) {
     && /^[a-zA-Z0-9._-]{3,50}$/.test(value.trim());
 }
 
+function validNim(value) {
+  return typeof value === 'string' && /^[A-Za-z0-9./-]{3,30}$/.test(value.trim());
+}
+
 async function issueSession(db, userId) {
   const jwtSecret = process.env.JWT_SECRET;
 
@@ -137,9 +141,9 @@ router.post('/register', registerIpLimit, async (req, res) => {
       );
     }
 
-    if (!cleanNim || cleanNim.length > 30) {
+    if (!validNim(cleanNim)) {
       return sendError(
-        res, 400, 'VALIDATION_ERROR', 'NIM tidak valid.',
+        res, 400, 'VALIDATION_ERROR', 'NIM wajib 3-30 karakter tanpa spasi; gunakan huruf, angka, titik, garis miring, atau tanda hubung.',
       );
     }
 
@@ -197,12 +201,6 @@ router.post('/register', registerIpLimit, async (req, res) => {
 
     const duplicate = error.code === 'ER_DUP_ENTRY'
       || /UNIQUE constraint failed/i.test(error.message ?? '');
-
-    if (duplicate && /users\.nim|uq_users_nim/i.test(error.message)) {
-      return sendError(
-        res, 409, 'NIM_TAKEN', 'NIM sudah digunakan akun lain.',
-      );
-    }
 
     if (duplicate) {
       return sendError(
@@ -347,7 +345,7 @@ router.post(
 router.patch('/me', authenticate, async (req, res) => {
   const nim = typeof req.body?.nim === 'string' ? req.body.nim.trim() : '';
 
-  if (!/^[A-Za-z0-9./-]{3,30}$/.test(nim)) {
+  if (!validNim(nim)) {
     return sendError(
       res, 400, 'INVALID_NIM', 'NIM wajib 3-30 karakter dan hanya boleh berisi huruf, angka, titik, garis miring, atau tanda hubung.',
     );
@@ -370,22 +368,10 @@ router.patch('/me', authenticate, async (req, res) => {
       );
     }
 
-    try {
-      await pool.execute(
-        'UPDATE users SET nim = ? WHERE id = ? AND nim IS NULL',
-        [nim, req.user.id],
-      );
-    } catch (error) {
-      const duplicateNim =
-        error.code === 'ER_DUP_ENTRY'
-        || error.code === 'SQLITE_CONSTRAINT_UNIQUE'
-        || /users\.nim|uq_users_nim/i.test(error.message ?? '');
-
-      if (duplicateNim) {
-        return sendError(res, 409, 'NIM_TAKEN', 'NIM sudah digunakan akun lain.');
-      }
-      throw error;
-    }
+    await pool.execute(
+      'UPDATE users SET nim = ? WHERE id = ? AND nim IS NULL',
+      [nim, req.user.id],
+    );
 
     const [updated] = await pool.execute(
       'SELECT id, name, username, nim, status FROM users WHERE id = ? LIMIT 1',

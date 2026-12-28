@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/error/error.dart';
+import '../../../../core/files/csv_share_cache.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../group/presentation/widgets/group_card.dart';
@@ -96,9 +97,15 @@ class _ExportButtonState extends State<_ExportButton> {
     final directory = Directory.systemTemp.createTempSync('rekap');
     try {
       final file = File('${directory.path}/$name')..writeAsBytesSync(bytes);
-      await SharePlus.instance.share(
+      final result = await SharePlus.instance.share(
         ShareParams(files: [XFile(file.path, mimeType: 'text/csv')]),
       );
+      // Plugin menyalin CSV ke folder share_plus. Setelah dibatalkan, salinan
+      // itu tidak lagi diperlukan. Saat penerima dipilih, biarkan URI tetap
+      // dapat dibaca; salinan berikutnya dibersihkan saat sesi berakhir.
+      if (result.status == ShareResultStatus.dismissed) {
+        await CsvShareCache.instance.clear(name: name);
+      }
     } finally {
       directory.deleteSync(recursive: true);
     }

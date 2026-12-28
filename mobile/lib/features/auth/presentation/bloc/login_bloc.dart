@@ -12,12 +12,10 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
   final AuthRepository authRepository;
   final SessionStorage storage;
 
-  LoginBloc({
-    AuthRepository? repository,
-    SessionStorage? storage,
-  })  : authRepository = repository ?? HttpAuthRepository(),
-        storage = storage ?? DatabaseHelper.instance,
-        super(const LoginState()) {
+  LoginBloc({AuthRepository? repository, SessionStorage? storage})
+    : authRepository = repository ?? HttpAuthRepository(),
+      storage = storage ?? DatabaseHelper.instance,
+      super(const LoginState()) {
     // Ketika username berubah.
     on<LoginUsernameChanged>((event, emit) {
       emit(
@@ -55,24 +53,17 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
 
     // Ketika tombol mata password ditekan.
     on<LoginPasswordVisibilityToggled>((event, emit) {
-      emit(
-        state.copyWith(
-          isPasswordVisible: !state.isPasswordVisible,
-        ),
-      );
+      emit(state.copyWith(isPasswordVisible: !state.isPasswordVisible));
     });
 
     // Ketika checkbox tetap masuk berubah.
     on<LoginRememberMeToggled>((event, emit) {
-      emit(
-        state.copyWith(
-          rememberMe: !state.rememberMe,
-        ),
-      );
+      emit(state.copyWith(rememberMe: !state.rememberMe));
     });
 
     // Ketika tombol Masuk ditekan.
     on<LoginSubmitted>((event, emit) async {
+      if (state.status == LoginStatus.loading) return;
       final currentState = state;
 
       String? usernameError;
@@ -123,7 +114,7 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
           mode: currentState.mode,
         );
 
-        // Menyimpan token dan data pengguna ke SQLite.
+        // Simpan lintas buka ulang hanya jika pengguna memilih Tetap masuk.
         await this.storage.saveSession(
           token: result.token,
           userId: result.user.id,
@@ -132,6 +123,7 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
           nim: result.user.nim,
           expiresAt: result.expiresAt,
           loginMode: result.loginAs.apiValue,
+          persistent: currentState.rememberMe,
         );
 
         // Login berhasil. `state.mode` menjadi dasar routing Beranda/Kelola UKM.
