@@ -4,6 +4,8 @@ import 'package:intl/intl.dart';
 
 import '../../../core/error/error.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/account_identity.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../group/domain/entities/ukm.dart';
@@ -65,7 +67,7 @@ class LeavesPage extends StatelessWidget {
                   )
                 : ListView.builder(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(AppSpacing.lg),
                     itemCount: leaves.length,
                     itemBuilder: (context, index) => _LeaveTile(
                       leave: leaves[index],
@@ -87,7 +89,7 @@ class _LeaveTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
+    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
     child: Semantics(
       button: true,
       child: GroupCard(
@@ -105,15 +107,15 @@ class _LeaveTile extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: AppSpacing.xs),
                   Text(
                     '${leave.type.label} · ${leave.eventTitle}',
                     style: const TextStyle(
                       color: AppColors.textSecondary,
-                      fontSize: 13,
+                      fontSize: AppTypography.bodySize,
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: AppSpacing.sm),
                   _LeaveBadge(leave.status),
                 ],
               ),
@@ -196,7 +198,12 @@ class _LeaveSheetState extends State<_LeaveSheet> {
     final leave = widget.leave;
     final time = DateFormat('dd/MM/yyyy HH:mm');
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.xl,
+        0,
+        AppSpacing.xl,
+        AppSpacing.xl,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -204,17 +211,16 @@ class _LeaveSheetState extends State<_LeaveSheet> {
             leave.name,
             style: const TextStyle(
               color: AppColors.textPrimary,
-              fontSize: 18,
+              fontSize: AppTypography.titleSize,
               fontWeight: FontWeight.w700,
             ),
           ),
-          if (accountIdentity(leave.username, leave.nim)
-              case final identity?)
+          if (accountIdentity(leave.username, leave.nim) case final identity?)
             Text(
               identity,
               style: const TextStyle(color: AppColors.textSecondary),
             ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.lg),
           EvidencePhoto(
             load: () => widget.repository.getEvidence(leave.id),
             semanticLabel: 'Foto bukti izin',
@@ -231,9 +237,9 @@ class _LeaveSheetState extends State<_LeaveSheet> {
           if (leave.status == LeaveStatus.pending) ...[
             AppFieldError(
               message: _error,
-              padding: const EdgeInsets.only(top: 16),
+              padding: const EdgeInsets.only(top: AppSpacing.lg),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: AppSpacing.xl),
             AppLoadingButton(
               label: 'Setujui',
               isLoading: _sending == LeaveStatus.approved,
@@ -241,7 +247,7 @@ class _LeaveSheetState extends State<_LeaveSheet> {
                   ? () => _decide(LeaveStatus.approved)
                   : null,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.sm),
             AppLoadingButton(
               label: 'Tolak',
               outlined: true,

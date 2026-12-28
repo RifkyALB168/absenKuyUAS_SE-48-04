@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../domain/entities/attendance_history_item.dart';
 
 class FilterChipsRow extends StatelessWidget {
@@ -32,11 +34,14 @@ class FilterChipsRow extends StatelessWidget {
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.sm,
+      ),
       child: Row(
         children: [
           for (int i = 0; i < chips.length; i++) ...[
-            if (i > 0) const SizedBox(width: 8),
+            if (i > 0) const SizedBox(width: AppSpacing.sm),
             _buildChip(
               filter: chips[i].$1,
               label: chips[i].$2,
@@ -63,9 +68,12 @@ class FilterChipsRow extends StatelessWidget {
           onTap: () => onSelected(filter),
           borderRadius: BorderRadius.circular(20),
           child: Container(
-            constraints: const BoxConstraints(minHeight: 44),
+            constraints: const BoxConstraints(minHeight: 48),
             alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: 7,
+            ),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
@@ -77,7 +85,7 @@ class FilterChipsRow extends StatelessWidget {
               label,
               style: TextStyle(
                 color: isSelected ? AppColors.surface : AppColors.textSecondary,
-                fontSize: 12,
+                fontSize: AppTypography.captionSize,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
               ),
             ),

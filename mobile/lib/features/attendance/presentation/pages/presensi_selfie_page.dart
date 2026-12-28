@@ -3,6 +3,13 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/app_field_error.dart';
+import '../../../../core/widgets/app_status_badge.dart';
 import '../../data/datasources/selfie_camera.dart';
 import '../../domain/attendance_check.dart';
 import '../../domain/repositories/attendance_repository.dart';
@@ -47,10 +54,6 @@ class PresensiSelfiePage extends StatelessWidget {
           if (context.mounted) Navigator.of(context).maybePop(true);
           return;
         }
-        if (state.error != null && state.submitBlock == null) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(state.error!)));
-        }
       },
       builder: (context, state) => PopScope(
         canPop: !state.isSubmitting,
@@ -71,11 +74,16 @@ class PresensiSelfiePage extends StatelessWidget {
         leading: IconButton(
           tooltip: 'Tutup presensi',
           icon: const Icon(Icons.close_rounded),
-          onPressed: () => Navigator.of(context).maybePop(),
+          onPressed: state.isSubmitting
+              ? null
+              : () => Navigator.of(context).maybePop(),
         ),
         title: const Text(
-          'Kamera Presensi Selfie',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          'Selfie Presensi',
+          style: TextStyle(
+            fontSize: AppTypography.sectionSize,
+            fontWeight: FontWeight.w700,
+          ),
         ),
         actions: [
           IconButton(
@@ -102,7 +110,12 @@ class PresensiSelfiePage extends StatelessWidget {
       body: SafeArea(
         top: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.sm,
+            AppSpacing.lg,
+            AppSpacing.xl,
+          ),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
@@ -110,6 +123,7 @@ class PresensiSelfiePage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: 12,
                 children: [
+                  _PhotoProgress(state: state),
                   _CameraPreview(photo: state.photo, isBusy: state.isBusy),
                   _ValidationCard(event: event, check: check),
                   _PhotoControls(
@@ -124,7 +138,7 @@ class PresensiSelfiePage extends StatelessWidget {
                           ),
                     unavailableMessage: event.isDemo
                         ? 'Kegiatan demo. Selfie hanya digunakan untuk pratinjau.'
-                        : 'Pengiriman presensi memerlukan server HTTPS.',
+                        : 'Pengiriman presensi belum tersedia. Coba buka ulang kegiatan.',
                   ),
                 ],
               ),
@@ -136,22 +150,53 @@ class PresensiSelfiePage extends StatelessWidget {
   }
 }
 
+class _PhotoProgress extends StatelessWidget {
+  const _PhotoProgress({required this.state});
+  final SelfieState state;
+  @override
+  Widget build(BuildContext context) {
+    final current = state.submitted
+        ? 3
+        : state.isSubmitting
+        ? 2
+        : state.photo != null
+        ? 1
+        : 0;
+    const labels = ['1. Ambil foto', '2. Periksa foto', '3. Kirim presensi'];
+    return Wrap(
+      spacing: AppSpacing.sm,
+      runSpacing: AppSpacing.sm,
+      children: [
+        for (var i = 0; i < labels.length; i++)
+          AppStatusBadge(
+            label: labels[i],
+            icon: i < current
+                ? Icons.check_circle_outline
+                : Icons.radio_button_unchecked,
+            color: i <= current ? AppColors.primary : AppColors.textSecondary,
+            background: i <= current
+                ? AppColors.primaryTint
+                : AppColors.surface,
+          ),
+      ],
+    );
+  }
+}
+
 class _CameraPreview extends StatelessWidget {
   const _CameraPreview({required this.photo, required this.isBusy});
-
   final File? photo;
   final bool isBusy;
-
   @override
   Widget build(BuildContext context) => Semantics(
-    label: photo == null ? 'Pratinjau kamera' : 'Hasil foto selfie',
+    label: photo == null ? 'Belum ada foto selfie' : 'Hasil foto selfie',
     child: AspectRatio(
       aspectRatio: 1,
       child: Container(
         clipBehavior: Clip.antiAlias,
-        decoration: const BoxDecoration(
-          color: Color(0xFF25313D),
-          borderRadius: BorderRadius.all(Radius.circular(20)),
+        decoration: BoxDecoration(
+          color: AppColors.textPrimary,
+          borderRadius: BorderRadius.circular(AppTheme.cardRadius),
         ),
         child: Stack(
           fit: StackFit.expand,
@@ -161,33 +206,43 @@ class _CameraPreview extends StatelessWidget {
                 photo!,
                 fit: BoxFit.contain,
                 errorBuilder: (_, _, _) => const Center(
-                  child: Text(
-                    'Foto tidak dapat ditampilkan. Silakan foto ulang.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.white),
+                  child: Padding(
+                    padding: AppSpacing.cardPadding,
+                    child: Text(
+                      'Foto tidak dapat ditampilkan. Silakan foto ulang.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.white),
+                    ),
+                  ),
+                ),
+              )
+            else
+              const Center(
+                child: Padding(
+                  padding: AppSpacing.cardPadding,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ExcludeSemantics(
+                        child: Icon(
+                          Icons.photo_camera_outlined,
+                          size: 48,
+                          color: Colors.white,
+                        ),
+                      ),
+                      SizedBox(height: AppSpacing.md),
+                      Text(
+                        'Belum ada foto',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: AppTypography.sectionSize,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-            Positioned(
-              top: 12,
-              left: 12,
-              right: 12,
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(8),
-                decoration: const BoxDecoration(
-                  color: Color(0xFF17212D),
-                  borderRadius: BorderRadius.all(Radius.circular(16)),
-                ),
-                child: Text(
-                  photo == null
-                      ? 'Gunakan kamera depan dan posisikan wajah di tengah'
-                      : 'Pastikan wajah terlihat jelas sebelum melanjutkan',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.white, fontSize: 11),
-                ),
-              ),
-            ),
             if (isBusy)
               const Center(
                 child: CircularProgressIndicator(color: Colors.white),
@@ -207,17 +262,24 @@ class _ValidationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: _cardDecoration,
+    return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'PEMERIKSAAN AWAL DI PERANGKAT',
-            style: TextStyle(color: _muted, fontSize: 10, letterSpacing: 0.4),
+            'Pemeriksaan lokasi awal',
+            style: TextStyle(
+              color: _muted,
+              fontSize: AppTypography.captionSize,
+              letterSpacing: 0.4,
+            ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.sm),
+          const Text(
+            'Lokasi diperiksa kembali saat presensi dikirim.',
+            style: AppTypography.caption,
+          ),
+          const SizedBox(height: AppSpacing.md),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 8,
@@ -259,28 +321,34 @@ class _ValidationItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppSpacing.sm,
+      vertical: AppSpacing.md,
+    ),
     decoration: BoxDecoration(
-      color: const Color(0xFFECFDF5),
+      color: AppColors.primaryTint,
       borderRadius: BorderRadius.circular(8),
     ),
     child: Column(
       spacing: 4,
       children: [
-        Icon(icon, size: 18, color: _green),
+        Icon(icon, size: 18, color: AppColors.primary),
         Text(
           title,
           textAlign: TextAlign.center,
           style: const TextStyle(
-            color: _green,
-            fontSize: 12,
+            color: AppColors.primary,
+            fontSize: AppTypography.captionSize,
             fontWeight: FontWeight.w600,
           ),
         ),
         Text(
           subtitle,
           textAlign: TextAlign.center,
-          style: const TextStyle(color: _green, fontSize: 10),
+          style: const TextStyle(
+            color: AppColors.primary,
+            fontSize: AppTypography.captionSize,
+          ),
         ),
       ],
     ),
@@ -294,113 +362,131 @@ class _PhotoControls extends StatelessWidget {
     required this.onReauthenticate,
     required this.unavailableMessage,
   });
-
   final SelfieState state;
   final VoidCallback? onSubmit;
   final VoidCallback? onReauthenticate;
   final String unavailableMessage;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(16),
-    decoration: _cardDecoration,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Column(
-                children: [
-                  IconButton(
-                    tooltip: 'Foto ulang',
-                    onPressed:
-                        state.photo == null ||
-                            state.isBusy ||
-                            state.retrying ||
-                            state.isFinished
-                        ? null
-                        : () => context.read<SelfieCubit>().takePhoto(),
-                    icon: const Icon(Icons.restart_alt_rounded),
-                  ),
-                  const Text(
-                    'Foto Ulang',
-                    style: TextStyle(color: _muted, fontSize: 11),
-                  ),
-                ],
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: const Color(0xFFC7D2FE), width: 2),
-              ),
-              child: IconButton.filled(
-                tooltip: 'Ambil foto',
-                style: IconButton.styleFrom(
-                  backgroundColor: _blue,
-                  foregroundColor: Colors.white,
-                  fixedSize: const Size(56, 56),
-                ),
-                onPressed: state.isBusy || state.retrying || state.isFinished
-                    ? null
-                    : () => context.read<SelfieCubit>().takePhoto(),
-                icon: const Icon(Icons.photo_camera_outlined, size: 28),
-              ),
-            ),
-            const Expanded(child: SizedBox()),
-          ],
-        ),
-        const SizedBox(height: 16),
-        FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: _blue,
-            foregroundColor: Colors.white,
-            minimumSize: const Size.fromHeight(48),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
+  Widget build(BuildContext context) {
+    final captureDisabled = state.isBusy || state.retrying || state.isFinished;
+    final status = state.submitted
+        ? 'Presensi berhasil dikirim'
+        : state.isSubmitting
+        ? 'Sedang mengirim presensi'
+        : state.photo == null
+        ? 'Belum ada foto'
+        : 'Foto belum dikirim';
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: AppStatusBadge(
+              label: status,
+              icon: state.submitted
+                  ? Icons.check_circle_outline
+                  : state.isSubmitting
+                  ? Icons.cloud_upload_outlined
+                  : state.photo == null
+                  ? Icons.photo_camera_outlined
+                  : Icons.image_outlined,
+              color: state.submitted
+                  ? AppColors.successText
+                  : state.photo == null || state.isSubmitting
+                  ? AppColors.primary
+                  : AppColors.warningText,
+              background: state.submitted
+                  ? AppColors.successTint
+                  : state.photo == null || state.isSubmitting
+                  ? AppColors.primaryTint
+                  : AppColors.warningTint,
             ),
           ),
-          onPressed: switch (state.submitBlock) {
-            AttendanceSubmitBlock.sessionExpired => onReauthenticate,
-            AttendanceSubmitBlock.alreadyRecorded => () => Navigator.of(
-              context,
-            ).maybePop(true),
-            null when state.photo == null || state.isBusy || state.submitted =>
-              null,
-            null => onSubmit,
-          },
-          child: Text(switch (state.submitBlock) {
-            AttendanceSubmitBlock.sessionExpired => 'Masuk Ulang',
-            AttendanceSubmitBlock.alreadyRecorded => 'Kembali ke Kegiatan',
-            null when state.isSubmitting => 'Mengirim presensi…',
-            null when state.retrying => 'Coba Kirim Lagi',
-            null => 'Kirim Presensi Sekarang',
-          }),
-        ),
-        if (state.submitBlock != null || onSubmit == null) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.md),
           Text(
-            state.submitBlock != null
-                ? state.error ?? unavailableMessage
-                : unavailableMessage,
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: _muted),
+            state.photo == null
+                ? 'Pastikan wajah terlihat jelas dan pencahayaan cukup.'
+                : 'Periksa hasil foto. Presensi baru tercatat setelah pengiriman berhasil.',
+            style: AppTypography.body,
           ),
+          const SizedBox(height: AppSpacing.md),
+          if (state.error != null && state.submitBlock == null) ...[
+            AppFieldError(message: state.error),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          OutlinedButton.icon(
+            key: const Key('selfie-capture'),
+            onPressed: captureDisabled
+                ? null
+                : () => context.read<SelfieCubit>().takePhoto(),
+            icon: Icon(
+              state.photo == null ? Icons.photo_camera_outlined : Icons.refresh,
+            ),
+            label: Text(
+              state.photo == null ? 'Ambil foto selfie' : 'Foto ulang',
+              textAlign: TextAlign.center,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          FilledButton(
+            key: const Key('selfie-submit'),
+            onPressed: switch (state.submitBlock) {
+              AttendanceSubmitBlock.sessionExpired => onReauthenticate,
+              AttendanceSubmitBlock.alreadyRecorded => () => Navigator.of(
+                context,
+              ).maybePop(true),
+              null
+                  when state.photo == null || state.isBusy || state.submitted =>
+                null,
+              null => onSubmit,
+            },
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (state.isSubmitting) ...[
+                  const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                ],
+                Flexible(
+                  child: Text(switch (state.submitBlock) {
+                    AttendanceSubmitBlock.sessionExpired => 'Masuk Ulang',
+                    AttendanceSubmitBlock.alreadyRecorded =>
+                      'Kembali ke Kegiatan',
+                    null when state.isSubmitting => 'Mengirim presensi…',
+                    null when state.retrying => 'Coba Kirim Lagi',
+                    null => 'Kirim Presensi Sekarang',
+                  }, textAlign: TextAlign.center),
+                ),
+              ],
+            ),
+          ),
+          if (state.submitBlock != null || onSubmit == null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              state.submitBlock != null
+                  ? state.error ?? unavailableMessage
+                  : unavailableMessage,
+              textAlign: TextAlign.center,
+              style: AppTypography.caption.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ],
         ],
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }
 
-const _background = Color(0xFFF7F9FB);
-const _ink = Color(0xFF17212D);
-const _muted = Color(0xFF596574);
-const _blue = Color(0xFF365CE6);
-const _green = Color(0xFF24664E);
-final _cardDecoration = BoxDecoration(
-  color: Colors.white,
-  borderRadius: BorderRadius.circular(14),
-  border: Border.all(color: const Color(0xFFE0E3E5)),
-);
+const _background = AppColors.background;
+const _ink = AppColors.textPrimary;
+const _muted = AppColors.textSecondary;

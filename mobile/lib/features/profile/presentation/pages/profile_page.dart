@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../../../data/database/database_helper.dart';
 import '../../../auth/data/repositories/http_auth_repository.dart';
 import '../../../auth/presentation/pages/login_page.dart';
@@ -166,7 +168,7 @@ class _ProfilePageState extends State<ProfilePage> {
           'Profil',
           style: TextStyle(
             color: AppColors.textPrimary,
-            fontSize: 20,
+            fontSize: AppTypography.titleSize,
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -177,18 +179,18 @@ class _ProfilePageState extends State<ProfilePage> {
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(AppSpacing.lg),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _buildAccountCard(),
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpacing.xl),
               _buildSectionLabel('KEAMANAN AKUN'),
               _buildSecuritySection(),
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpacing.xl),
               _buildSectionLabel('PRIVASI & DATA'),
               _buildPrivacySection(),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpacing.xl),
               ConstrainedBox(
                 constraints: const BoxConstraints(
                   minHeight: AppTheme.minTouchTarget,
@@ -200,8 +202,8 @@ class _ProfilePageState extends State<ProfilePage> {
                     side: const BorderSide(color: AppColors.errorBorder),
                     backgroundColor: AppColors.surface,
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 12,
+                      horizontal: AppSpacing.lg,
+                      vertical: AppSpacing.md,
                     ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(
@@ -222,7 +224,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   label: Text(
                     _isLoggingOut ? 'Keluar...' : 'Keluar dari Akun',
                     style: const TextStyle(
-                      fontSize: 14,
+                      fontSize: AppTypography.bodySize,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -237,7 +239,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Widget _buildAccountCard() {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppTheme.cardRadius),
@@ -256,7 +258,7 @@ class _ProfilePageState extends State<ProfilePage> {
               ),
             ),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: AppSpacing.lg),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -267,18 +269,18 @@ class _ProfilePageState extends State<ProfilePage> {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: AppColors.textPrimary,
-                    fontSize: 16,
+                    fontSize: AppTypography.sectionSize,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: AppSpacing.xs),
                 Text(
                   _nim == null ? '@$_username' : '@$_username · NIM $_nim',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: AppColors.textSecondary,
-                    fontSize: 13,
+                    fontSize: AppTypography.bodySize,
                   ),
                 ),
               ],
@@ -290,12 +292,12 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Widget _buildSectionLabel(String label) => Padding(
-    padding: const EdgeInsets.only(left: 4, bottom: 8),
+    padding: const EdgeInsets.only(left: AppSpacing.xs, bottom: AppSpacing.sm),
     child: Text(
       label,
       style: const TextStyle(
         color: AppColors.textSecondary,
-        fontSize: 12,
+        fontSize: AppTypography.captionSize,
         fontWeight: FontWeight.w700,
         letterSpacing: 0.6,
       ),
@@ -311,7 +313,10 @@ class _ProfilePageState extends State<ProfilePage> {
         side: const BorderSide(color: AppColors.border),
       ),
       child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.xs,
+        ),
         leading: Container(
           width: 38,
           height: 38,
@@ -329,13 +334,16 @@ class _ProfilePageState extends State<ProfilePage> {
           'Kode Pemulihan Pribadi',
           style: TextStyle(
             color: AppColors.textPrimary,
-            fontSize: 14,
+            fontSize: AppTypography.bodySize,
             fontWeight: FontWeight.w600,
           ),
         ),
         subtitle: const Text(
           'Buat kode baru (kode lama otomatis nonaktif)',
-          style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+          style: TextStyle(
+            color: AppColors.textSecondary,
+            fontSize: AppTypography.captionSize,
+          ),
         ),
         trailing: const Icon(
           Icons.chevron_right_rounded,
@@ -360,8 +368,8 @@ class _ProfilePageState extends State<ProfilePage> {
           children: [
             ListTile(
               contentPadding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 4,
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.xs,
               ),
               leading: Container(
                 width: 38,
@@ -380,13 +388,16 @@ class _ProfilePageState extends State<ProfilePage> {
                 'Privasi & Penghapusan Akun',
                 style: TextStyle(
                   color: AppColors.textPrimary,
-                  fontSize: 14,
+                  fontSize: AppTypography.bodySize,
                   fontWeight: FontWeight.w600,
                 ),
               ),
               subtitle: const Text(
                 'Retensi data & ajukan penghapusan akun',
-                style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: AppTypography.captionSize,
+                ),
               ),
               trailing: const Icon(
                 Icons.chevron_right_rounded,
@@ -397,8 +408,8 @@ class _ProfilePageState extends State<ProfilePage> {
             const Divider(height: 1, thickness: 1, color: AppColors.border),
             ListTile(
               contentPadding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 4,
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.xs,
               ),
               leading: Container(
                 width: 38,
@@ -417,13 +428,16 @@ class _ProfilePageState extends State<ProfilePage> {
                 'Kebijakan Privasi',
                 style: TextStyle(
                   color: AppColors.textPrimary,
-                  fontSize: 14,
+                  fontSize: AppTypography.bodySize,
                   fontWeight: FontWeight.w600,
                 ),
               ),
               subtitle: const Text(
                 'Penggunaan foto selfie & koordinat lokasi',
-                style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: AppTypography.captionSize,
+                ),
               ),
               trailing: const Icon(
                 Icons.open_in_new_rounded,

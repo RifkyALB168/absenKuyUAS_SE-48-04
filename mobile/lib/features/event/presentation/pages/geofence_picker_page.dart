@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:geocoding/geocoding.dart' as geo;
 import 'package:geolocator/geolocator.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
-import 'kegiatan.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../widgets/geofence_map_preview.dart';
+import 'kegiatan.dart';
 
 /// Pilihan titik & radius yang dikembalikan halaman ini ke pemanggil.
 typedef GeofenceSelection = ({
@@ -188,7 +190,10 @@ class _GeofencePickerPageState extends State<GeofencePickerPage> {
         title: const _SearchField(),
         actions: <Widget>[
           Padding(
-            padding: const EdgeInsets.only(right: 12, left: 8),
+            padding: const EdgeInsets.only(
+              right: AppSpacing.md,
+              left: AppSpacing.sm,
+            ),
             child: _LocateButton(onPressed: _locate),
           ),
         ],
@@ -203,8 +208,7 @@ class _GeofencePickerPageState extends State<GeofencePickerPage> {
               centerLabel: _geocoding
                   ? 'Mencari alamat…'
                   : (_address ?? _coordinateText),
-              onTap: (LatLng point) =>
-                  _moveTo(point.latitude, point.longitude),
+              onTap: (LatLng point) => _moveTo(point.latitude, point.longitude),
               tileProvider: widget.tileProvider,
             ),
           ),
@@ -214,8 +218,9 @@ class _GeofencePickerPageState extends State<GeofencePickerPage> {
             latitude: _latitude,
             longitude: _longitude,
             radiusMeters: _radiusMeters,
-            onRadiusChanged: (int value) =>
-                setState(() => _radiusMeters = value.clamp(_radiusMin, _radiusMax)),
+            onRadiusChanged: (int value) => setState(
+              () => _radiusMeters = value.clamp(_radiusMin, _radiusMax),
+            ),
             onConfirm: () => Navigator.of(context).pop(_selection),
           ),
         ],
@@ -236,16 +241,19 @@ class _SearchField extends StatelessWidget {
       borderRadius: BorderRadius.circular(AppTheme.controlRadius),
       border: Border.all(color: AppColors.border),
     ),
-    padding: const EdgeInsets.symmetric(horizontal: 10),
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
     child: const Row(
       children: <Widget>[
         Icon(Icons.search, size: 17, color: AppColors.textSecondary),
-        SizedBox(width: 8),
+        SizedBox(width: AppSpacing.sm),
         Expanded(
           child: Text(
             'Gedung Student Center, Telkom',
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 12, color: AppColors.textPrimary),
+            style: TextStyle(
+              fontSize: AppTypography.captionSize,
+              color: AppColors.textPrimary,
+            ),
           ),
         ),
         Icon(Icons.close, size: 15, color: AppColors.textSecondary),
@@ -322,14 +330,19 @@ class _LocationSheet extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.sm,
+            AppSpacing.lg,
+            AppSpacing.lg,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               const Center(child: _DragHandle()),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.md),
               _AddressRow(address: address, geocoding: geocoding),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.md),
               _CoordinateRow(latitude: latitude, longitude: longitude),
               const Divider(height: 26, color: AppColors.border),
               _RadiusHeader(radiusMeters: radiusMeters),
@@ -350,12 +363,12 @@ class _LocationSheet extends StatelessWidget {
                 ),
               ),
               const _SliderScale(),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.md),
               _RadiusChips(
                 radiusMeters: radiusMeters,
                 onSelected: onRadiusChanged,
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: AppSpacing.lg),
               _PrimaryButton(onPressed: onConfirm),
             ],
           ),
@@ -399,7 +412,7 @@ class _AddressRow extends StatelessWidget {
         ),
         child: const Icon(Icons.place, size: 18, color: AppColors.primary),
       ),
-      const SizedBox(width: 10),
+      const SizedBox(width: AppSpacing.md),
       Expanded(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -407,7 +420,7 @@ class _AddressRow extends StatelessWidget {
             const Text(
               'ALAMAT LOKASI (REVERSE GEOCODING)',
               style: TextStyle(
-                fontSize: 9,
+                fontSize: AppTypography.captionSize,
                 letterSpacing: 0.4,
                 fontWeight: FontWeight.w700,
                 color: AppColors.textSecondary,
@@ -418,20 +431,23 @@ class _AddressRow extends StatelessWidget {
               geocoding ? 'Mencari alamat…' : address,
               key: const Key('geofence-address'),
               style: const TextStyle(
-                fontSize: 13,
+                fontSize: AppTypography.bodySize,
                 fontWeight: FontWeight.w700,
                 color: AppColors.textPrimary,
               ),
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: AppSpacing.xs),
             const Text(
               'Jika geocoding gagal, koordinat ditampilkan otomatis.',
-              style: TextStyle(fontSize: 10, color: AppColors.textSecondary),
+              style: TextStyle(
+                fontSize: AppTypography.captionSize,
+                color: AppColors.textSecondary,
+              ),
             ),
           ],
         ),
       ),
-      const SizedBox(width: 8),
+      const SizedBox(width: AppSpacing.sm),
       const _HttpBadge(),
     ],
   );
@@ -443,7 +459,7 @@ class _HttpBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: AppSpacing.xs),
     decoration: BoxDecoration(
       color: AppColors.successTint,
       borderRadius: BorderRadius.circular(100),
@@ -454,7 +470,7 @@ class _HttpBadge extends StatelessWidget {
         Text(
           'HTTP 200',
           style: TextStyle(
-            fontSize: 9,
+            fontSize: AppTypography.captionSize,
             fontWeight: FontWeight.w700,
             color: AppColors.success,
           ),
@@ -462,7 +478,7 @@ class _HttpBadge extends StatelessWidget {
         Text(
           'OK',
           style: TextStyle(
-            fontSize: 9,
+            fontSize: AppTypography.captionSize,
             fontWeight: FontWeight.w700,
             color: AppColors.success,
           ),
@@ -488,24 +504,27 @@ class _CoordinateRow extends StatelessWidget {
           value: latitude.toStringAsFixed(6),
         ),
       ),
-      const SizedBox(width: 10),
+      const SizedBox(width: AppSpacing.md),
       Expanded(
         child: _CoordinateField(
           label: 'Lng',
           value: longitude.toStringAsFixed(6),
         ),
       ),
-      const SizedBox(width: 6),
+      const SizedBox(width: AppSpacing.sm),
       TextButton(
         onPressed: () {},
         style: TextButton.styleFrom(
           foregroundColor: AppColors.primary,
           minimumSize: const Size(0, AppTheme.minTouchTarget),
-          padding: const EdgeInsets.symmetric(horizontal: 8),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
         ),
         child: const Text(
           'Salin',
-          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+          style: TextStyle(
+            fontSize: AppTypography.captionSize,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
     ],
@@ -526,19 +545,22 @@ class _CoordinateField extends StatelessWidget {
       borderRadius: BorderRadius.circular(AppTheme.controlRadius),
       border: Border.all(color: AppColors.border),
     ),
-    padding: const EdgeInsets.symmetric(horizontal: 10),
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
     child: Row(
       children: <Widget>[
         Text(
           '$label: ',
-          style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+          style: const TextStyle(
+            fontSize: AppTypography.captionSize,
+            color: AppColors.textSecondary,
+          ),
         ),
         Expanded(
           child: Text(
             value,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              fontSize: 12,
+              fontSize: AppTypography.captionSize,
               fontWeight: FontWeight.w600,
               color: AppColors.textPrimary,
             ),
@@ -559,19 +581,22 @@ class _RadiusHeader extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     children: <Widget>[
       const Icon(Icons.adjust, size: 16, color: AppColors.primary),
-      const SizedBox(width: 6),
+      const SizedBox(width: AppSpacing.sm),
       const Expanded(
         child: Text(
           'Radius Area Presensi',
           style: TextStyle(
-            fontSize: 14,
+            fontSize: AppTypography.bodySize,
             fontWeight: FontWeight.w700,
             color: AppColors.textPrimary,
           ),
         ),
       ),
       Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.sm,
+        ),
         decoration: BoxDecoration(
           color: AppColors.primary,
           borderRadius: BorderRadius.circular(100),
@@ -579,7 +604,7 @@ class _RadiusHeader extends StatelessWidget {
         child: Text(
           '$radiusMeters Meter',
           style: const TextStyle(
-            fontSize: 11,
+            fontSize: AppTypography.captionSize,
             fontWeight: FontWeight.w700,
             color: AppColors.surface,
           ),
@@ -594,13 +619,13 @@ class _SliderScale extends StatelessWidget {
   const _SliderScale();
 
   static const TextStyle _style = TextStyle(
-    fontSize: 10,
+    fontSize: AppTypography.captionSize,
     color: AppColors.textSecondary,
   );
 
   @override
   Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.symmetric(horizontal: 2),
+    padding: EdgeInsets.symmetric(horizontal: AppSpacing.xs),
     child: Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: <Widget>[
@@ -631,7 +656,7 @@ class _RadiusChips extends StatelessWidget {
             onTap: () => onSelected(meter),
           ),
         ),
-        if (meter != radiusPilihan.last) const SizedBox(width: 8),
+        if (meter != radiusPilihan.last) const SizedBox(width: AppSpacing.sm),
       ],
     ],
   );
@@ -669,7 +694,7 @@ class _RadiusChip extends StatelessWidget {
         child: Text(
           '${meter}m',
           style: TextStyle(
-            fontSize: 12,
+            fontSize: AppTypography.captionSize,
             fontWeight: FontWeight.w700,
             color: active ? AppColors.surface : AppColors.textPrimary,
           ),
@@ -702,7 +727,10 @@ class _PrimaryButton extends StatelessWidget {
       icon: const Icon(Icons.check_circle_outline, size: 18),
       label: const Text(
         'Gunakan Lokasi & Radius Ini',
-        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+        style: TextStyle(
+          fontSize: AppTypography.bodySize,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     ),
   );

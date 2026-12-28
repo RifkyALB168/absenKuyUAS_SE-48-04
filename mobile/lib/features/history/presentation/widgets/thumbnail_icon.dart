@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../domain/entities/attendance_history_item.dart';
 
 /// Thumbnail icon di kartu riwayat presensi
@@ -26,7 +27,13 @@ class ThumbnailIcon extends StatelessWidget {
       color: AppColors.textSecondary,
     );
 
-    final (bgColor, borderColor, badgeIcon, badgeColor, content) = switch (type) {
+    final (
+      bgColor,
+      borderColor,
+      badgeIcon,
+      badgeColor,
+      content,
+    ) = switch (type) {
       ThumbnailType.selfie => (
         AppColors.background,
         AppColors.border,
@@ -53,20 +60,10 @@ class ThumbnailIcon extends StatelessWidget {
         AppColors.warning.withValues(alpha: 0.4),
         Icons.check_circle_rounded,
         AppColors.warning,
-        const Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.description_outlined, size: 20, color: AppColors.warningText),
-            Text(
-              'SURAT',
-              style: TextStyle(
-                fontSize: 8,
-                fontWeight: FontWeight.w800,
-                color: AppColors.warningText,
-                letterSpacing: 0.5,
-              ),
-            ),
-          ],
+        const Icon(
+          Icons.description_outlined,
+          size: 26,
+          color: AppColors.warningText,
         ),
       ),
       ThumbnailType.alert => (
@@ -74,7 +71,11 @@ class ThumbnailIcon extends StatelessWidget {
         AppColors.errorBorder,
         Icons.cancel_rounded,
         AppColors.error,
-        const Icon(Icons.location_off_outlined, size: 24, color: AppColors.error),
+        const Icon(
+          Icons.location_off_outlined,
+          size: 24,
+          color: AppColors.error,
+        ),
       ),
     };
 
@@ -97,7 +98,7 @@ class ThumbnailIcon extends StatelessWidget {
             bottom: 0,
             right: 0,
             child: Container(
-              padding: const EdgeInsets.all(2),
+              padding: const EdgeInsets.all(AppSpacing.xs),
               decoration: const BoxDecoration(
                 color: AppColors.surface,
                 shape: BoxShape.circle,

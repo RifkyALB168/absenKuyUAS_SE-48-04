@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_spacing.dart';
 import '../theme/app_theme.dart';
+import '../theme/app_typography.dart';
 
 /// Indikator proses muat untuk halaman penuh atau bagian konten.
 class AppLoadingView extends StatelessWidget {
@@ -33,13 +35,13 @@ class AppLoadingView extends StatelessWidget {
             ),
           ),
           if (hasText) ...[
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.lg),
             Text(
               text,
               textAlign: TextAlign.center,
               style: const TextStyle(
                 color: AppColors.textSecondary,
-                fontSize: 14,
+                fontSize: AppTypography.bodySize,
                 height: 1.4,
               ),
             ),
@@ -50,7 +52,10 @@ class AppLoadingView extends StatelessWidget {
 
     if (compact) {
       return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.xl,
+          vertical: AppSpacing.xl,
+        ),
         child: Center(child: content),
       );
     }
@@ -61,7 +66,7 @@ class AppLoadingView extends StatelessWidget {
             ? (constraints.maxHeight - 48).clamp(0.0, double.infinity)
             : 0.0;
         return SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(AppSpacing.xl),
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: minHeight),
             child: Center(child: content),
@@ -93,12 +98,7 @@ class AppLoadingButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final effectiveOnPressed = isLoading ? null : onPressed;
-    final fg = outlined ? AppColors.primary : AppColors.surface;
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(AppTheme.controlRadius),
-    );
     const minSize = Size(double.infinity, AppTheme.minTouchTarget);
-    const padding = EdgeInsets.symmetric(horizontal: 20, vertical: 12);
 
     final child = Row(
       mainAxisSize: MainAxisSize.min,
@@ -111,17 +111,20 @@ class AppLoadingButton extends StatelessWidget {
               height: 18,
               child: CircularProgressIndicator(
                 strokeWidth: 2.2,
-                color: outlined ? fg : fg.withValues(alpha: 0.85),
+                color: AppColors.textSecondary,
               ),
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpacing.md),
         ],
         Flexible(
           child: Text(
             label,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+            style: const TextStyle(
+              fontSize: AppTypography.bodySize,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ],
@@ -130,32 +133,12 @@ class AppLoadingButton extends StatelessWidget {
     final button = outlined
         ? OutlinedButton(
             onPressed: effectiveOnPressed,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: fg,
-              disabledForegroundColor: fg.withValues(alpha: 0.55),
-              side: BorderSide(
-                color: effectiveOnPressed == null ? AppColors.border : fg,
-              ),
-              minimumSize: minSize,
-              padding: padding,
-              shape: shape,
-            ),
+            style: OutlinedButton.styleFrom(minimumSize: minSize),
             child: child,
           )
         : ElevatedButton(
             onPressed: effectiveOnPressed,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: fg,
-              disabledBackgroundColor: AppColors.primary.withValues(
-                alpha: 0.55,
-              ),
-              disabledForegroundColor: fg.withValues(alpha: 0.9),
-              elevation: 0,
-              minimumSize: minSize,
-              padding: padding,
-              shape: shape,
-            ),
+            style: ElevatedButton.styleFrom(minimumSize: minSize),
             child: child,
           );
 

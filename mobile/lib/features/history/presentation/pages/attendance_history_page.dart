@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../data/datasources/history_remote_datasource.dart';
 import '../../domain/entities/attendance_history_item.dart';
@@ -71,39 +72,9 @@ class _AttendanceHistoryView extends StatelessWidget {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         toolbarHeight: MediaQuery.textScalerOf(context)
-            .scale(46)
-            .clamp(kToolbarHeight, 108.0),
-        backgroundColor: AppColors.surface,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        surfaceTintColor: Colors.transparent,
-        centerTitle: true,
-        title: const Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Riwayat Kehadiran',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            SizedBox(height: 2),
-            Text(
-              'Rekap presensi & izin Anda',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 12,
-                fontWeight: FontWeight.w400,
-              ),
-            ),
-          ],
-        ),
+            .scale(kToolbarHeight)
+            .clamp(kToolbarHeight, 160.0),
+        title: const Text('Riwayat Kehadiran'),
       ),
       body: SafeArea(
         child: BlocConsumer<HistoryCubit, HistoryState>(
@@ -149,62 +120,77 @@ class _AttendanceHistoryView extends StatelessWidget {
                 state.status == HistoryLoadStatus.error &&
                 (failure?.isOffline ?? false);
 
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (showOfflineBanner) AppOfflineBanner(onRetry: cubit.refresh),
-                SemesterOverviewCard(
-                  hadirCount: state.hadirCount,
-                  izinCount: state.izinCount,
-                  ditolakCount: state.ditolakCount,
-                  attendanceRate: state.attendanceRate,
-                ),
-                FilterChipsRow(
-                  selectedFilter: state.selectedFilter,
-                  totalCount: state.totalCount,
-                  hadirCount: state.hadirCount,
-                  izinCount: state.izinCount,
-                  ditolakCount: state.ditolakCount,
-                  onSelected: cubit.selectFilter,
-                ),
-                const SizedBox(height: 4),
-                Expanded(
-                  child: RefreshIndicator(
-                    color: AppColors.primary,
-                    onRefresh: cubit.refresh,
-                    child: filteredItems.isEmpty
-                        ? AppStateView.empty(
-                            icon: Icons.history_toggle_off_rounded,
-                            title: state.items.isNotEmpty
-                                ? 'Tidak ada riwayat pada kategori ini'
-                                : 'Belum ada riwayat kehadiran',
-                            message: state.items.isNotEmpty
-                                ? 'Coba pilih kategori lain atau tampilkan semua riwayat.'
-                                : 'Catatan presensi dan pengajuan izin Anda akan tampil di sini.',
-                            actionLabel: state.items.isNotEmpty
-                                ? 'Tampilkan Semua'
-                                : null,
-                            onAction: state.items.isNotEmpty
-                                ? () => cubit.selectFilter(HistoryFilter.semua)
-                                : null,
-                          )
-                        : ListView.separated(
-                            physics: const AlwaysScrollableScrollPhysics(),
-                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                            itemCount: filteredItems.length,
-                            separatorBuilder: (context, index) =>
-                                const SizedBox(height: 12),
-                            itemBuilder: (context, index) => HistoryCard(
-                              data: filteredItems[index],
-                              authToken: authToken,
-                              authTokenLoader: authTokenLoader,
-                              repository: repository,
-                              onReauthenticate: onReauthenticate,
-                            ),
-                          ),
+            return RefreshIndicator(
+              color: AppColors.primary,
+              onRefresh: cubit.refresh,
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  if (showOfflineBanner)
+                    SliverToBoxAdapter(
+                      child: AppOfflineBanner(onRetry: cubit.refresh),
+                    ),
+                  SliverToBoxAdapter(
+                    child: SemesterOverviewCard(
+                      hadirCount: state.hadirCount,
+                      izinCount: state.izinCount,
+                      ditolakCount: state.ditolakCount,
+                      attendanceRate: state.attendanceRate,
+                    ),
                   ),
-                ),
-              ],
+                  SliverToBoxAdapter(
+                    child: FilterChipsRow(
+                      selectedFilter: state.selectedFilter,
+                      totalCount: state.totalCount,
+                      hadirCount: state.hadirCount,
+                      izinCount: state.izinCount,
+                      ditolakCount: state.ditolakCount,
+                      onSelected: cubit.selectFilter,
+                    ),
+                  ),
+                  if (filteredItems.isEmpty)
+                    SliverToBoxAdapter(
+                      child: AppStateView.empty(
+                        icon: Icons.history_toggle_off_rounded,
+                        title: state.items.isNotEmpty
+                            ? 'Tidak ada riwayat pada kategori ini'
+                            : 'Belum ada riwayat kehadiran',
+                        message: state.items.isNotEmpty
+                            ? 'Coba pilih kategori lain atau tampilkan semua riwayat.'
+                            : 'Catatan presensi dan pengajuan izin Anda akan tampil di sini.',
+                        actionLabel: state.items.isNotEmpty
+                            ? 'Tampilkan Semua'
+                            : null,
+                        onAction: state.items.isNotEmpty
+                            ? () => cubit.selectFilter(HistoryFilter.semua)
+                            : null,
+                        physics: const NeverScrollableScrollPhysics(),
+                      ),
+                    )
+                  else
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.lg,
+                        AppSpacing.xs,
+                        AppSpacing.lg,
+                        AppSpacing.xl,
+                      ),
+                      sliver: SliverList(
+                        delegate: SliverChildBuilderDelegate((context, index) {
+                          if (index.isOdd)
+                            return const SizedBox(height: AppSpacing.md);
+                          return HistoryCard(
+                            data: filteredItems[index ~/ 2],
+                            authToken: authToken,
+                            authTokenLoader: authTokenLoader,
+                            repository: repository,
+                            onReauthenticate: onReauthenticate,
+                          );
+                        }, childCount: filteredItems.length * 2 - 1),
+                      ),
+                    ),
+                ],
+              ),
             );
           },
         ),

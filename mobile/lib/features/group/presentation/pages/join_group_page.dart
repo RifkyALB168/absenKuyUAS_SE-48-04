@@ -3,6 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/error/error.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../domain/entities/join_request.dart';
 import '../../domain/repositories/group_repository.dart';
@@ -177,7 +179,7 @@ class _CodeInput extends StatelessWidget {
     final banner = fieldError == null ? failure : null;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(AppSpacing.xl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -185,22 +187,22 @@ class _CodeInput extends StatelessWidget {
             'Masukkan Kode UKM',
             style: TextStyle(
               color: AppColors.textPrimary,
-              fontSize: 18,
+              fontSize: AppTypography.titleSize,
               fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.sm),
           const Text(
             'Minta Kode UKM ke Pengurus. Setelah Anda mengirim permintaan, '
             'Pengurus perlu menyetujuinya sebelum kegiatan UKM terlihat.',
             style: TextStyle(color: AppColors.textSecondary),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: AppSpacing.xl),
           if (banner != null)
             AppOfflineBanner(
               message: banner.message,
               onRetry: isLoading ? null : onLookup,
-              margin: const EdgeInsets.only(bottom: 12),
+              margin: const EdgeInsets.only(bottom: AppSpacing.md),
             ),
           TextField(
             controller: controller,
@@ -212,7 +214,10 @@ class _CodeInput extends StatelessWidget {
             textInputAction: TextInputAction.search,
             onChanged: (_) => onChanged(),
             onSubmitted: (_) => onLookup(),
-            style: const TextStyle(fontSize: 18, letterSpacing: 2),
+            style: const TextStyle(
+              fontSize: AppTypography.titleSize,
+              letterSpacing: 2,
+            ),
             decoration: InputDecoration(
               labelText: 'Kode UKM',
               hintText: 'ABCD-EFGH',
@@ -222,7 +227,7 @@ class _CodeInput extends StatelessWidget {
               border: const OutlineInputBorder(),
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: AppSpacing.xl),
           AppLoadingButton(
             label: isLoading ? 'Mencari UKM' : 'Cari UKM',
             isLoading: isLoading,
@@ -276,7 +281,7 @@ class _ConfirmView extends StatelessWidget {
           };
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(AppSpacing.xl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -284,7 +289,7 @@ class _ConfirmView extends StatelessWidget {
             AppOfflineBanner(
               message: failure.message,
               onRetry: canSubmit && !isSubmitting ? onSubmit : null,
-              margin: const EdgeInsets.only(bottom: 12),
+              margin: const EdgeInsets.only(bottom: AppSpacing.md),
             ),
           GroupCard(
             child: Column(
@@ -294,27 +299,27 @@ class _ConfirmView extends StatelessWidget {
                   'Bergabung ke',
                   style: TextStyle(color: AppColors.textSecondary),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpacing.xs),
                 Text(
                   preview.groupName,
                   style: const TextStyle(
                     color: AppColors.textPrimary,
-                    fontSize: 20,
+                    fontSize: AppTypography.titleSize,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 if (description.isNotEmpty) ...[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.sm),
                   Text(
                     description,
                     style: const TextStyle(color: AppColors.textSecondary),
                   ),
                 ],
                 if (preview.requestStatus != null && !preview.isMember) ...[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpacing.md),
                   JoinRequestStatusBadge(status: preview.requestStatus!),
                 ],
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.md),
                 Text(
                   note,
                   style: const TextStyle(color: AppColors.textPrimary),
@@ -322,14 +327,14 @@ class _ConfirmView extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: AppSpacing.xl),
           if (canSubmit) ...[
             AppLoadingButton(
               label: isSubmitting ? 'Mengirim Permintaan' : 'Kirim Permintaan',
               isLoading: isSubmitting,
               onPressed: onSubmit,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.md),
           ],
           AppLoadingButton(
             label: 'Ganti Kode',

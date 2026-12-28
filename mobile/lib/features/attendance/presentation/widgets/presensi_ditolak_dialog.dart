@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_typography.dart';
 import 'presensi_dialog.dart';
 
 /// Kartu penolakan beserta tindakan untuk mengatasi masalah presensi.
@@ -35,27 +37,27 @@ class PresensiDitolakDialog extends StatelessWidget {
           ),
         ),
       ),
-      const SizedBox(height: 20),
+      const SizedBox(height: AppSpacing.xl),
       Text(
         title,
         textAlign: TextAlign.center,
         style: const TextStyle(
           color: AppColors.textPrimary,
-          fontSize: 22,
+          fontSize: AppTypography.headlineSize,
           fontWeight: FontWeight.w700,
         ),
       ),
-      const SizedBox(height: 8),
+      const SizedBox(height: AppSpacing.sm),
       Text(
         subtitle,
         textAlign: TextAlign.center,
         style: const TextStyle(
           color: AppColors.errorText,
-          fontSize: 14,
+          fontSize: AppTypography.bodySize,
           height: 1.4,
         ),
       ),
-      const SizedBox(height: 20),
+      const SizedBox(height: AppSpacing.xl),
       FilledButton.icon(
         onPressed: settings == null
             ? () => Navigator.of(context).pop()
@@ -80,7 +82,7 @@ class PresensiDitolakDialog extends StatelessWidget {
           backgroundColor: AppColors.primary,
           foregroundColor: AppColors.surface,
           minimumSize: const Size.fromHeight(48),
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(AppSpacing.md),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),

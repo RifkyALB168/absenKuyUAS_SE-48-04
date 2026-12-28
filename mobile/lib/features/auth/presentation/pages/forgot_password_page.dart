@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../data/repositories/http_auth_repository.dart';
 import '../../domain/identity_rules.dart';
 import '../../domain/repositories/auth_repository.dart';
@@ -16,7 +19,8 @@ class ForgotPasswordPage extends StatefulWidget {
 }
 
 class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
-  late final AuthRepository _repository = widget.repository ?? HttpAuthRepository();
+  late final AuthRepository _repository =
+      widget.repository ?? HttpAuthRepository();
 
   final _formKey = GlobalKey<FormState>();
   final _username = TextEditingController();
@@ -87,7 +91,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     TextCapitalization capitalization = TextCapitalization.none,
   }) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
+      padding: const EdgeInsets.only(bottom: AppSpacing.xl),
       child: TextFormField(
         controller: controller,
         enabled: !_busy,
@@ -109,9 +113,8 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                   tooltip: _isPasswordVisible
                       ? 'Sembunyikan kata sandi'
                       : 'Tampilkan kata sandi',
-                  onPressed: () => setState(
-                    () => _isPasswordVisible = !_isPasswordVisible,
-                  ),
+                  onPressed: () =>
+                      setState(() => _isPasswordVisible = !_isPasswordVisible),
                   icon: Icon(
                     _isPasswordVisible
                         ? Icons.visibility_off_outlined
@@ -131,7 +134,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       appBar: AppBar(title: const Text('Atur Ulang Kata Sandi')),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(AppSpacing.lg),
           child: Form(
             key: _formKey,
             child: Column(
@@ -141,18 +144,18 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                   'Reset dengan Kode Pemulihan',
                   style: TextStyle(
                     color: AppColors.textPrimary,
-                    fontSize: 20,
+                    fontSize: AppTypography.titleSize,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.sm),
                 const Text(
                   'Masukkan username, kode pemulihan pribadi Anda, dan kata '
                   'sandi baru. Seluruh sesi perangkat lama akan otomatis '
                   'keluar.',
                   style: TextStyle(color: AppColors.textSecondary),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: AppSpacing.xl),
                 _field(
                   controller: _username,
                   label: 'Username',
@@ -165,7 +168,8 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                   controller: _code,
                   label: 'Kode Pemulihan Akun Pribadi',
                   hint: 'XXXX-XXXX-XXXX-XXXX',
-                  helper: 'Kode pribadi sekali pakai milik Anda, bukan Kode UKM.',
+                  helper:
+                      'Kode pribadi sekali pakai milik Anda, bukan Kode UKM.',
                   icon: Icons.key_outlined,
                   capitalization: TextCapitalization.characters,
                   validate: (value) => value.trim().isEmpty
@@ -195,7 +199,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                   Semantics(
                     liveRegion: true,
                     child: Container(
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.all(AppSpacing.md),
                       decoration: BoxDecoration(
                         color: AppColors.errorTint,
                         borderRadius: BorderRadius.circular(8),
@@ -207,10 +211,12 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: AppSpacing.xl),
                 ],
-                SizedBox(
-                  height: 52,
+                ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: AppTheme.minTouchTarget,
+                  ),
                   child: FilledButton(
                     onPressed: _busy ? null : _submit,
                     child: Text(
@@ -218,14 +224,14 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: AppSpacing.xl),
                 const Text(
                   'Kode pemulihan juga hilang? Hubungi Admin absenKuy dan '
                   'siapkan KTM serta informasi keanggotaan UKM Anda. Admin '
                   'tidak akan meminta kata sandi Anda.',
                   style: TextStyle(
                     color: AppColors.textSecondary,
-                    fontSize: 13,
+                    fontSize: AppTypography.bodySize,
                   ),
                 ),
               ],

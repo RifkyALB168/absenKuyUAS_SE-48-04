@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/account_identity.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../leave/data/leave_remote_datasource.dart';
@@ -158,13 +159,13 @@ class ManageGroupPage extends StatelessWidget {
                       onReauthenticate: onReauthenticate,
                       shortcuts: [
                         (
-                          'Permintaan',
+                          'Permintaan Anggota',
                           Icons.how_to_reg_outlined,
                           (group) => _openJoinRequests(context, group),
                         ),
                         ('Kegiatan', Icons.event_outlined, onOpenEvents),
                         (
-                          'Izin',
+                          'Tinjau Izin',
                           Icons.assignment_outlined,
                           (group) => _openLeaves(context, group),
                         ),
@@ -215,7 +216,7 @@ class _ManageGroupView extends StatelessWidget {
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: Text('Cabut akses ${member.name}?'),
+        title: Text('Keluarkan anggota ${member.name}?'),
         content: Text(
           '${member.name} tidak bisa lagi melihat kegiatan ${group.name}. '
           'Untuk bergabung kembali, dia perlu mengajukan ulang dengan Kode '
@@ -229,7 +230,7 @@ class _ManageGroupView extends StatelessWidget {
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
             style: TextButton.styleFrom(foregroundColor: AppColors.errorText),
-            child: const Text('Cabut Akses'),
+            child: const Text('Keluarkan Anggota'),
           ),
         ],
       ),
@@ -241,7 +242,7 @@ class _ManageGroupView extends StatelessWidget {
     messenger.showSnackBar(
       SnackBar(
         content: Text(
-          failure?.message ?? 'Akses ${member.name} sudah dicabut.',
+          failure?.message ?? '${member.name} sudah dikeluarkan dari UKM.',
         ),
       ),
     );
@@ -257,10 +258,10 @@ class _ManageGroupView extends StatelessWidget {
           onRefresh: () => _refresh(context),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppSpacing.lg),
             children: [
               _GroupHeader(group: group, managed: managed),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.md),
               JoinCodeCard(
                 // Kode dibaca ulang hanya saat UKM yang dikelola berganti.
                 key: ValueKey('join-code-${group.id}'),
@@ -268,7 +269,7 @@ class _ManageGroupView extends StatelessWidget {
                 groupName: group.name,
                 repository: repository,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.lg),
               for (var i = 0; i < shortcuts.length; i += 2) ...[
                 IntrinsicHeight(
                   child: Row(
@@ -277,27 +278,27 @@ class _ManageGroupView extends StatelessWidget {
                       Expanded(
                         child: _ShortcutCard(shortcuts[i], group: group),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: AppSpacing.md),
                       Expanded(
                         child: _ShortcutCard(shortcuts[i + 1], group: group),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.md),
               ],
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.sm),
               Text(
                 state.status == GroupLoadStatus.loaded
                     ? 'Anggota (${state.members.length})'
                     : 'Anggota',
                 style: const TextStyle(
                   color: AppColors.textPrimary,
-                  fontSize: 16,
+                  fontSize: AppTypography.sectionSize,
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.sm),
               if (state.status == GroupLoadStatus.loading)
                 const AppLoadingView(
                   message: 'Memuat anggota...',
@@ -315,7 +316,7 @@ class _ManageGroupView extends StatelessWidget {
                   AppOfflineBanner(
                     message: failure.title,
                     onRetry: cubit.refresh,
-                    margin: const EdgeInsets.only(bottom: 12),
+                    margin: const EdgeInsets.only(bottom: AppSpacing.md),
                   ),
                 for (final member in state.members)
                   _MemberTile(
@@ -370,11 +371,11 @@ class _GroupHeader extends StatelessWidget {
               group.name,
               style: const TextStyle(
                 color: AppColors.textPrimary,
-                fontSize: 18,
+                fontSize: AppTypography.titleSize,
                 fontWeight: FontWeight.w700,
               ),
             ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.md),
           RoleBadge(role: group.role),
         ],
       ),
@@ -404,7 +405,7 @@ class _ShortcutCard extends StatelessWidget {
               icon,
               color: enabled ? AppColors.primary : AppColors.textSecondary,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.sm),
             Text(
               label,
               style: TextStyle(
@@ -417,7 +418,10 @@ class _ShortcutCard extends StatelessWidget {
             if (!enabled)
               const Text(
                 'Belum tersedia',
-                style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: AppTypography.captionSize,
+                ),
               ),
           ],
         ),
@@ -432,63 +436,51 @@ class _MemberTile extends StatelessWidget {
     required this.isRevoking,
     this.onRevoke,
   });
-
   final UkmMember member;
   final bool isRevoking;
   final VoidCallback? onRevoke;
-
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: GroupCard(
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    member.name,
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  if (accountIdentity(member.username, member.nim)
-                      case final identity?)
-                    Text(
-                      identity,
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 13,
-                      ),
-                    ),
-                  const SizedBox(height: 6),
-                  RoleBadge(role: member.role),
-                ],
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+    child: GroupCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(member.name, style: AppTypography.sectionTitle),
+          if (accountIdentity(member.username, member.nim)
+              case final identity?) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              identity,
+              style: AppTypography.body.copyWith(
+                color: AppColors.textSecondary,
               ),
             ),
-            if (member.canBeRevoked) ...[
-              const SizedBox(width: 8),
-              TextButton(
-                onPressed: onRevoke,
+          ],
+          const SizedBox(height: AppSpacing.sm),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: RoleBadge(role: member.role),
+          ),
+          if (member.canBeRevoked) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: isRevoking ? null : onRevoke,
                 style: TextButton.styleFrom(
                   foregroundColor: AppColors.errorText,
-                  minimumSize: const Size(0, AppTheme.minTouchTarget),
                 ),
-                child: Text(
-                  isRevoking ? 'Mencabut…' : 'Cabut',
-                  semanticsLabel: isRevoking
-                      ? 'Mencabut akses ${member.name}'
-                      : 'Cabut akses ${member.name}',
+                icon: const Icon(Icons.person_remove_outlined, size: 18),
+                label: Text(
+                  isRevoking ? 'Mengeluarkan…' : 'Keluarkan Anggota',
+                  textAlign: TextAlign.center,
                 ),
               ),
-            ],
+            ),
           ],
-        ),
+        ],
       ),
-    );
-  }
+    ),
+  );
 }

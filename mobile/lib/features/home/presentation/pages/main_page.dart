@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/api_config.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/database/database_helper.dart';
 import '../../../attendance/domain/repositories/attendance_repository.dart';
@@ -16,12 +18,12 @@ import '../../../history/domain/repositories/history_repository.dart';
 import '../../../history/presentation/bloc/history_cubit.dart';
 import '../../../history/presentation/bloc/history_state.dart';
 import '../../../history/presentation/pages/attendance_history_page.dart';
-import '../../../profile/data/datasources/profile_remote_datasource.dart';
-import '../../../profile/domain/repositories/profile_repository.dart';
-import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../notification/notifying_attendance_repository.dart';
 import '../../../notification/reminder_scope.dart';
 import '../../../notification/reminder_sync.dart';
+import '../../../profile/data/datasources/profile_remote_datasource.dart';
+import '../../../profile/domain/repositories/profile_repository.dart';
+import '../../../profile/presentation/pages/profile_page.dart';
 
 /// Halaman utama setelah login, berisi 4 tab dengan BottomNavigationBar
 /// sesuai desain Figma (frame "Nav - Destination count: 4").
@@ -113,7 +115,8 @@ class _MainPageState extends State<MainPage> {
     // keaktifan (Daniartha, S3)
     _TabItem(
       label: 'Beranda',
-      icon: Icons.home_rounded,
+      icon: Icons.home_outlined,
+      selectedIcon: Icons.home_rounded,
       page: MyGroupsPage(
         repository: widget.groupRepository,
         attendanceRepository: _attendance,
@@ -124,7 +127,8 @@ class _MainPageState extends State<MainPage> {
     // Daftar kegiatan (Ibnu, M3)
     _TabItem(
       label: 'Kegiatan',
-      icon: Icons.groups_rounded,
+      icon: Icons.calendar_month_outlined,
+      selectedIcon: Icons.calendar_month_rounded,
       page: BlocBuilder<GroupsCubit, GroupsState>(
         builder: (context, state) {
           if (state.failure case final failure?) {
@@ -161,7 +165,8 @@ class _MainPageState extends State<MainPage> {
     // Riwayat kehadiran (Daniartha, M6)
     _TabItem(
       label: 'Riwayat',
-      icon: Icons.history_rounded,
+      icon: Icons.history_outlined,
+      selectedIcon: Icons.history_rounded,
       page: AttendanceHistoryPage(
         cubit: _historyCubit,
         repository: _historyRepository,
@@ -174,6 +179,7 @@ class _MainPageState extends State<MainPage> {
     _TabItem(
       label: 'Profil',
       icon: Icons.person_outline_rounded,
+      selectedIcon: Icons.person_rounded,
       page: ProfilePage(
         repository: widget.profileRepository,
         onReauthenticate: _reauthenticate,
@@ -237,9 +243,9 @@ class _MainPageState extends State<MainPage> {
                 elevation: 0,
                 selectedItemColor: Theme.of(context).colorScheme.primary,
                 unselectedItemColor: _navInactive,
-                iconSize: 28,
-                selectedFontSize: 13,
-                unselectedFontSize: 13,
+                iconSize: 24,
+                selectedFontSize: AppTypography.captionSize,
+                unselectedFontSize: AppTypography.captionSize,
                 selectedLabelStyle: const TextStyle(
                   fontWeight: FontWeight.w700,
                 ),
@@ -250,6 +256,7 @@ class _MainPageState extends State<MainPage> {
                   for (final tab in _tabs)
                     BottomNavigationBarItem(
                       icon: Icon(tab.icon),
+                      activeIcon: Icon(tab.selectedIcon ?? tab.icon),
                       label: tab.label,
                     ),
                 ],
@@ -263,14 +270,20 @@ class _MainPageState extends State<MainPage> {
 }
 
 class _TabItem {
-  const _TabItem({required this.label, required this.icon, required this.page});
+  const _TabItem({
+    required this.label,
+    required this.icon,
+    required this.page,
+    this.selectedIcon,
+  });
 
   final String label;
   final IconData icon;
+  final IconData? selectedIcon;
   final Widget page;
 }
 
-// Warna dari desain Figma; dipindah ke core/theme saat tema bersama tersedia.
-const Color _pageBackground = Color(0xFFF7F9FB);
-const Color _navInactive = Color(0xFF374151);
-const Color _navBorder = Color(0xFFE5E7EB);
+// Warna navigasi mengikuti tema bersama.
+const Color _pageBackground = AppColors.background;
+const Color _navInactive = AppColors.textSecondary;
+const Color _navBorder = AppColors.border;

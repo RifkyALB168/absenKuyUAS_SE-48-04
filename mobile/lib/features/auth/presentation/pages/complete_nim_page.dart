@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../domain/identity_rules.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../../domain/services/session_service.dart';
@@ -79,13 +81,13 @@ class _CompleteNimPageState extends State<CompleteNimPage> {
     ),
     body: SafeArea(
       child: ListView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(AppSpacing.xl),
         children: [
           const Text(
             'Akun Anda belum memiliki NIM. NIM membantu Pengurus UKM mengenali '
             'anggotanya dan tidak dapat diubah setelah disimpan.',
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: AppSpacing.xl),
           TextField(
             controller: _nim,
             enabled: !_busy,
@@ -99,15 +101,17 @@ class _CompleteNimPageState extends State<CompleteNimPage> {
               border: const OutlineInputBorder(),
             ),
           ),
-          const SizedBox(height: 24),
-          SizedBox(
-            height: 52,
+          const SizedBox(height: AppSpacing.xl),
+          ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: AppTheme.minTouchTarget,
+            ),
             child: FilledButton(
               onPressed: _busy ? null : _submit,
               child: Text(_busy ? 'Menyimpan...' : 'Simpan NIM'),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.sm),
           TextButton(
             onPressed: _busy ? null : widget.onPostponed,
             child: const Text('Nanti saja'),

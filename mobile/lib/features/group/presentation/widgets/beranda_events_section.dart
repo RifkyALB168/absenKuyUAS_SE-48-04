@@ -3,7 +3,9 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/error/error.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../attendance/domain/repositories/attendance_repository.dart';
 import '../../../event/data/datasources/event_remote_data_source.dart';
@@ -104,7 +106,7 @@ class _BerandaEventsSectionState extends State<BerandaEventsSection> {
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
           return const Padding(
-            padding: EdgeInsets.only(bottom: 16),
+            padding: EdgeInsets.only(bottom: AppSpacing.lg),
             child: AppLoadingView(compact: true),
           );
         }
@@ -114,7 +116,7 @@ class _BerandaEventsSectionState extends State<BerandaEventsSection> {
               ? error.toAppFailure()
               : ErrorMapper.fromException(error);
           return Padding(
-            padding: const EdgeInsets.only(bottom: 16),
+            padding: const EdgeInsets.only(bottom: AppSpacing.lg),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
@@ -130,7 +132,7 @@ class _BerandaEventsSectionState extends State<BerandaEventsSection> {
         final events = snapshot.data ?? const <Event>[];
         if (events.isEmpty) {
           return const Padding(
-            padding: EdgeInsets.only(bottom: 16),
+            padding: EdgeInsets.only(bottom: AppSpacing.lg),
             child: Text(
               'Belum ada kegiatan di UKM ini.',
               style: TextStyle(color: AppColors.textSecondary),
@@ -138,19 +140,27 @@ class _BerandaEventsSectionState extends State<BerandaEventsSection> {
           );
         }
         final now = DateTime.now();
-        final active = events
-            .where(
-              (e) => !now.isBefore(e.windowOpen) && now.isBefore(e.windowClose),
-            )
-            .toList()
-          ..sort((a, b) => a.schedule.compareTo(b.schedule));
-        final upcoming = events
-            .where((e) => e.schedule.isAfter(now) || e.windowOpen.isAfter(now))
-            .where(
-              (e) => !(!now.isBefore(e.windowOpen) && now.isBefore(e.windowClose)),
-            )
-            .toList()
-          ..sort((a, b) => a.schedule.compareTo(b.schedule));
+        final active =
+            events
+                .where(
+                  (e) =>
+                      !now.isBefore(e.windowOpen) &&
+                      now.isBefore(e.windowClose),
+                )
+                .toList()
+              ..sort((a, b) => a.schedule.compareTo(b.schedule));
+        final upcoming =
+            events
+                .where(
+                  (e) => e.schedule.isAfter(now) || e.windowOpen.isAfter(now),
+                )
+                .where(
+                  (e) =>
+                      !(!now.isBefore(e.windowOpen) &&
+                          now.isBefore(e.windowClose)),
+                )
+                .toList()
+              ..sort((a, b) => a.schedule.compareTo(b.schedule));
         final shownUpcoming = upcoming.take(_maxUpcoming).toList();
 
         return Column(
@@ -161,18 +171,18 @@ class _BerandaEventsSectionState extends State<BerandaEventsSection> {
                 title: 'Kegiatan Hari Ini',
                 badge: '${active.length} Kegiatan Aktif',
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.sm),
               _ActiveEventCard(
                 event: active.first,
                 groupName: widget.group.name,
                 now: now,
                 onOpen: () => _openDetail(active.first),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpacing.xl),
             ],
             if (shownUpcoming.isNotEmpty) ...[
               const _SectionHeader(title: 'Kegiatan Mendatang'),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.sm),
               for (final event in shownUpcoming)
                 _UpcomingEventCard(
                   event: event,
@@ -181,7 +191,7 @@ class _BerandaEventsSectionState extends State<BerandaEventsSection> {
                   onTap: () => _openDetail(event),
                 ),
             ],
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpacing.xs),
           ],
         );
       },
@@ -213,34 +223,19 @@ class _SectionHeader extends StatelessWidget {
   final String? badge;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: <Widget>[
-      Text(
-        title,
-        style: const TextStyle(
-          color: AppColors.textPrimary,
-          fontSize: 16,
-          fontWeight: FontWeight.w700,
+  Widget build(BuildContext context) => Wrap(
+    spacing: AppSpacing.sm,
+    runSpacing: AppSpacing.sm,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      Text(title, style: AppTypography.sectionTitle),
+      if (badge != null)
+        AppStatusBadge(
+          label: badge!,
+          icon: Icons.play_circle_outline,
+          color: AppColors.successText,
+          background: AppColors.successTint,
         ),
-      ),
-      if (badge != null) ...[
-        const SizedBox(width: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-          decoration: BoxDecoration(
-            color: AppColors.successTint,
-            borderRadius: BorderRadius.circular(100),
-          ),
-          child: Text(
-            badge!,
-            style: const TextStyle(
-              color: AppColors.successText,
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-      ],
     ],
   );
 }
@@ -269,7 +264,7 @@ class _ActiveEventCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppTheme.cardRadius),
         border: Border.all(color: AppColors.border),
       ),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -277,20 +272,20 @@ class _ActiveEventCard extends StatelessWidget {
             groupName.toUpperCase(),
             style: const TextStyle(
               color: AppColors.textSecondary,
-              fontSize: 11,
+              fontSize: AppTypography.captionSize,
               fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.sm),
           Text(
             event.title,
             style: const TextStyle(
               color: AppColors.textPrimary,
-              fontSize: 16,
+              fontSize: AppTypography.sectionSize,
               fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.md),
           Container(
             width: double.infinity,
             decoration: BoxDecoration(
@@ -298,7 +293,7 @@ class _ActiveEventCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: AppColors.border),
             ),
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(AppSpacing.md),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
@@ -309,13 +304,13 @@ class _ActiveEventCard extends StatelessWidget {
                       '${_timeRangeWib(event)} (Tersisa $minutes menit '
                       'presensi)',
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.sm),
                 _InfoRow(
                   icon: Icons.place_outlined,
                   color: AppColors.textSecondary,
                   text: _locationOf(event),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.sm),
                 _InfoRow(
                   icon: Icons.adjust_rounded,
                   color: AppColors.success,
@@ -326,10 +321,12 @@ class _ActiveEventCard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            height: 46,
+          const SizedBox(height: AppSpacing.md),
+          ConstrainedBox(
+            constraints: const BoxConstraints(
+              minWidth: double.infinity,
+              minHeight: 48,
+            ),
             child: FilledButton(
               onPressed: onOpen,
               style: FilledButton.styleFrom(
@@ -341,7 +338,10 @@ class _ActiveEventCard extends StatelessWidget {
               ),
               child: const Text(
                 'Buka & Presensi Sekarang',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                style: TextStyle(
+                  fontSize: AppTypography.bodySize,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ),
@@ -363,11 +363,14 @@ class _InfoRow extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: <Widget>[
       Icon(icon, size: 16, color: color),
-      const SizedBox(width: 8),
+      const SizedBox(width: AppSpacing.sm),
       Expanded(
         child: Text(
           text,
-          style: const TextStyle(color: AppColors.textPrimary, fontSize: 12),
+          style: const TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: AppTypography.captionSize,
+          ),
         ),
       ),
     ],
@@ -401,120 +404,39 @@ class _UpcomingEventCard extends StatelessWidget {
         '${DateFormat('HH:mm').format(_wib(event.windowClose))} WIB';
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-          child: Container(
-            width: double.infinity,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-              border: Border.all(color: AppColors.border),
-            ),
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Container(
-                  width: 48,
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  decoration: BoxDecoration(
-                    color: AppColors.background,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  child: Column(
-                    children: <Widget>[
-                      Text(
-                        day,
-                        style: const TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      Text(
-                        month,
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Row(
-                        children: <Widget>[
-                          Expanded(
-                            child: Text(
-                              groupName.toUpperCase(),
-                              overflow: TextOverflow.ellipsis,
-                              maxLines: 1,
-                              style: const TextStyle(
-                                color: AppColors.primary,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: statusBg,
-                              borderRadius: BorderRadius.circular(100),
-                              border: Border.all(
-                                color: statusFg.withValues(alpha: 0.35),
-                              ),
-                            ),
-                            child: Text(
-                              statusLabel,
-                              style: TextStyle(
-                                color: statusFg,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        event.title,
-                        style: const TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      _MetaLine(
-                        icon: Icons.schedule_rounded,
-                        text: dateTime,
-                      ),
-                      const SizedBox(height: 4),
-                      _MetaLine(
-                        icon: Icons.place_outlined,
-                        text: _locationOf(event),
-                      ),
-                    ],
-                  ),
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: AppCard(
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(day, style: AppTypography.title),
+                Text(month, style: AppTypography.label),
+                AppStatusBadge(
+                  label: statusLabel,
+                  icon: Icons.schedule_outlined,
+                  color: statusFg,
+                  background: statusBg,
                 ),
               ],
             ),
-          ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              groupName,
+              style: AppTypography.caption.copyWith(color: AppColors.primary),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(event.title, style: AppTypography.sectionTitle),
+            const SizedBox(height: AppSpacing.md),
+            _MetaLine(icon: Icons.schedule_rounded, text: dateTime),
+            const SizedBox(height: AppSpacing.sm),
+            _MetaLine(icon: Icons.place_outlined, text: _locationOf(event)),
+          ],
         ),
       ),
     );
@@ -532,11 +454,14 @@ class _MetaLine extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: <Widget>[
       Icon(icon, size: 13, color: AppColors.textSecondary),
-      const SizedBox(width: 6),
+      const SizedBox(width: AppSpacing.sm),
       Expanded(
         child: Text(
           text,
-          style: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+          style: const TextStyle(
+            color: AppColors.textSecondary,
+            fontSize: AppTypography.captionSize,
+          ),
         ),
       ),
     ],

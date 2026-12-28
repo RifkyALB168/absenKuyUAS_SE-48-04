@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../data/database/database_helper.dart';
 import '../../data/repositories/http_auth_repository.dart';
 import '../../domain/repositories/auth_repository.dart';
@@ -16,8 +18,8 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
-  late final Future<Map<String, dynamic>?> _session =
-      DatabaseHelper.instance.getSession();
+  late final Future<Map<String, dynamic>?> _session = DatabaseHelper.instance
+      .getSession();
 
   bool _isLoggingOut = false;
 
@@ -66,7 +68,7 @@ class _ProfilePageState extends State<ProfilePage> {
           final username = snapshot.data?['username']?.toString() ?? '';
 
           return ListView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(AppSpacing.xl),
             children: [
               Text(
                 'Profil',
@@ -74,7 +76,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpacing.xl),
               if (nama.isNotEmpty)
                 Text(
                   nama,
@@ -83,12 +85,14 @@ class _ProfilePageState extends State<ProfilePage> {
                   ),
                 ),
               if (username.isNotEmpty) ...[
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpacing.xs),
                 Text(username, style: textTheme.bodyMedium),
               ],
-              const SizedBox(height: 32),
-              SizedBox(
-                height: 48,
+              const SizedBox(height: AppSpacing.xxl),
+              ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: AppTheme.minTouchTarget,
+                ),
                 child: OutlinedButton.icon(
                   onPressed: _isLoggingOut ? null : _logout,
                   icon: _isLoggingOut

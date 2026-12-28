@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/app_status_badge.dart';
 import '../../domain/entities/attendance_history_item.dart';
 import '../../domain/repositories/history_repository.dart';
 import '../pages/attendance_detail_page.dart';
@@ -46,139 +50,76 @@ class HistoryCard extends StatelessWidget {
       ),
     };
 
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: borderColor, width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.textPrimary.withValues(alpha: 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Semantics(
-        button: true,
-        hint: 'Buka detail presensi',
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(14),
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => AttendanceDetailPage(
-                    attendanceId: data.id,
-                    item: data,
-                    repository: repository,
-                    authToken: authToken,
-                    authTokenLoader: authTokenLoader,
-                    onReauthenticate: onReauthenticate,
-                  ),
-                ),
-              );
-            },
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ExcludeSemantics(
-                    child: ThumbnailIcon(
-                      type: data.thumbnailType,
-                      photoUrl: data.photoUrl,
-                      authToken: authToken,
-                    ),
-                  ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (data.organization != null) ...[
-                        Text(
-                          data.organization!,
-                          style: const TextStyle(
-                            color: AppColors.primary,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                      ],
-                      Text(
-                        data.title,
-                        style: const TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        data.date,
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      _buildSubtitleContent(data),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 120),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: badgeBgColor,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: badgeTextColor.withValues(alpha: 0.2),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 6,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            color: badgeTextColor,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 5),
-                        Flexible(
-                          child: Text(
-                            data.badgeText,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: badgeTextColor,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
+    return Semantics(
+      hint: 'Buka detail presensi',
+      child: AppCard(
+        borderColor: borderColor,
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => AttendanceDetailPage(
+              attendanceId: data.id,
+              item: data,
+              repository: repository,
+              authToken: authToken,
+              authTokenLoader: authTokenLoader,
+              onReauthenticate: onReauthenticate,
             ),
           ),
         ),
-      ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ExcludeSemantics(
+              child: ThumbnailIcon(
+                type: data.thumbnailType,
+                photoUrl: data.photoUrl,
+                authToken: authToken,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (data.organization != null) ...[
+                    Text(
+                      data.organization!,
+                      style: AppTypography.badge.copyWith(
+                        color: AppColors.primary,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                  ],
+                  Text(data.title, style: AppTypography.sectionTitle),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    data.date,
+                    style: AppTypography.caption.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  AppStatusBadge(
+                    label: data.badgeText,
+                    icon: switch (data.status) {
+                      AttendanceStatus.hadir ||
+                      AttendanceStatus.izinDisetujui =>
+                        Icons.check_circle_outline,
+                      AttendanceStatus.izinPending => Icons.schedule_outlined,
+                      AttendanceStatus.izinDitolak ||
+                      AttendanceStatus.ditolak => Icons.cancel_outlined,
+                    },
+                    color: badgeTextColor,
+                    background: badgeBgColor,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  _buildSubtitleContent(data),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -193,7 +134,7 @@ class HistoryCard extends StatelessWidget {
       children: [
         if (!isDoc) ...[
           Padding(
-            padding: const EdgeInsets.only(top: 2),
+            padding: const EdgeInsets.only(top: AppSpacing.xs),
             child: Icon(
               isAlert
                   ? Icons.error_outline_rounded
@@ -202,14 +143,14 @@ class HistoryCard extends StatelessWidget {
               color: accentColor,
             ),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: AppSpacing.xs),
         ],
         Expanded(
           child: Text(
             item.subtitle,
             style: TextStyle(
               color: isAlert ? AppColors.errorText : AppColors.textSecondary,
-              fontSize: 12,
+              fontSize: AppTypography.captionSize,
               fontWeight: isDoc || isAlert ? FontWeight.w500 : FontWeight.w400,
               height: 1.35,
             ),
@@ -224,7 +165,10 @@ class HistoryCard extends StatelessWidget {
         if (isDoc || isAlert)
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.sm,
+            ),
             decoration: BoxDecoration(
               color: isAlert ? AppColors.errorTint : AppColors.background,
               borderRadius: BorderRadius.circular(8),
@@ -237,7 +181,7 @@ class HistoryCard extends StatelessWidget {
         else
           subtitleRow,
         if (item.actionLink != null) ...[
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.sm),
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -246,14 +190,14 @@ class HistoryCard extends StatelessWidget {
                   item.actionLink!,
                   style: TextStyle(
                     color: accentColor,
-                    fontSize: 12,
+                    fontSize: AppTypography.captionSize,
                     fontWeight: FontWeight.w600,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              const SizedBox(width: 4),
+              const SizedBox(width: AppSpacing.xs),
               Icon(
                 isAlert
                     ? Icons.chevron_right_rounded

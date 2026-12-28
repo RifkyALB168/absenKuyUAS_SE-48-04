@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../../domain/services/session_service.dart';
 import '../widgets/recovery_code_card.dart';
@@ -98,7 +100,7 @@ class _RenewRecoveryCodePageState extends State<RenewRecoveryCodePage> {
         ),
         body: SafeArea(
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppSpacing.lg),
             children: [
               if (widget.isFirstCode)
                 const RecoveryNotice(
@@ -115,7 +117,7 @@ class _RenewRecoveryCodePageState extends State<RenewRecoveryCodePage> {
                       'sebelumnya secara permanen. Kode ini khusus untuk reset '
                       'kata sandi akun Anda, bukan Kode UKM.',
                 ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpacing.xl),
               TextField(
                 controller: _password,
                 enabled: !_busy,
@@ -143,16 +145,18 @@ class _RenewRecoveryCodePageState extends State<RenewRecoveryCodePage> {
                   ),
                 ),
               ),
-              const SizedBox(height: 24),
-              SizedBox(
-                height: 52,
+              const SizedBox(height: AppSpacing.xl),
+              ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: AppTheme.minTouchTarget,
+                ),
                 child: FilledButton(
                   onPressed: _busy ? null : _submit,
                   child: Text(_busy ? 'Memproses...' : 'Buat Kode Pemulihan'),
                 ),
               ),
               if (widget.onPostponed != null) ...[
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.sm),
                 TextButton(
                   onPressed: _busy ? null : widget.onPostponed,
                   child: const Text('Nanti saja'),

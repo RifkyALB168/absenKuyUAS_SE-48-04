@@ -9,6 +9,8 @@ import 'package:share_plus/share_plus.dart';
 import '../../../../core/error/error.dart';
 import '../../../../core/files/csv_share_cache.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../group/presentation/widgets/group_card.dart';
 import '../../domain/recap.dart';
@@ -41,7 +43,7 @@ class RecapPage extends StatelessWidget {
         builder: (context, state) => state.data == null
             ? const SizedBox.shrink()
             : SafeArea(
-                minimum: const EdgeInsets.all(16),
+                minimum: const EdgeInsets.all(AppSpacing.lg),
                 child: _ExportButton(eventId: eventId, repository: repository),
               ),
       ),
@@ -146,23 +148,28 @@ class _RecapViewState extends State<_RecapView> {
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.lg,
+            AppSpacing.lg,
+            AppSpacing.sm,
+          ),
           sliver: SliverList.list(
             children: [
               Text(
                 recap.event.title,
                 style: const TextStyle(
                   color: AppColors.textPrimary,
-                  fontSize: 18,
+                  fontSize: AppTypography.titleSize,
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: AppSpacing.xs),
               Text(
                 'Presensi ${formatWindow(recap.event)}',
                 style: const TextStyle(color: AppColors.textSecondary),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.md),
               Wrap(
                 spacing: 8,
                 children: [
@@ -188,7 +195,7 @@ class _RecapViewState extends State<_RecapView> {
           )
         else
           SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
             sliver: SliverList.builder(
               itemCount: participants.length,
               itemBuilder: (context, index) => _ParticipantTile(
@@ -249,7 +256,7 @@ class _ParticipantTile extends StatelessWidget {
     final (color, background) = _statusColors(participant.status);
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
       child: Semantics(
         button: onTap != null,
         child: GroupCard(
@@ -268,16 +275,16 @@ class _ParticipantTile extends StatelessWidget {
                       ),
                     ),
                     if (details.isNotEmpty) ...[
-                      const SizedBox(height: 2),
+                      const SizedBox(height: AppSpacing.xs),
                       Text(
                         details,
                         style: const TextStyle(
                           color: AppColors.textSecondary,
-                          fontSize: 13,
+                          fontSize: AppTypography.bodySize,
                         ),
                       ),
                     ],
-                    const SizedBox(height: 6),
+                    const SizedBox(height: AppSpacing.sm),
                     StatusBadge(
                       label: participant.status.label,
                       color: color,

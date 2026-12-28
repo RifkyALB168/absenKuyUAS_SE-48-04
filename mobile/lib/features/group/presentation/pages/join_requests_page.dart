@@ -3,7 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/account_identity.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../domain/entities/join_request.dart';
@@ -122,25 +124,25 @@ class _JoinRequestsView extends StatelessWidget {
               onRefresh: cubit.refresh,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(AppSpacing.lg),
                 children: [
                   JoinCodeCard(
                     groupId: group.id,
                     groupName: group.name,
                     repository: repository,
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: AppSpacing.xl),
                   Text(
                     state.status == GroupLoadStatus.loaded
                         ? 'Menunggu Persetujuan (${state.requests.length})'
                         : 'Menunggu Persetujuan',
                     style: const TextStyle(
                       color: AppColors.textPrimary,
-                      fontSize: 16,
+                      fontSize: AppTypography.sectionSize,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.sm),
                   if (state.status == GroupLoadStatus.loading)
                     const AppLoadingView(
                       message: 'Memuat permintaan...',
@@ -158,7 +160,7 @@ class _JoinRequestsView extends StatelessWidget {
                       AppOfflineBanner(
                         message: failure.title,
                         onRetry: cubit.refresh,
-                        margin: const EdgeInsets.only(bottom: 12),
+                        margin: const EdgeInsets.only(bottom: AppSpacing.md),
                       ),
                     if (state.requests.isEmpty)
                       const AppStateView.empty(
@@ -209,7 +211,7 @@ class _RequestTile extends StatelessWidget {
     final requestedAt = DateFormat('dd/MM/yyyy HH:mm')
         .format(request.requestedAt.toLocal());
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
       child: GroupCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -221,25 +223,25 @@ class _RequestTile extends StatelessWidget {
                 fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: AppSpacing.xs),
             if (accountIdentity(request.username, request.nim)
                 case final identity?)
               Text(
                 identity,
                 style: const TextStyle(
                   color: AppColors.textSecondary,
-                  fontSize: 13,
+                  fontSize: AppTypography.bodySize,
                 ),
               ),
-            const SizedBox(height: 2),
+            const SizedBox(height: AppSpacing.xs),
             Text(
               'Diajukan $requestedAt',
               style: const TextStyle(
                 color: AppColors.textSecondary,
-                fontSize: 13,
+                fontSize: AppTypography.bodySize,
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.md),
             Row(
               children: [
                 Expanded(
@@ -255,7 +257,7 @@ class _RequestTile extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: AppLoadingButton(
                     label: isDeciding ? 'Memproses' : 'Setujui',

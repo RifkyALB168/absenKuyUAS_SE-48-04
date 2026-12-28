@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_typography.dart';
 
 /// Kode pemulihan yang baru terbit, tombol salin, dan konfirmasi sudah disimpan.
 class RecoveryCodeCard extends StatelessWidget {
@@ -31,7 +33,7 @@ class RecoveryCodeCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Container(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(AppSpacing.xl),
           decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(AppTheme.cardRadius),
@@ -45,11 +47,11 @@ class RecoveryCodeCard extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: AppColors.primary,
-                  fontSize: 12,
+                  fontSize: AppTypography.captionSize,
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.lg),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: SelectableText(
@@ -57,31 +59,36 @@ class RecoveryCodeCard extends StatelessWidget {
                   style: const TextStyle(
                     color: AppColors.textPrimary,
                     fontFamily: 'monospace',
-                    fontSize: 24,
+                    fontSize: AppTypography.headlineSize,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 1.5,
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
-              SizedBox(
-                height: 48,
+              const SizedBox(height: AppSpacing.lg),
+              ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: AppTheme.minTouchTarget,
+                ),
                 child: OutlinedButton.icon(
                   onPressed: () => _copy(context),
                   icon: const Icon(Icons.copy_rounded, size: 20),
                   label: const Text('Salin Kode Pemulihan'),
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.md),
               const Text(
                 'Jangan bagikan ke siapa pun.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.successText, fontSize: 13),
+                style: TextStyle(
+                  color: AppColors.successText,
+                  fontSize: AppTypography.bodySize,
+                ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.sm),
         CheckboxListTile(
           value: isSaved,
           onChanged: (value) => onSavedChanged(value ?? false),
@@ -90,7 +97,7 @@ class RecoveryCodeCard extends StatelessWidget {
           title: const Text(
             'Saya sudah mencatat atau menyimpan kode pemulihan ini di tempat '
             'yang aman.',
-            style: TextStyle(fontSize: 14),
+            style: TextStyle(fontSize: AppTypography.bodySize),
           ),
         ),
       ],
@@ -107,7 +114,7 @@ class RecoveryNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(16),
+    padding: const EdgeInsets.all(AppSpacing.lg),
     decoration: BoxDecoration(
       color: AppColors.warningTint,
       borderRadius: BorderRadius.circular(AppTheme.cardRadius),
@@ -117,7 +124,7 @@ class RecoveryNotice extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Icon(Icons.warning_rounded, color: AppColors.warningText),
-        const SizedBox(width: 12),
+        const SizedBox(width: AppSpacing.md),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -129,12 +136,12 @@ class RecoveryNotice extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: AppSpacing.xs),
               Text(
                 message,
                 style: const TextStyle(
                   color: AppColors.warningText,
-                  fontSize: 13,
+                  fontSize: AppTypography.bodySize,
                 ),
               ),
             ],

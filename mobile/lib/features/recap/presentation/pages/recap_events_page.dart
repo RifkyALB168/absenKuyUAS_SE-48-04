@@ -3,6 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../group/domain/entities/ukm.dart';
 import '../../../group/presentation/widgets/group_card.dart';
@@ -57,7 +59,7 @@ class RecapEventsPage extends StatelessWidget {
                   )
                 : ListView.builder(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(AppSpacing.lg),
                     itemCount: events.length,
                     itemBuilder: (context, index) => _EventTile(
                       event: events[index],
@@ -87,7 +89,7 @@ class _EventTile extends StatelessWidget {
         : ('Selesai', AppColors.textSecondary, AppColors.background);
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
       child: Semantics(
         button: true,
         child: GroupCard(
@@ -105,15 +107,15 @@ class _EventTile extends StatelessWidget {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: AppSpacing.xs),
                     Text(
                       formatWindow(event),
                       style: const TextStyle(
                         color: AppColors.textSecondary,
-                        fontSize: 13,
+                        fontSize: AppTypography.bodySize,
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: AppSpacing.sm),
                     StatusBadge(
                       label: label,
                       color: color,

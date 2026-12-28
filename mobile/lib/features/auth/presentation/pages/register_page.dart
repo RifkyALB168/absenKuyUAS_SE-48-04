@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../data/repositories/http_auth_repository.dart';
 import '../../domain/identity_rules.dart';
 import '../../domain/repositories/auth_repository.dart';
@@ -140,11 +142,11 @@ class _RegisterPageState extends State<RegisterPage> {
       backgroundColor: AppColors.background,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(AppSpacing.xl),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpacing.xl),
 
               // Tombol kembali.
               IconButton(
@@ -152,37 +154,40 @@ class _RegisterPageState extends State<RegisterPage> {
                 icon: const Icon(Icons.arrow_back),
               ),
 
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpacing.xl),
 
               // Logo.
               Center(child: Image.asset('assets/images/logo.webp', height: 80)),
 
-              const SizedBox(height: 32),
+              const SizedBox(height: AppSpacing.xxl),
 
               const Text(
                 'Buat Akun Baru',
                 style: TextStyle(
-                  fontSize: 26,
+                  fontSize: AppTypography.headlineSize,
                   fontWeight: FontWeight.bold,
                   color: AppColors.textPrimary,
                 ),
               ),
 
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.sm),
 
               const Text(
                 'Daftarkan akunmu untuk mulai menggunakan absenKuy.',
-                style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+                style: TextStyle(
+                  fontSize: AppTypography.bodySize,
+                  color: AppColors.textSecondary,
+                ),
               ),
 
-              const SizedBox(height: 32),
+              const SizedBox(height: AppSpacing.xxl),
 
               const Text(
                 'Nama Lengkap',
                 style: TextStyle(fontWeight: FontWeight.w600),
               ),
 
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.sm),
 
               TextField(
                 controller: namaController,
@@ -193,14 +198,14 @@ class _RegisterPageState extends State<RegisterPage> {
                 ),
               ),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpacing.xl),
 
               const Text(
                 'Username',
                 style: TextStyle(fontWeight: FontWeight.w600),
               ),
 
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.sm),
 
               TextField(
                 controller: usernameController,
@@ -215,11 +220,11 @@ class _RegisterPageState extends State<RegisterPage> {
                 ),
               ),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpacing.xl),
 
               const Text('NIM', style: TextStyle(fontWeight: FontWeight.w600)),
 
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.sm),
 
               TextField(
                 controller: nimController,
@@ -234,14 +239,14 @@ class _RegisterPageState extends State<RegisterPage> {
                 ),
               ),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpacing.xl),
 
               const Text(
                 'Password',
                 style: TextStyle(fontWeight: FontWeight.w600),
               ),
 
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.sm),
 
               TextField(
                 controller: passwordController,
@@ -265,18 +270,16 @@ class _RegisterPageState extends State<RegisterPage> {
                 ),
               ),
 
-              const SizedBox(height: 32),
+              const SizedBox(height: AppSpacing.xxl),
 
               // Tombol daftar.
-              SizedBox(
-                width: double.infinity,
-                height: 52,
+              ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minWidth: double.infinity,
+                  minHeight: 48,
+                ),
                 child: ElevatedButton(
                   onPressed: isLoading ? null : handleRegister,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                  ),
                   child: isLoading
                       ? const SizedBox(
                           width: 22,
@@ -289,14 +292,14 @@ class _RegisterPageState extends State<RegisterPage> {
                       : const Text(
                           'Daftar',
                           style: TextStyle(
-                            fontSize: 16,
+                            fontSize: AppTypography.bodySize,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
                 ),
               ),
 
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpacing.xl),
 
               Center(
                 child: TextButton(

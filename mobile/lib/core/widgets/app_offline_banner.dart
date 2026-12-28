@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_spacing.dart';
 import '../theme/app_theme.dart';
+import '../theme/app_typography.dart';
 
 /// Banner offline non-blocking untuk ditempatkan di atas daftar/form
 /// ketika konten lama masih ditampilkan tetapi jaringan terputus.
@@ -11,7 +13,12 @@ class AppOfflineBanner extends StatelessWidget {
     this.message = 'Tidak ada koneksi internet',
     this.onRetry,
     this.retryLabel = 'Coba Lagi',
-    this.margin = const EdgeInsets.fromLTRB(16, 12, 16, 4),
+    this.margin = const EdgeInsets.fromLTRB(
+      AppSpacing.lg,
+      AppSpacing.md,
+      AppSpacing.lg,
+      AppSpacing.xs,
+    ),
   });
 
   final String message;
@@ -28,12 +35,15 @@ class AppOfflineBanner extends StatelessWidget {
       style: TextButton.styleFrom(
         foregroundColor: AppColors.warningText,
         minimumSize: const Size(0, AppTheme.minTouchTarget),
-        padding: const EdgeInsets.symmetric(horizontal: 10),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
         tapTargetSize: MaterialTapTargetSize.padded,
       ),
       child: Text(
         retryLabel,
-        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+        style: const TextStyle(
+          fontSize: AppTypography.bodySize,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
 
@@ -46,13 +56,13 @@ class AppOfflineBanner extends StatelessWidget {
             color: AppColors.warningText,
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: AppSpacing.md),
         Expanded(
           child: Text(
             message,
             style: const TextStyle(
               color: AppColors.warningText,
-              fontSize: 13,
+              fontSize: AppTypography.bodySize,
               fontWeight: FontWeight.w600,
               height: 1.35,
             ),
@@ -66,7 +76,10 @@ class AppOfflineBanner extends StatelessWidget {
       liveRegion: true,
       child: Container(
         margin: margin,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
+        ),
         decoration: BoxDecoration(
           color: AppColors.warningTint,
           borderRadius: BorderRadius.circular(AppTheme.controlRadius),
@@ -96,7 +109,7 @@ class AppOfflineBanner extends StatelessWidget {
               children: [
                 Expanded(child: messageRow),
                 if (onRetry != null) ...[
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.sm),
                   buildRetryButton(),
                 ],
               ],
