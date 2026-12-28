@@ -12,7 +12,7 @@ aplikasi** dan **dari halaman web** tanpa memasang aplikasi.
 | Hal | Nilai | Konstanta di `deletion.service.mjs` |
 |---|---|---|
 | Masa tunggu setelah kode diverifikasi | 7 hari | `DELETION_GRACE_DAYS` |
-| Foto selfie dan koordinat presensi disimpan | 180 hari | `EVIDENCE_RETENTION_DAYS` |
+| Foto selfie, bukti izin, dan koordinat presensi disimpan | 180 hari | `EVIDENCE_RETENTION_DAYS` |
 
 Bila nilai ini diubah, perbarui juga kebijakan privasi, isian Data safety di Play
 Console, dan teks di aplikasi.
@@ -75,7 +75,7 @@ Dijalankan oleh `executeDueDeletions` untuk permintaan `scheduled` yang
 `execute_after`-nya sudah lewat. Setiap langkah aman diulang, jadi proses yang
 terputus bisa dijalankan lagi.
 
-1. File foto selfie milik pengguna dihapus dari `uploads/attendance/`.
+1. File foto selfie dan bukti izin milik pengguna dihapus dari `uploads/attendance/`.
 2. Di `attendances`: `photo_path`, `lat`, `lng`, `jarak_m`, `accuracy_m` dikosongkan.
    **Baris presensi tetap ada** (status dan waktu) agar rekap UKM tidak berubah.
 3. Di `leave_requests`: alasan dan bukti izin dikosongkan, dan `decided_by` yang
@@ -96,8 +96,9 @@ terjadi, tanpa data pribadi. Bila satu akun gagal dihapus, permintaannya tetap
 
 ## Retensi bukti presensi
 
-`purgeExpiredEvidence` mengosongkan foto dan koordinat presensi yang `created_at`-nya
-lebih tua dari 180 hari, untuk semua pengguna. Baris presensinya tetap ada.
+`purgeExpiredEvidence` menghapus foto selfie, foto bukti izin, dan koordinat presensi yang
+`created_at`-nya lebih tua dari 180 hari, untuk semua pengguna. Baris presensi dan alasan
+izin tetap ada.
 Prosesnya dibagi per 500 baris, maksimal 20 batch per putaran.
 
 **Akibat untuk fitur lain:** sejak migrasi 007, kolom `lat`, `lng`, `jarak_m`,

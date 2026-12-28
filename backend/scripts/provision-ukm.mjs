@@ -93,8 +93,8 @@ async function provisionUkm() {
     await connection.execute(
       `INSERT INTO memberships
          (user_id, group_id, role, status, joined_at)
-       VALUES (?, ?, 'pengurus_ukm', 'active', NOW())`,
-      [userResult.insertId, groupResult.insertId],
+       VALUES (?, ?, 'pengurus_ukm', 'active', ?)`,
+      [userResult.insertId, groupResult.insertId, new Date()],
     );
 
     await recordAccessChange(connection, {

@@ -181,23 +181,32 @@ function isInvalidFileKey(error) {
   return error?.message === 'ID file tidak valid';
 }
 
-async function removePhotos(pool, photoStore, userId) {
-  const [rows] = await pool.execute(
-    `SELECT id, photo_path
-     FROM attendances
-     WHERE user_id = ?
-       AND photo_path IS NOT NULL`,
-    [userId]
-  );
-
-  for (const row of rows) {
+// Anggota yang mengajukan izin lalu tetap hadir punya dua file: selfie di
+// attendances dan bukti izin di leave_requests.
+async function removeFiles(photoStore, keys) {
+  for (const key of new Set(keys.filter(Boolean))) {
     try {
-      await photoStore.remove(row.photo_path);
+      await photoStore.remove(key);
     } catch (error) {
       // Kunci yang bukan file sah tidak pernah ada di penyimpanan.
       if (!isInvalidFileKey(error)) throw error;
     }
   }
+}
+
+async function removePhotos(pool, photoStore, userId) {
+  const [rows] = await pool.execute(
+    `SELECT a.photo_path, l.evidence_path
+     FROM attendances a
+     LEFT JOIN leave_requests l ON l.attendance_id = a.id
+     WHERE a.user_id = ?`,
+    [userId]
+  );
+
+  await removeFiles(
+    photoStore,
+    rows.flatMap((row) => [row.photo_path, row.evidence_path]),
+  );
 }
 
 // Menghapus data pribadi dan menganonimkan akun. Setiap langkah aman
@@ -349,7 +358,8 @@ export async function executeDueDeletions({
 
 // ---- Retensi bukti ----
 
-// Menghapus foto selfie dan koordinat presensi yang lebih tua dari `days`.
+// Menghapus foto selfie, bukti izin, dan koordinat presensi yang lebih tua
+// dari `days`.
 // Baris presensi (status dan waktu) tetap untuk rekap UKM.
 export async function purgeExpiredEvidence({
   pool,
@@ -365,11 +375,13 @@ export async function purgeExpiredEvidence({
 
   for (let batch = 0; batch < maxBatches; batch += 1) {
     const [rows] = await pool.execute(
-      `SELECT id, photo_path
-       FROM attendances
-       WHERE created_at < ?
-         AND (photo_path IS NOT NULL OR lat IS NOT NULL)
-       ORDER BY id
+      `SELECT a.id, a.photo_path, l.evidence_path
+       FROM attendances a
+       LEFT JOIN leave_requests l ON l.attendance_id = a.id
+       WHERE a.created_at < ?
+         AND (a.photo_path IS NOT NULL OR a.lat IS NOT NULL
+              OR l.evidence_path <> '')
+       ORDER BY a.id
        LIMIT ${Math.max(1, Math.floor(Number(batchSize)))}`,
       [cutoff]
     );
@@ -380,13 +392,12 @@ export async function purgeExpiredEvidence({
 
     for (const row of fresh) {
       try {
-        if (row.photo_path) {
-          try {
-            await photoStore.remove(row.photo_path);
-          } catch (error) {
-            if (!isInvalidFileKey(error)) throw error;
-          }
-        }
+        await removeFiles(photoStore, [row.photo_path, row.evidence_path]);
+
+        await pool.execute(
+          "UPDATE leave_requests SET evidence_path = '' WHERE attendance_id = ?",
+          [row.id]
+        );
 
         await pool.execute(
           `UPDATE attendances
