@@ -44,3 +44,12 @@ export async function loadActiveMemberships(pool, userId) {
 export function hasPengurusAccess(memberships) {
   return memberships.some((m) => m.role === 'pengurus');
 }
+
+// Akun Pengurus tetap terpisah walaupun UKM atau akses kelolanya dinonaktifkan.
+export async function loadAccountRole(pool, userId) {
+  const [rows] = await pool.execute(
+    "SELECT 1 FROM memberships WHERE user_id = ? AND role = 'pengurus_ukm' LIMIT 1",
+    [userId],
+  );
+  return rows.length ? 'pengurus' : 'anggota';
+}

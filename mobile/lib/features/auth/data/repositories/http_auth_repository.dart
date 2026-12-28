@@ -92,6 +92,7 @@ class HttpAuthRepository implements AuthRepository {
           : LoginMode.anggota,
       expiresAt: data['expiresAt'] is String ? data['expiresAt'] as String : null,
       memberships: parseMemberships(data['memberships']),
+      accountRole: _accountRole(data['accountRole']),
     );
   }
 
@@ -117,6 +118,7 @@ class HttpAuthRepository implements AuthRepository {
         Map<String, dynamic>.from(data['user'] as Map),
       ),
       memberships: parseMemberships(data['memberships']),
+      accountRole: _accountRole(data['accountRole']),
       needsRecoveryCode: data['needsRecoveryCode'] == true,
     );
   }
@@ -268,6 +270,13 @@ class HttpAuthRepository implements AuthRepository {
       }
     }
   }
+
+  // Respons lama belum menyertakan jenis akun; hak aktif tetap diperiksa.
+  AccountRole? _accountRole(Object? value) => switch (value) {
+    'anggota' => AccountRole.anggota,
+    'pengurus' => AccountRole.pengurus,
+    _ => null,
+  };
 
   // Mengubah respons JSON menjadi object.
   Object? _decode(String body) {

@@ -98,6 +98,7 @@ class EventRemoteDataSource {
       'title': event.title,
       'description': event.description,
       'schedule': event.schedule.toUtc().toIso8601String(),
+      if (event.endsAt != null) 'ends_at': event.endsAt!.toUtc().toIso8601String(),
       'window_open': event.windowOpen.toUtc().toIso8601String(),
       'window_close': event.windowClose.toUtc().toIso8601String(),
       'lat': event.latitude,

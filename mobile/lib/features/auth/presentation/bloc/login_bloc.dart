@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../data/database/database_helper.dart';
 import '../../data/repositories/http_auth_repository.dart';
 import '../../domain/identity_rules.dart';
+import '../../domain/auth_access_policy.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../../domain/services/session_service.dart';
 import 'login_event.dart';
@@ -113,6 +114,25 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
           currentState.password,
           mode: currentState.mode,
         );
+
+        final accessFailure = loginAccessFailure(
+          currentState.mode,
+          isPengurusAccount: result.isPengurusAccount,
+          canManage: result.canManage,
+        );
+        if (accessFailure != null || result.loginAs != currentState.mode) {
+          try {
+            await authRepository.logout(result.token);
+          } catch (_) {
+            // Sesi yang salah jalur tidak disimpan meskipun pencabutan gagal.
+          }
+          throw accessFailure ??
+              const AuthApiException(
+                'Pilihan masuk tidak sesuai dengan respons server. Silakan masuk ulang.',
+                code: 'LOGIN_MODE_MISMATCH',
+                statusCode: 403,
+              );
+        }
 
         // Simpan lintas buka ulang hanya jika pengguna memilih Tetap masuk.
         await this.storage.saveSession(

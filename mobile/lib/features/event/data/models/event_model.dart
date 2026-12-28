@@ -29,6 +29,7 @@ class EventModel extends Event {
     required super.updatedAt,
     super.description,
     super.address,
+    super.endsAt,
   });
 
   factory EventModel.fromJson(Map<String, dynamic> json) {
@@ -38,6 +39,7 @@ class EventModel extends Event {
       title: _string(json, 'title'),
       description: _optionalString(json, 'description'),
       schedule: _utc(json, 'schedule'),
+      endsAt: json['ends_at'] == null ? null : _utc(json, 'ends_at'),
       windowOpen: _utc(json, 'window_open'),
       windowClose: _utc(json, 'window_close'),
       latitude: _double(json, 'lat'),
@@ -59,6 +61,7 @@ class EventModel extends Event {
       'title': title,
       'description': description,
       'schedule': schedule.toUtc().toIso8601String(),
+      if (endsAt != null) 'ends_at': endsAt!.toUtc().toIso8601String(),
       'window_open': windowOpen.toUtc().toIso8601String(),
       'window_close': windowClose.toUtc().toIso8601String(),
       'lat': latitude,

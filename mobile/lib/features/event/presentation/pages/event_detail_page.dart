@@ -141,14 +141,13 @@ class _EventDetailPageState extends State<EventDetailPage> {
     } catch (error) {
       if (!mounted) return;
       setState(() => _cancelling = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('$error')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('$error')));
     }
   }
 
   Future<void> _attend(AttendanceEvent event) async {
-    if (_checking || _attendanceRecorded) return;
+    if (widget.isManaged || _checking || _attendanceRecorded) return;
     setState(() => _checking = true);
     final locate = widget.locate ?? const AttendanceLocation().read;
     try {
@@ -267,35 +266,37 @@ class _EventDetailPageState extends State<EventDetailPage> {
           ],
         ],
         const SizedBox(height: 24),
-        FilledButton.icon(
-          onPressed: event == null || _checking || _attendanceRecorded
-              ? null
-              : () => _attend(event),
-          icon: const Icon(Icons.how_to_reg_outlined),
-          label: Text(
-            _attendanceRecorded
-                ? 'Presensi tercatat'
-                : _checking
-                ? 'Memeriksa lokasi…'
-                : 'Hadir',
-          ),
-        ),
-        if (event != null)
-          OutlinedButton.icon(
-            onPressed: _checking
+        if (!widget.isManaged) ...[
+          FilledButton.icon(
+            onPressed: event == null || _checking || _attendanceRecorded
                 ? null
-                : () => showModalBottomSheet<void>(
-                    context: context,
-                    isScrollControlled: true,
-                    backgroundColor: Colors.transparent,
-                    builder: (_) => AjukanIzinBottomSheet(
-                      event: event,
-                      repository: widget.leaveRepository,
-                    ),
-                  ),
-            icon: const Icon(Icons.assignment_turned_in_outlined),
-            label: const Text('Ajukan Izin / Sakit'),
+                : () => _attend(event),
+            icon: const Icon(Icons.how_to_reg_outlined),
+            label: Text(
+              _attendanceRecorded
+                  ? 'Presensi tercatat'
+                  : _checking
+                  ? 'Memeriksa lokasi…'
+                  : 'Hadir',
+            ),
           ),
+          if (event != null)
+            OutlinedButton.icon(
+              onPressed: _checking
+                  ? null
+                  : () => showModalBottomSheet<void>(
+                      context: context,
+                      isScrollControlled: true,
+                      backgroundColor: Colors.transparent,
+                      builder: (_) => AjukanIzinBottomSheet(
+                        event: event,
+                        repository: widget.leaveRepository,
+                      ),
+                    ),
+              icon: const Icon(Icons.assignment_turned_in_outlined),
+              label: const Text('Ajukan Izin / Sakit'),
+            ),
+        ],
         if (widget.isManaged &&
             repository != null &&
             managedEvent != null &&

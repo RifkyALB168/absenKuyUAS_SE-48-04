@@ -72,7 +72,9 @@ class _SessionPageState extends State<SessionPage> {
     }
     if (check.status == SessionStatus.invalid) {
       final error = check.error;
-      if (error?.code == 'ACCOUNT_INACTIVE') {
+      if (error?.code == 'ACCOUNT_INACTIVE' ||
+          error?.code == 'LOGIN_MODE_MISMATCH' ||
+          error?.code == 'NOT_PENGURUS') {
         return Scaffold(
           body: AppErrorView.accessDenied(
             message: error!.message,

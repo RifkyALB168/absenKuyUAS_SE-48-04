@@ -1,4 +1,5 @@
 import '../entities/auth_user.dart';
+import '../auth_access_policy.dart';
 import '../repositories/auth_repository.dart';
 
 // Penyimpanan sesi yang dibutuhkan SessionService (diimplementasi
@@ -101,6 +102,24 @@ class SessionService {
 
     try {
       final profile = await repository.getProfile(token);
+
+      final accessFailure = loginAccessFailure(
+        cachedMode,
+        isPengurusAccount: profile.isPengurusAccount,
+        canManage: profile.canManage,
+      );
+      if (accessFailure != null) {
+        try {
+          await repository.logout(token);
+        } on AuthApiException {
+          // Metadata dan token lokal tetap dihapus bila server tidak terjangkau.
+        }
+        await storage.clearSession();
+        return SessionCheck(
+          status: SessionStatus.invalid,
+          error: accessFailure,
+        );
+      }
 
       await storage.updateProfile(
         nama: profile.user.nama,

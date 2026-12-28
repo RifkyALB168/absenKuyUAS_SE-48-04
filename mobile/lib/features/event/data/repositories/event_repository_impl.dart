@@ -48,6 +48,7 @@ class EventRepositoryImpl implements EventRepository {
       title: model.title,
       description: model.description,
       schedule: model.schedule,
+      endsAt: model.endsAt,
       windowOpen: model.windowOpen,
       windowClose: model.windowClose,
       latitude: model.latitude,

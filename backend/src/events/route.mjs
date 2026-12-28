@@ -1,6 +1,10 @@
 const positiveIdPattern = /^[1-9]\d{0,19}$/;
 
 const minRadiusMeters = 30;
+const maxRadiusMeters = 4294967295;
+const maxTitleLength = 150;
+const maxAddressLength = 255;
+const maxDescriptionBytes = 65535;
 
 const allowedEventStatuses = new Set(['published', 'cancelled']);
 
@@ -18,6 +22,7 @@ const eventColumnsSql = `
   e.title,
   e.description,
   DATE_FORMAT(e.schedule, '%Y-%m-%dT%H:%i:%s.%fZ') AS schedule,
+  DATE_FORMAT(e.ends_at, '%Y-%m-%dT%H:%i:%s.%fZ') AS ends_at,
   DATE_FORMAT(e.window_open, '%Y-%m-%dT%H:%i:%s.%fZ') AS window_open,
   DATE_FORMAT(e.window_close, '%Y-%m-%dT%H:%i:%s.%fZ') AS window_close,
   e.lat,
@@ -88,14 +93,15 @@ export function createCreateEventHandler({ pool }) {
 
       const [insert] = await pool.execute(
         `INSERT INTO events
-          (group_id, title, description, schedule, window_open, window_close,
+          (group_id, title, description, schedule, ends_at, window_open, window_close,
            lat, lng, address, radius_m, status, creator_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', ?)`,
         [
           groupId,
           input.title,
           input.description,
           toSqlUtc(input.schedule),
+          input.ends_at == null ? null : toSqlUtc(input.ends_at),
           toSqlUtc(input.window_open),
           toSqlUtc(input.window_close),
           input.lat,
@@ -183,7 +189,7 @@ export function createPatchEventHandler({ pool }) {
 
       await pool.execute(
         `UPDATE events
-            SET title = ?, description = ?, schedule = ?, window_open = ?,
+            SET title = ?, description = ?, schedule = ?, ends_at = ?, window_open = ?,
                 window_close = ?, lat = ?, lng = ?, address = ?, radius_m = ?,
                 status = ?, updated_at = UTC_TIMESTAMP()
           WHERE id = ?`,
@@ -191,6 +197,7 @@ export function createPatchEventHandler({ pool }) {
           merged.title,
           merged.description,
           toSqlUtc(merged.schedule),
+          merged.ends_at == null ? null : toSqlUtc(merged.ends_at),
           toSqlUtc(merged.window_open),
           toSqlUtc(merged.window_close),
           merged.lat,
@@ -236,7 +243,7 @@ async function findMembership({ pool, userId, groupId }) {
        FROM user_groups g
        JOIN memberships m ON m.group_id = g.id AND m.user_id = ? AND m.status = 'active'
        JOIN users u ON u.id = m.user_id AND u.status = 'active'
-      WHERE g.id = ? LIMIT 1`,
+      WHERE g.id = ? AND g.status = 'active' LIMIT 1`,
     [userId, groupId],
   );
   return membership ?? null;
@@ -262,18 +269,28 @@ function validateEventInput(body) {
   const title = textValue(body?.title);
   const description = textValue(body?.description);
   const schedule = body?.schedule;
+  const endsAt = body?.ends_at ?? null;
   const windowOpen = body?.window_open;
   const windowClose = body?.window_close;
   const lat = numberValue(body?.lat);
   const lng = numberValue(body?.lng);
   const radius = numberValue(body?.radius_m);
+  const address = body?.address == null ? null : String(body.address);
 
   if (!title || !isIsoDate(schedule) || !isIsoDate(windowOpen) || !isIsoDate(windowClose)) {
     return { code: 'INVALID_REQUEST' };
   }
+  const textError = validateTextFields({ title, description, address });
+  if (textError) return textError;
+  if (endsAt != null && (!isIsoDate(endsAt) || Date.parse(endsAt) <= Date.parse(schedule))) {
+    return { code: 'INVALID_SCHEDULE', message: 'Jam selesai harus setelah jam mulai kegiatan.' };
+  }
   if (!validCoordinates(lat, lng)) return { code: 'INVALID_LOCATION' };
   if (!Number.isFinite(radius) || radius < minRadiusMeters) {
     return { code: 'RADIUS_TOO_SMALL' };
+  }
+  if (!Number.isSafeInteger(radius) || radius > maxRadiusMeters) {
+    return { code: 'INVALID_RADIUS', message: `Radius harus bilangan bulat antara ${minRadiusMeters} dan ${maxRadiusMeters} meter.` };
   }
   if (Date.parse(windowClose) <= Date.parse(windowOpen)) {
     return { code: 'INVALID_SCHEDULE' };
@@ -283,12 +300,12 @@ function validateEventInput(body) {
     title,
     description,
     schedule,
+    ends_at: endsAt,
     window_open: windowOpen,
     window_close: windowClose,
     lat,
     lng,
-    // address nullable: nilai apa pun diterima, tidak pernah ditolak.
-    address: body?.address === undefined || body?.address === null ? null : String(body.address),
+    address,
     radius_m: radius,
   };
 }
@@ -300,6 +317,7 @@ function mergeEventInput(current, body) {
     description:
       body?.description === undefined ? current.description : textValue(body.description),
     schedule: body?.schedule === undefined ? current.schedule : body.schedule,
+    ends_at: body?.ends_at === undefined ? current.ends_at : body.ends_at,
     window_open: body?.window_open === undefined ? current.window_open : body.window_open,
     window_close: body?.window_close === undefined ? current.window_close : body.window_close,
     lat: body?.lat === undefined ? numberValue(current.lat) : numberValue(body.lat),
@@ -315,10 +333,18 @@ function mergeEventInput(current, body) {
   }
 
   if (!candidate.title) return { code: 'INVALID_REQUEST' };
+  const textError = validateTextFields(candidate);
+  if (textError) return textError;
   if (!isIsoDate(candidate.schedule)) return { code: 'INVALID_REQUEST' };
+  if (candidate.ends_at != null && (!isIsoDate(candidate.ends_at) || Date.parse(candidate.ends_at) <= Date.parse(candidate.schedule))) {
+    return { code: 'INVALID_SCHEDULE', message: 'Jam selesai harus setelah jam mulai kegiatan.' };
+  }
   if (!validCoordinates(candidate.lat, candidate.lng)) return { code: 'INVALID_LOCATION' };
   if (!Number.isFinite(candidate.radius_m) || candidate.radius_m < minRadiusMeters) {
     return { code: 'RADIUS_TOO_SMALL' };
+  }
+  if (!Number.isSafeInteger(candidate.radius_m) || candidate.radius_m > maxRadiusMeters) {
+    return { code: 'INVALID_RADIUS', message: `Radius harus bilangan bulat antara ${minRadiusMeters} dan ${maxRadiusMeters} meter.` };
   }
   if (!isIsoDate(candidate.window_open) || !isIsoDate(candidate.window_close)) {
     return { code: 'INVALID_SCHEDULE' };
@@ -329,6 +355,19 @@ function mergeEventInput(current, body) {
   if (!allowedEventStatuses.has(candidate.status)) return { code: 'INVALID_REQUEST' };
 
   return candidate;
+}
+
+function validateTextFields({ title, description, address }) {
+  if ([...title].length > maxTitleLength) {
+    return { code: 'INVALID_TITLE', message: `Judul kegiatan maksimal ${maxTitleLength} karakter.` };
+  }
+  if (Buffer.byteLength(description ?? '', 'utf8') > maxDescriptionBytes) {
+    return { code: 'INVALID_DESCRIPTION', message: 'Deskripsi kegiatan terlalu panjang. Ringkas deskripsi lalu coba lagi.' };
+  }
+  if (address != null && [...address].length > maxAddressLength) {
+    return { code: 'INVALID_ADDRESS', message: `Alamat kegiatan maksimal ${maxAddressLength} karakter.` };
+  }
+  return null;
 }
 
 function textValue(value) {
@@ -364,6 +403,7 @@ function serializeEvent(row) {
     title: row.title,
     description: row.description,
     schedule: row.schedule,
+    ends_at: row.ends_at ?? null,
     window_open: row.window_open,
     window_close: row.window_close,
     lat: Number(row.lat),

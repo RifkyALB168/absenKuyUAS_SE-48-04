@@ -45,7 +45,7 @@ Keberhasilan solusi dibuktikan oleh hasil uji penerimaan, bukan hanya jumlah lay
 - Setiap UKM memiliki satu kode acak unik yang dibuat oleh server dan disimpan permanen. Kode dapat dipakai banyak akun, tidak kedaluwarsa, dan tidak berubah saat aplikasi dimulai ulang, Pengurus berganti, atau anggota bergabung. Tidak ada QR, tautan undangan, atau pergantian kode otomatis dalam cakupan revisi ini.
 - Memasukkan kode membuat permintaan bergabung. Pengurus memeriksa identitas lalu menyetujui atau menolak. Kode tidak memberikan akses kegiatan, presensi, rekap, atau hak Pengurus secara langsung.
 - Pemulihan kata sandi menggunakan kode pemulihan pribadi sekali pakai atau bantuan Admin internal setelah pemeriksaan identitas. Kode pemulihan berbeda dari kode UKM.
-- Satu akun dapat bergabung ke lebih dari satu UKM. Server menentukan akses Anggota dan Pengurus untuk masing-masing UKM.
+- Akun Pengurus dan Anggota dipisahkan. Akun Anggota dapat mengikuti lebih dari satu UKM; akun Pengurus dapat mengelola UKM yang ditetapkan Admin, tetapi tidak dapat bergabung atau melakukan presensi sebagai peserta. Orang yang ingin menjadi peserta harus memakai akun Anggota terpisah.
 - Target proyek mencakup rilis Google Play. Android menjadi platform rilis pertama.
 
 ### Feature List & Prioritization (MoSCoW)
@@ -74,18 +74,18 @@ Usulan teknis, PIC untuk pekerjaan baru, serta parameter pilot di bagian akhir m
 | Aksi | Anggota | Pengurus UKM | Admin internal |
 | --- | --- | --- | --- |
 | Membuat data UKM dan menetapkan akun Pengurus | — | — | Secara manual di server |
-| Meminta bergabung dengan kode UKM | Ya, setelah login | Ya, sebagai anggota di UKM lain | — |
+| Meminta bergabung dengan kode UKM | Ya, setelah login | —, gunakan akun Anggota terpisah | — |
 | Melihat kode UKM, menyetujui/menolak permintaan, dan mencabut akses anggota | — | UKM yang dia urus | Menangani eskalasi akses dan pergantian Pengurus |
 | Memulihkan akun tanpa kode pemulihan pribadi | Mengajukan bantuan | Mengajukan bantuan, tanpa hak reset akun anggota | Memeriksa identitas dan menjalankan pemulihan melalui prosedur server |
 | Membuat, mengubah, atau membatalkan kegiatan | — | UKM yang dia urus | — |
-| Presensi, ajukan izin, dan lihat riwayat sendiri | Kegiatan yang berhak diikuti | Sama jika memenuhi syarat sebagai peserta | — |
+| Presensi, ajukan izin, dan lihat riwayat sendiri | Kegiatan yang berhak diikuti | —, gunakan akun Anggota terpisah | — |
 | Memeriksa rekap, bukti selfie, dan titik presensi | Bukti presensi sendiri | Bukti peserta UKM yang dia urus | — secara default |
 | Mengganti akses Pengurus atau menangguhkan UKM | — | — | Secara manual di server |
 | Mengelola status akun | Profil dan penghapusan akun sendiri | Keanggotaan di UKM yang dia urus | Aktivasi atau penangguhan akun secara operasional |
 
 Backend menyimpan hak Pengurus pada keanggotaan UKM. Registrasi publik membuat akun Anggota tanpa hak Pengurus. Pilihan Anggota atau UKM saat login menentukan alur masuk yang diminta. Server memakai status akun dan keanggotaan UKM untuk menentukan akses. Flutter memakai hasil pemeriksaan server untuk menampilkan menu. Admin menyiapkan dan memperbarui akses melalui prosedur internal di server.
 
-Contoh penerimaan: Arif adalah Pengurus UKM A dan anggota UKM B. Dia dapat membuat kegiatan di UKM A dan melakukan presensi di UKM B. Saat dia membuka URL rekap atau file bukti UKM B tanpa hak, API menolak akses dan halaman memberi penjelasan.
+Contoh penerimaan: Arif mengelola UKM A melalui akun Pengurus. Jika ingin mengikuti kegiatan UKM B, dia menggunakan akun Anggota terpisah dan mengikuti persetujuan keanggotaan. Akun Pengurus ditolak pada pilihan login Anggota, pengajuan bergabung, presensi, dan pengajuan izin, termasuk bila mempunyai data keanggotaan Anggota lama. Hak meninjau izin dan rekap UKM yang dikelola tetap berlaku.
 
 ## 3. Alur utama dan navigasi
 
