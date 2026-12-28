@@ -65,6 +65,17 @@ NIM boleh sama pada akun berbeda; username tetap unik. Jalankan migrasi
 `loginAs` bernilai `anggota` (bawaan) atau `ukm`. Dengan `ukm`, login hanya berhasil
 bila akun punya keanggotaan aktif sebagai Pengurus di UKM yang aktif.
 
+Akun Pengurus dan Anggota harus terpisah. Akun yang mempunyai penetapan
+`pengurus_ukm` pada keanggotaan tidak dapat memakai `loginAs = 'anggota'`,
+termasuk jika hak kelolanya sudah dinonaktifkan. Penonaktifan tidak mengubahnya
+menjadi akun peserta. Server mengirim `data.accountRole` (`anggota`/`pengurus`)
+pada login dan `/auth/me`; Flutter memeriksanya saat login dan pemulihan sesi.
+Sesi lama yang tersimpan pada jalur berbeda dicabut dan diarahkan masuk ulang.
+
+Endpoint peserta memakai `requireAnggotaAccount`: Pengurus tidak bisa meminta
+bergabung, mengirim Hadir, atau mengajukan izin di UKM mana pun. Akses meninjau
+anggota, izin, dan rekap UKM yang dikelola tetap diperiksa per UKM.
+
 Respons `200`:
 
 ```json
@@ -98,6 +109,7 @@ Galat:
 - `403 ACCOUNT_INACTIVE`: akun `inactive`, `suspended`, atau `deleted`. Dicek setelah
   password benar.
 - `403 NOT_PENGURUS`: `loginAs = 'ukm'` untuk akun tanpa hak Pengurus.
+- `403 LOGIN_MODE_MISMATCH`: akun Pengurus mencoba pilihan Anggota.
 
 ### GET /auth/me
 

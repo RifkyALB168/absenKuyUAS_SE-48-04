@@ -26,6 +26,8 @@ class AuthUser {
 
 enum MembershipRole { anggota, pengurus }
 
+enum AccountRole { anggota, pengurus }
+
 // Keanggotaan aktif pengguna pada satu UKM beserta haknya.
 class Membership {
   const Membership({
@@ -48,15 +50,19 @@ class AuthProfile {
 
   // True jika akun belum punya kode pemulihan pribadi yang aktif.
   final bool needsRecoveryCode;
+  final AccountRole? accountRole;
 
   const AuthProfile({
     required this.user,
     required this.memberships,
     this.needsRecoveryCode = false,
+    this.accountRole,
   });
 
   // True jika akun Pengurus aktif di setidaknya satu UKM.
   bool get canManage => memberships.any((m) => m.isPengurus);
+  bool get isPengurusAccount =>
+      accountRole == AccountRole.pengurus || canManage;
 }
 
 class AuthLoginResult {
@@ -66,6 +72,7 @@ class AuthLoginResult {
     required this.loginAs,
     this.expiresAt,
     this.memberships = const [],
+    this.accountRole,
   });
 
   final String token;
@@ -73,6 +80,10 @@ class AuthLoginResult {
   final AuthUser user;
   final LoginMode loginAs;
   final List<Membership> memberships;
+  final AccountRole? accountRole;
+  bool get canManage => memberships.any((m) => m.isPengurus);
+  bool get isPengurusAccount =>
+      accountRole == AccountRole.pengurus || canManage;
 }
 
 class AuthRegistration {

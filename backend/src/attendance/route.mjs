@@ -1,3 +1,5 @@
+import { requireAnggotaAccount } from '../auth/auth.middleware.mjs';
+
 export const maxPhotoBytes = 2 * 1024 * 1024;
 
 export function registerAttendanceRoute(router, { authenticate, multer, pool, photoStore }) {
@@ -7,7 +9,7 @@ export function registerAttendanceRoute(router, { authenticate, multer, pool, ph
   }).single('photo');
   const handler = createAttendanceHandler({ pool, photoStore });
 
-  router.post('/events/:id/attendances', authenticate, (req, res, next) => {
+  router.post('/events/:id/attendances', authenticate, requireAnggotaAccount({ code: 'ATTENDANCE_FORBIDDEN' }), (req, res, next) => {
     upload(req, res, (error) => {
       if (error) return res.status(400).json({ code: 'INVALID_PHOTO' });
       return handler(req, res, next);
@@ -39,7 +41,8 @@ export function createAttendanceHandler({ pool, photoStore }) {
                 DATE_FORMAT(e.window_close, '%Y-%m-%dT%H:%i:%s.%fZ') AS window_close
            FROM events e
            JOIN user_groups g ON g.id = e.group_id AND g.status = 'active'
-           JOIN memberships m ON m.group_id = g.id AND m.user_id = ? AND m.status = 'active'
+           JOIN memberships m ON m.group_id = g.id AND m.user_id = ?
+                AND m.status = 'active' AND m.role = 'user'
            JOIN users u ON u.id = m.user_id AND u.status = 'active'
           WHERE e.id = ? AND e.status = 'published'
           FOR UPDATE`,

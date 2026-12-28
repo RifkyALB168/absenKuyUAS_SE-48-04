@@ -10,6 +10,7 @@ import {
   sendError,
   loadActiveMemberships,
   hasPengurusAccess,
+  loadAccountRole,
 } from './auth.access.mjs';
 import {
   registerIpLimit,
@@ -288,6 +289,14 @@ router.post(
       }
 
       const memberships = await loadActiveMemberships(pool, user.id);
+      const accountRole = await loadAccountRole(pool, user.id);
+
+      if (loginAs === 'anggota' && accountRole === 'pengurus') {
+        return sendError(
+          res, 403, 'LOGIN_MODE_MISMATCH',
+          'Akun Pengurus harus masuk melalui pilihan UKM.',
+        );
+      }
 
       if (loginAs === 'ukm' && !hasPengurusAccess(memberships)) {
         return sendError(
@@ -320,6 +329,7 @@ router.post(
           token,
           expiresAt: expiresAt.toISOString(),
           loginAs,
+          accountRole,
           user: userPayload({
             id: user.id,
             nama: user.name,
@@ -407,6 +417,7 @@ router.get('/me', authenticate, async (req, res) => {
       data: {
         user: userPayload(req.user),
         memberships,
+        accountRole: req.user.accountRole,
         canManage: hasPengurusAccess(memberships),
         needsRecoveryCode: !(await hasPersonalRecoveryCode(
           req.app.locals.pool,

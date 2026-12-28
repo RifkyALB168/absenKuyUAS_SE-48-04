@@ -7,7 +7,10 @@ Daftarkan `registerEventsRoutes(router, { authenticate, pool })` pada router API
 - Semua endpoint mensyaratkan path `id` angka positif (`/^[1-9]\d{0,19}$/`) dan sesi login.
 - List dan detail hanya melayani member aktif UKM pemilik event (access join). Cross-UKM menjadi `403 FORBIDDEN`. Create dan patch hanya untuk role `pengurus_ukm`.
 - Update memakai last-write-wins: tanpa lock dan tanpa kolom versi.
-- `address` nullable: nilai apa pun diterima, tidak pernah ditolak.
+- `address` nullable, maksimal 255 karakter. Judul maksimal 150 karakter, deskripsi maksimal 65.535 byte UTF-8, radius bilangan bulat 30–4.294.967.295 meter. Masukan di luar batas ditolak 400 sebelum query.
+- UKM nonaktif ditolak pada gerbang daftar/buat kegiatan, selain pemeriksaan pada detail/ubah.
+- Jalankan migrasi `015_event_ends_at.sql` melalui `npm run migrate` sebelum menerapkan backend ini. `ends_at` menyimpan Jam Selesai kegiatan, terpisah dari `window_close`. Nilainya ISO UTC dan harus setelah `schedule` bila dikirim. POST tanpa field ini tetap diterima untuk kompatibilitas klien lama; PATCH yang tidak mengirimnya mempertahankan nilai sebelumnya.
+- Kegiatan lama memiliki `ends_at: null`; migrasi tidak mengisi perkiraan atau mengubah akun, sesi dan data kegiatan lama. Aplikasi meminta Pengurus memeriksa Jam Selesai saat mengedit data lama.
 
 ## Endpoint
 

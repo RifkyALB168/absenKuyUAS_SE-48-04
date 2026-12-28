@@ -47,7 +47,11 @@ export async function authenticate(req, res, next) {
          u.name,
          u.username,
          u.nim,
-         u.status
+         u.status,
+         EXISTS (
+           SELECT 1 FROM memberships assigned
+           WHERE assigned.user_id = u.id AND assigned.role = 'pengurus_ukm'
+         ) AS is_pengurus
        FROM sessions s
        JOIN users u ON u.id = s.user_id
        WHERE s.user_id = ?
@@ -80,6 +84,7 @@ export async function authenticate(req, res, next) {
       username: row.username,
       nim: row.nim,
       status: row.status,
+      accountRole: row.is_pengurus ? 'pengurus' : 'anggota',
     };
   } catch (error) {
     console.error('Authentication database error:', error.message);
@@ -89,6 +94,21 @@ export async function authenticate(req, res, next) {
   }
 
   return next();
+}
+
+export function requireAnggotaAccount({ code = 'ANGGOTA_REQUIRED' } = {}) {
+  return (req, res, next) => {
+    if (!req.user) {
+      return sendError(res, 401, 'AUTH_REQUIRED', 'Silakan masuk terlebih dahulu.');
+    }
+    if (req.user.accountRole !== 'anggota') {
+      return sendError(
+        res, 403, code,
+        'Fitur peserta hanya untuk akun Anggota. Gunakan akun Anggota yang terpisah.',
+      );
+    }
+    return next();
+  };
 }
 
 function parseId(value) {

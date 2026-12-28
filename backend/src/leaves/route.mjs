@@ -1,4 +1,5 @@
 import express from 'express';
+import { requireAnggotaAccount } from '../auth/auth.middleware.mjs';
 import { imageType, maxPhotoBytes } from '../attendance/route.mjs';
 import { jsonErrorHandler } from '../common/error-handler.mjs';
 import { createRequirePengurus, isValidId } from '../groups/access.mjs';
@@ -24,6 +25,7 @@ export function createLeavesRouter({ authenticate, multer, pool, photoStore }) {
   router.post(
     '/events/:id/leaves',
     authenticate,
+    requireAnggotaAccount({ code: 'FORBIDDEN' }),
     (req, res, next) => {
       upload(req, res, (error) => (error ? invalidEvidence(res) : next()));
     },
@@ -157,7 +159,7 @@ export function createSubmitHandler({ pool, photoStore }) {
                FROM events e
                JOIN user_groups g ON g.id = e.group_id AND g.status = 'active'
                JOIN memberships m ON m.group_id = g.id AND m.user_id = ?
-                    AND m.status = 'active'
+                    AND m.status = 'active' AND m.role = 'user'
                JOIN users u ON u.id = m.user_id AND u.status = 'active'
               WHERE e.id = ? AND e.status = 'published'
                 FOR UPDATE`,

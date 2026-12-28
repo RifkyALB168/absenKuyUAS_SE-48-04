@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../domain/entities/event.dart';
+import '../../domain/event_input_rules.dart';
 import '../../domain/repositories/event_repository.dart';
 import 'geofence_picker_page.dart';
 import 'kegiatan.dart';
@@ -40,6 +41,11 @@ class EventFormPage extends StatefulWidget {
 class _EventFormPageState extends State<EventFormPage> {
   final TextEditingController _judul = TextEditingController();
   final TextEditingController _deskripsi = TextEditingController();
+  final _titleAnchor = GlobalKey();
+  final _descriptionAnchor = GlobalKey();
+  final _endAnchor = GlobalKey();
+  final _windowAnchor = GlobalKey();
+  final _locationAnchor = GlobalKey();
 
   late DateTime _tanggal;
   late TimeOfDay _jamMulai;
@@ -47,9 +53,11 @@ class _EventFormPageState extends State<EventFormPage> {
   late TimeOfDay _windowBuka;
   late TimeOfDay _windowTutup;
   late ({double latitude, double longitude, int radiusMeters, String? address})
-      _lokasi;
+  _lokasi;
 
   String? _judulError;
+  String? _deskripsiError;
+  String? _endError;
   String? _windowError;
   String? _radiusError;
   bool _menyimpan = false;
@@ -65,7 +73,7 @@ class _EventFormPageState extends State<EventFormPage> {
       _tanggal = schedule;
       _jamMulai = TimeOfDay.fromDateTime(schedule);
       _jamSelesai = TimeOfDay.fromDateTime(
-        schedule.add(const Duration(hours: 1)),
+        event.endsAt?.toLocal() ?? schedule.add(const Duration(hours: 1)),
       );
       _windowBuka = TimeOfDay.fromDateTime(event.windowOpen.toLocal());
       _windowTutup = TimeOfDay.fromDateTime(event.windowClose.toLocal());
@@ -176,22 +184,53 @@ class _EventFormPageState extends State<EventFormPage> {
     final judul = _judul.text.trim();
     final windowOpen = _padaTanggal(_tanggal, _windowBuka);
     final windowClose = _padaTanggal(_tanggal, _windowTutup);
+    final schedule = _padaTanggal(_tanggal, _jamMulai);
+    final endsAt = _padaTanggal(_tanggal, _jamSelesai);
+    final deskripsi = _deskripsi.text.trim();
     final lokasi = _lokasi;
 
-    final judulError = judul.isEmpty ? 'Judul kegiatan wajib diisi.' : null;
+    final judulError = EventInputRules.titleError(judul);
+    final deskripsiError = EventInputRules.descriptionError(deskripsi);
+    final endError = endsAt.isAfter(schedule)
+        ? null
+        : 'Jam selesai harus setelah jam mulai kegiatan.';
     final windowError = windowClose.isAfter(windowOpen)
         ? null
         : 'Jendela presensi tutup harus setelah jendela buka.';
-    final radiusError = lokasi.radiusMeters < 30
-        ? 'Radius minimal 30 meter.'
-        : null;
+    final radiusError = EventInputRules.locationError(
+      lokasi.radiusMeters,
+      lokasi.address,
+    );
 
     setState(() {
       _judulError = judulError;
+      _deskripsiError = deskripsiError;
+      _endError = endError;
       _windowError = windowError;
       _radiusError = radiusError;
     });
-    if (judulError != null || windowError != null || radiusError != null) {
+    final errorAnchor = judulError != null
+        ? _titleAnchor
+        : deskripsiError != null
+        ? _descriptionAnchor
+        : endError != null
+        ? _endAnchor
+        : windowError != null
+        ? _windowAnchor
+        : radiusError != null
+        ? _locationAnchor
+        : null;
+    if (errorAnchor != null) {
+      FocusScope.of(context).unfocus();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final target = errorAnchor.currentContext;
+        if (!mounted || target == null) return;
+        Scrollable.ensureVisible(
+          target,
+          alignment: 0.1,
+          duration: const Duration(milliseconds: 300),
+        );
+      });
       return;
     }
 
@@ -203,8 +242,6 @@ class _EventFormPageState extends State<EventFormPage> {
       return;
     }
 
-    final deskripsi = _deskripsi.text.trim();
-    final schedule = _padaTanggal(_tanggal, _jamMulai);
     final event = widget.initialEvent;
     final sekarang = DateTime.now();
     final Event kegiatan;
@@ -215,6 +252,7 @@ class _EventFormPageState extends State<EventFormPage> {
         title: judul,
         description: deskripsi.isEmpty ? null : deskripsi,
         schedule: schedule,
+        endsAt: endsAt,
         windowOpen: windowOpen,
         windowClose: windowClose,
         latitude: lokasi.latitude,
@@ -233,6 +271,7 @@ class _EventFormPageState extends State<EventFormPage> {
         title: judul,
         description: deskripsi.isEmpty ? null : deskripsi,
         schedule: schedule,
+        endsAt: endsAt,
         windowOpen: windowOpen,
         windowClose: windowClose,
         latitude: lokasi.latitude,
@@ -256,17 +295,15 @@ class _EventFormPageState extends State<EventFormPage> {
     } catch (error) {
       if (!mounted) return;
       setState(() => _menyimpan = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('$error')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('$error')));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final event = widget.initialEvent;
-    final kelompok =
-        widget.groupId ?? event?.groupId ?? 'UKM CCI';
+    final kelompok = widget.groupId ?? event?.groupId ?? 'UKM CCI';
     final tanggalTeks = DateFormat('dd/MM/yyyy').format(_tanggal);
     final alamat = _lokasi.address;
     return Scaffold(
@@ -301,122 +338,145 @@ class _EventFormPageState extends State<EventFormPage> {
           ],
         ),
       ),
-      body: ListView(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
-        children: <Widget>[
-          _SectionCard(
-            icon: Icons.info_outline,
-            title: 'Informasi Kegiatan',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                const _LabelRow(
-                  label: 'Pilih Kelompok / Organisasi',
-                  trailing: _AdminBadge(),
-                ),
-                const SizedBox(height: 8),
-                _DropdownField(value: kelompok),
-                const SizedBox(height: 8),
-                const _HelperNote(
-                  text: 'Hanya kelompok di mana Anda berstatus Pengurus',
-                ),
-                const SizedBox(height: 16),
-                const _LabelText('Judul Kegiatan'),
-                const SizedBox(height: 8),
-                _InputField(
-                  key: const Key('event-title'),
-                  controller: _judul,
-                  errorText: _judulError,
-                ),
-                const SizedBox(height: 16),
-                const _LabelRow(label: 'Deskripsi & Agenda', muted: 'Optional'),
-                const SizedBox(height: 8),
-                _InputField(
-                  key: const Key('event-description'),
-                  controller: _deskripsi,
-                  lines: 5,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          _SectionCard(
-            icon: Icons.schedule,
-            title: 'Jadwal & Waktu Presensi',
-            subtitle: 'Sinkronisasi server kampus',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                const _SyncNote(),
-                const SizedBox(height: 16),
-                const _LabelText('Tanggal Kegiatan'),
-                const SizedBox(height: 8),
-                _DateField(
-                  key: const Key('event-date'),
-                  value: tanggalTeks,
-                  onTap: _pilihTanggal,
-                ),
-                const SizedBox(height: 16),
-                const _LabelText('Jam Mulai'),
-                const SizedBox(height: 8),
-                _DateField(
-                  key: const Key('event-start-time'),
-                  value: _jamMulai.format(context),
-                  onTap: () => _pilihJam(mulai: true),
-                ),
-                const SizedBox(height: 16),
-                const _LabelText('Jam Selesai'),
-                const SizedBox(height: 8),
-                _DateField(
-                  key: const Key('event-end-time'),
-                  value: _jamSelesai.format(context),
-                  onTap: () => _pilihJam(mulai: false),
-                ),
-                const SizedBox(height: 16),
-                const _LabelText('Jendela Presensi Buka'),
-                const SizedBox(height: 8),
-                _DateField(
-                  key: const Key('event-window-open'),
-                  value: _windowBuka.format(context),
-                  onTap: () => _pilihJendela(buka: true),
-                ),
-                const SizedBox(height: 16),
-                const _LabelText('Jendela Presensi Tutup'),
-                const SizedBox(height: 8),
-                _DateField(
-                  key: const Key('event-window-close'),
-                  value: _windowTutup.format(context),
-                  onTap: () => _pilihJendela(buka: false),
-                ),
-                if (_windowError != null) ...<Widget>[
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            _SectionCard(
+              icon: Icons.info_outline,
+              title: 'Informasi Kegiatan',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  const _LabelRow(
+                    label: 'Pilih Kelompok / Organisasi',
+                    trailing: _AdminBadge(),
+                  ),
                   const SizedBox(height: 8),
-                  _FieldError(text: _windowError!),
+                  _DropdownField(value: kelompok),
+                  const SizedBox(height: 8),
+                  const _HelperNote(
+                    text: 'Hanya kelompok di mana Anda berstatus Pengurus',
+                  ),
+                  const SizedBox(height: 16),
+                  const _LabelText('Judul Kegiatan'),
+                  const SizedBox(height: 8),
+                  _InputField(
+                    key: const Key('event-title'),
+                    controller: _judul,
+                    fieldKey: _titleAnchor,
+                    maxLength: EventInputRules.maxTitleLength,
+                    errorText: _judulError,
+                  ),
+                  const SizedBox(height: 16),
+                  const _LabelRow(
+                    label: 'Deskripsi & Agenda',
+                    muted: 'Optional',
+                  ),
+                  const SizedBox(height: 8),
+                  _InputField(
+                    key: const Key('event-description'),
+                    controller: _deskripsi,
+                    fieldKey: _descriptionAnchor,
+                    errorText: _deskripsiError,
+                    lines: 5,
+                  ),
                 ],
-              ],
+              ),
             ),
-          ),
-          const SizedBox(height: 16),
-          _SectionCard(
-            icon: Icons.place_outlined,
-            title: 'Titik Lokasi & Radius',
-            subtitle: 'Peta geofence',
-            child: _LocationSummary(
-              latitude: _lokasi.latitude,
-              longitude: _lokasi.longitude,
-              radiusMeters: _lokasi.radiusMeters,
-              address: alamat,
-              errorText: _radiusError,
-              onPick: _pilihLokasi,
+            const SizedBox(height: 16),
+            _SectionCard(
+              icon: Icons.schedule,
+              title: 'Jadwal & Waktu Presensi',
+              subtitle: 'Sinkronisasi server kampus',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  const _SyncNote(),
+                  const SizedBox(height: 16),
+                  const _LabelText('Tanggal Kegiatan'),
+                  const SizedBox(height: 8),
+                  _DateField(
+                    key: const Key('event-date'),
+                    value: tanggalTeks,
+                    onTap: _pilihTanggal,
+                  ),
+                  const SizedBox(height: 16),
+                  const _LabelText('Jam Mulai'),
+                  const SizedBox(height: 8),
+                  _DateField(
+                    key: const Key('event-start-time'),
+                    value: _jamMulai.format(context),
+                    onTap: () => _pilihJam(mulai: true),
+                  ),
+                  const SizedBox(height: 16),
+                  const _LabelText('Jam Selesai'),
+                  const SizedBox(height: 8),
+                  _DateField(
+                    key: const Key('event-end-time'),
+                    anchorKey: _endAnchor,
+                    value: _jamSelesai.format(context),
+                    onTap: () => _pilihJam(mulai: false),
+                  ),
+                  if (event != null && event.endsAt == null) ...[
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Jam selesai kegiatan lama belum tersimpan. Periksa sebelum menyimpan.',
+                    ),
+                  ],
+                  if (_endError != null) ...[
+                    const SizedBox(height: 8),
+                    _FieldError(text: _endError!),
+                  ],
+                  const SizedBox(height: 16),
+                  const _LabelText('Jendela Presensi Buka'),
+                  const SizedBox(height: 8),
+                  _DateField(
+                    key: const Key('event-window-open'),
+                    value: _windowBuka.format(context),
+                    onTap: () => _pilihJendela(buka: true),
+                  ),
+                  const SizedBox(height: 16),
+                  const _LabelText('Jendela Presensi Tutup'),
+                  const SizedBox(height: 8),
+                  _DateField(
+                    key: const Key('event-window-close'),
+                    anchorKey: _windowAnchor,
+                    value: _windowTutup.format(context),
+                    onTap: () => _pilihJendela(buka: false),
+                  ),
+                  if (_windowError != null) ...<Widget>[
+                    const SizedBox(height: 8),
+                    _FieldError(text: _windowError!),
+                  ],
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 20),
-          _SubmitButton(
-            loading: _menyimpan,
-            onPressed: _menyimpan ? null : _simpan,
-          ),
-          const SizedBox(height: 14),
-          const _FooterNote(),
-        ],
+            const SizedBox(height: 16),
+            _SectionCard(
+              key: _locationAnchor,
+              icon: Icons.place_outlined,
+              title: 'Titik Lokasi & Radius',
+              subtitle: 'Peta geofence',
+              child: _LocationSummary(
+                latitude: _lokasi.latitude,
+                longitude: _lokasi.longitude,
+                radiusMeters: _lokasi.radiusMeters,
+                address: alamat,
+                errorText: _radiusError,
+                onPick: _pilihLokasi,
+              ),
+            ),
+            const SizedBox(height: 20),
+            _SubmitButton(
+              loading: _menyimpan,
+              onPressed: _menyimpan ? null : _simpan,
+            ),
+            const SizedBox(height: 14),
+            const _FooterNote(),
+          ],
+        ),
       ),
     );
   }
@@ -425,6 +485,7 @@ class _EventFormPageState extends State<EventFormPage> {
 /// Kartu berjudul dengan ikon kecil di kiri.
 class _SectionCard extends StatelessWidget {
   const _SectionCard({
+    super.key,
     required this.icon,
     required this.title,
     required this.child,
@@ -515,10 +576,7 @@ class _LabelRow extends StatelessWidget {
       if (muted != null)
         Text(
           muted!,
-          style: const TextStyle(
-            fontSize: 11,
-            color: AppColors.textSecondary,
-          ),
+          style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
         ),
       ?trailing,
     ],
@@ -541,7 +599,10 @@ class _LabelText extends StatelessWidget {
         color: AppColors.textPrimary,
       ),
       children: const <InlineSpan>[
-        TextSpan(text: ' *', style: TextStyle(color: AppColors.error)),
+        TextSpan(
+          text: ' *',
+          style: TextStyle(color: AppColors.error),
+        ),
       ],
     ),
   );
@@ -636,16 +697,22 @@ class _InputField extends StatelessWidget {
     required this.controller,
     this.lines = 1,
     this.errorText,
+    this.fieldKey,
+    this.maxLength,
   });
 
   final TextEditingController controller;
   final int lines;
   final String? errorText;
+  final GlobalKey? fieldKey;
+  final int? maxLength;
 
   @override
   Widget build(BuildContext context) => TextField(
+    key: fieldKey,
     controller: controller,
     maxLines: lines,
+    maxLength: maxLength,
     style: const TextStyle(
       fontSize: 13,
       height: 1.45,
@@ -665,6 +732,7 @@ class _InputField extends StatelessWidget {
         borderSide: const BorderSide(color: AppColors.primary),
       ),
       errorText: errorText,
+      errorMaxLines: 3,
     ),
   );
 }
@@ -675,13 +743,16 @@ class _DateField extends StatelessWidget {
     super.key,
     required this.value,
     required this.onTap,
+    this.anchorKey,
   });
 
   final String value;
   final VoidCallback onTap;
+  final GlobalKey? anchorKey;
 
   @override
   Widget build(BuildContext context) => InkWell(
+    key: anchorKey,
     onTap: onTap,
     borderRadius: BorderRadius.circular(AppTheme.controlRadius),
     child: Container(
@@ -722,10 +793,8 @@ class _FieldError extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Text(
-    text,
-    style: const TextStyle(fontSize: 11, color: AppColors.error),
-  );
+  Widget build(BuildContext context) =>
+      Text(text, style: const TextStyle(fontSize: 11, color: AppColors.error));
 }
 
 /// Kotak biru berisi keterangan sinkronisasi waktu.
@@ -821,10 +890,7 @@ class _LocationSummary extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           '${latitude.toStringAsFixed(6)}, ${longitude.toStringAsFixed(6)}',
-          style: const TextStyle(
-            fontSize: 11,
-            color: AppColors.textSecondary,
-          ),
+          style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
         ),
         if (errorText != null) ...<Widget>[
           const SizedBox(height: 8),

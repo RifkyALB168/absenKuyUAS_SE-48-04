@@ -43,6 +43,7 @@ class Event extends Equatable {
     required this.updatedAt,
     this.description,
     this.address,
+    this.endsAt,
   });
 
   /// ID kegiatan, dari `id` milik server.
@@ -58,6 +59,7 @@ class Event extends Equatable {
 
   /// Waktu kegiatan dimulai (jadwal acara), bukan batas presensi.
   final DateTime schedule;
+  final DateTime? endsAt;
 
   /// Presensi mulai diterima.
   final DateTime windowOpen;
@@ -101,6 +103,7 @@ class Event extends Equatable {
     String? title,
     String? description,
     DateTime? schedule,
+    DateTime? endsAt,
     DateTime? windowOpen,
     DateTime? windowClose,
     double? latitude,
@@ -118,6 +121,7 @@ class Event extends Equatable {
       title: title ?? this.title,
       description: description ?? this.description,
       schedule: schedule ?? this.schedule,
+      endsAt: endsAt ?? this.endsAt,
       windowOpen: windowOpen ?? this.windowOpen,
       windowClose: windowClose ?? this.windowClose,
       latitude: latitude ?? this.latitude,
@@ -138,6 +142,7 @@ class Event extends Equatable {
     title,
     description,
     schedule,
+    endsAt,
     windowOpen,
     windowClose,
     latitude,

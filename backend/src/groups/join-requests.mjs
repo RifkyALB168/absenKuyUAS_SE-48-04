@@ -1,5 +1,7 @@
 import express from 'express';
 import { rateLimit } from 'express-rate-limit';
+import { requireAnggotaAccount } from '../auth/auth.middleware.mjs';
+import { loadAccountRole } from '../auth/auth.access.mjs';
 
 import { jsonErrorHandler } from '../common/error-handler.mjs';
 import { createRequirePengurus, isValidId } from './access.mjs';
@@ -44,8 +46,8 @@ export function createJoinRequestsRouter({
     getJoinCode({ pool }),
   );
   // Kode dikirim lewat body supaya tidak tercatat di log URL.
-  router.post('/groups/lookup-code', authenticate, joinLimiter, lookupCode({ pool }));
-  router.post('/group-join-requests', authenticate, joinLimiter, submitRequest({ pool }));
+  router.post('/groups/lookup-code', authenticate, requireAnggotaAccount(), joinLimiter, lookupCode({ pool }));
+  router.post('/group-join-requests', authenticate, requireAnggotaAccount(), joinLimiter, submitRequest({ pool }));
   router.get('/me/group-join-requests', authenticate, listMyRequests({ pool }));
   router.get(
     '/groups/:groupId/join-requests',
@@ -296,6 +298,12 @@ function decideRequest({ pool }) {
 
       const now = new Date();
       if (decision === 'approved') {
+        if (await loadAccountRole(connection, request.user_id) === 'pengurus') {
+          return res.status(409).json({
+            code: 'ANGGOTA_REQUIRED',
+            message: 'Akun Pengurus tidak dapat disetujui sebagai peserta. Gunakan akun Anggota yang terpisah.',
+          });
+        }
         if (request.user_status !== 'active') {
           return res.status(409).json({
             code: 'ACCOUNT_INACTIVE',
