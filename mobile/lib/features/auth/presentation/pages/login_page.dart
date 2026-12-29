@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/constants/app_links.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/utils/open_external_link.dart';
 import '../../../../core/widgets/app_loading_view.dart';
 import '../../domain/entities/auth_user.dart';
 import '../bloc/login_bloc.dart';
@@ -201,6 +203,49 @@ class LoginView extends StatelessWidget {
                                 ),
                               ),
                         child: const Text('Daftar akun Anggota'),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      TextButton.icon(
+                        onPressed: isLoading
+                            ? null
+                            : () => openExternalLink(
+                                context,
+                                AppLinks.organizationRegistration,
+                              ),
+                        icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                        label: const Text('Daftarkan organisasi Anda'),
+                        style: TextButton.styleFrom(
+                          textStyle: AppTypography.caption,
+                        ),
+                      ),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        children: [
+                          TextButton(
+                            onPressed: isLoading
+                                ? null
+                                : () => openExternalLink(
+                                    context,
+                                    AppLinks.privacyPolicy,
+                                  ),
+                            style: TextButton.styleFrom(
+                              textStyle: AppTypography.caption,
+                            ),
+                            child: const Text('Kebijakan Privasi'),
+                          ),
+                          TextButton(
+                            onPressed: isLoading
+                                ? null
+                                : () => openExternalLink(
+                                    context,
+                                    AppLinks.accountDeletion,
+                                  ),
+                            style: TextButton.styleFrom(
+                              textStyle: AppTypography.caption,
+                            ),
+                            child: const Text('Hapus Akun'),
+                          ),
+                        ],
                       ),
                     ],
                   ),

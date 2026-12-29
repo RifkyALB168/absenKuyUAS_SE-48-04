@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/constants/app_links.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/utils/open_external_link.dart';
 import '../../../../data/database/database_helper.dart';
 import '../../../auth/data/repositories/http_auth_repository.dart';
 import '../../../auth/presentation/pages/login_page.dart';
@@ -79,27 +81,6 @@ class _ProfilePageState extends State<ProfilePage> {
           onDone: () => Navigator.of(pageContext).pop(),
           onSessionRejected: _returnToLogin,
         ),
-      ),
-    );
-  }
-
-  void _showPrivacyPolicyDialog() {
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Kebijakan Privasi'),
-        content: const Text(
-          'absenKuy mengumpulkan foto selfie dan koordinat lokasi hanya saat '
-          'Anda melakukan presensi kegiatan UKM. Bukti hanya diakses pemilik '
-          'dan pengurus UKM terkait, serta dihapus otomatis setelah masa '
-          'retensi berakhir.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Tutup'),
-          ),
-        ],
       ),
     );
   }
@@ -444,7 +425,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 size: 18,
                 color: AppColors.textSecondary,
               ),
-              onTap: _showPrivacyPolicyDialog,
+              onTap: () => openExternalLink(context, AppLinks.privacyPolicy),
             ),
           ],
         ),
