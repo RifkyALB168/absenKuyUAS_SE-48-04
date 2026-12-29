@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/constants/app_links.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/utils/open_external_link.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/database/database_helper.dart';
 import '../../../auth/presentation/pages/login_page.dart';
@@ -68,27 +70,12 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
     ),
   ];
 
-  void _showPrivacyInfoDialog(BuildContext context) {
+  void _openPrivacyPolicy(BuildContext context) {
     if (widget.onOpenPrivacyPolicy != null) {
       widget.onOpenPrivacyPolicy!();
       return;
     }
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Kebijakan Privasi & Dukungan'),
-        content: const Text(
-          'Kebijakan privasi publik dan formulir penghapusan akun tersedia di '
-          'halaman resmi absenKuy. Hubungi dukungan tim UKM bila membutuhkan bantuan.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Tutup'),
-          ),
-        ],
-      ),
-    );
+    openExternalLink(context, AppLinks.privacyPolicy);
   }
 
   Future<void> _showConfirmDialog(BuildContext context) async {
@@ -211,7 +198,7 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
               ),
               actions: [
                 IconButton(
-                  onPressed: () => _showPrivacyInfoDialog(context),
+                  onPressed: () => _openPrivacyPolicy(context),
                   tooltip: 'Info kebijakan privasi & dukungan',
                   icon: const Icon(
                     Icons.help_outline_rounded,
@@ -550,7 +537,7 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
           ),
           const SizedBox(height: AppSpacing.sm),
           TextButton.icon(
-            onPressed: () => _showPrivacyInfoDialog(context),
+            onPressed: () => _openPrivacyPolicy(context),
             style: TextButton.styleFrom(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.xs,
@@ -566,6 +553,15 @@ class _PrivacyDeletionViewState extends State<_PrivacyDeletionView> {
                 fontSize: AppTypography.bodySize,
                 fontWeight: FontWeight.w600,
               ),
+            ),
+          ),
+          TextButton.icon(
+            onPressed: () =>
+                openExternalLink(context, AppLinks.accountDeletion),
+            icon: const Icon(Icons.open_in_new_rounded, size: 16),
+            label: const Text(
+              'Hapus akun melalui situs',
+              style: AppTypography.caption,
             ),
           ),
         ],
