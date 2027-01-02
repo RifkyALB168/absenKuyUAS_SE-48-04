@@ -200,10 +200,22 @@ test('status permintaan sendiri terlihat di /me/group-join-requests', async () =
 });
 
 test('anggota aktif yang memakai kode mendapat ALREADY_MEMBER', async () => {
-  const res = await submit('arif', codes.a);
+  await api.pool.query(
+    `INSERT INTO memberships (user_id, group_id, role, status, joined_at)
+     VALUES (2, 1, 'user', 'active', NOW())`,
+  );
+  const res = await submit('budi', codes.a);
   assert.equal(res.status, 409);
   assert.equal(res.body.code, 'ALREADY_MEMBER');
-  assert.equal((await lookup('arif', codes.a)).body.data.is_member, true);
+  assert.equal((await lookup('budi', codes.a)).body.data.is_member, true);
+  assert.equal(await requestCount(), 0);
+});
+
+test('akun Pengurus tidak dapat memakai kode UKM', async () => {
+  for (const res of [await lookup('arif', codes.a), await submit('citra', codes.a)]) {
+    assert.equal(res.status, 403);
+    assert.equal(res.body.code, 'ANGGOTA_REQUIRED');
+  }
   assert.equal(await requestCount(), 0);
 });
 
@@ -283,14 +295,28 @@ test('persetujuan mengaktifkan satu keanggotaan Anggota', async () => {
   assert.equal((await membership(ids.budi)).length, 1);
 });
 
-test('mantan Pengurus yang disetujui kembali hanya menjadi Anggota', async () => {
+test('mantan Pengurus dengan akses nonaktif tetap akun Pengurus', async () => {
   await api.pool.query(
     `INSERT INTO memberships (user_id, group_id, role, status, joined_at)
      VALUES (4, 1, 'pengurus_ukm', 'inactive', NOW())`,
   );
-  const { id } = (await submit('dewi', codes.a)).body.data;
-  await decide('arif', groups.a, id, 'approved');
-  assert.deepEqual(await membership(ids.dewi), [{ role: 'user', status: 'active' }]);
+  const res = await submit('dewi', codes.a);
+  assert.equal(res.status, 403);
+  assert.equal(res.body.code, 'ANGGOTA_REQUIRED');
+  assert.equal(await requestCount(), 0);
+  assert.deepEqual(await membership(ids.dewi), [{ role: 'pengurus_ukm', status: 'inactive' }]);
+});
+
+test('permintaan akun yang kemudian menjadi Pengurus tidak dapat disetujui', async () => {
+  const { id } = (await submit('budi', codes.a)).body.data;
+  await api.pool.query(
+    `INSERT INTO memberships (user_id, group_id, role, status, joined_at)
+     VALUES (2, 2, 'pengurus_ukm', 'active', NOW())`,
+  );
+  const res = await decide('arif', groups.a, id, 'approved');
+  assert.equal(res.status, 409);
+  assert.equal(res.body.code, 'ANGGOTA_REQUIRED');
+  assert.deepEqual(await membership(ids.budi), []);
 });
 
 test('keputusan yang bertentangan dengan keputusan sebelumnya ditolak', async () => {
