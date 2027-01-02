@@ -27,13 +27,28 @@ Dampak langsung dan besar pada KHA-01/02, dengan regresi KHA-03/04/06. KHA-02 me
 
 ## KHA-02 — Kode UKM permanen dan persetujuan bergabung (M2)
 
-- [ ] Buat satu kode acak unik per UKM melalui generator acak aman dan batas unik database. Tangani tabrakan saat pembuatan. Simpan kode permanen tanpa kedaluwarsa/pemakaian sekali. Backfill UKM lama satu kali dan jangan mengganti kode yang sudah ada saat seed/migrasi/prosedur dijalankan ulang.
-- [ ] Implementasikan `GET /groups/:id/join-code` bagi Pengurus UKM terkait. Sediakan tampilan dan Salin. Jangan menghasilkan ulang kode saat halaman dibuka atau kode disalin. Tidak ada ketergantungan SMTP.
-- [ ] Implementasikan lookup kode dengan login melalui `POST /groups/lookup-code`, tampilkan nama UKM, lalu minta konfirmasi sebelum `POST /group-join-requests`. Sediakan `GET /me/group-join-requests` untuk status sendiri. Jangan membocorkan anggota atau informasi privat saat lookup.
-- [ ] Simpan satu permintaan per pasangan pengguna/UKM dengan status pending/approved/rejected. Pengiriman ulang saat pending atau sudah aktif tidak membuat duplikat. Pengajuan ulang setelah penolakan memakai permintaan yang sama dan tetap memerlukan persetujuan. Akses dicabut tidak dapat pulih hanya dengan mengetahui kode.
-- [ ] Implementasikan `GET /groups/:id/join-requests` dan keputusan melalui `PATCH /groups/:id/join-requests/:requestId`. Hanya Pengurus UKM terkait yang dapat meninjau nama/username/NIM, menyetujui, atau menolak. Persetujuan secara atomik mengaktifkan satu keanggotaan Anggota tanpa memberi hak Pengurus. Tolak keputusan lintas UKM.
-- [ ] Tampilkan status menunggu, disetujui, dan ditolak. Perbarui daftar UKM dan akses setelah persetujuan. Batasi pencarian kode/pengajuan, tolak UKM nonaktif dan akun ditangguhkan, dan bedakan error kode salah dari kegagalan jaringan.
+- [x] Buat satu kode acak unik per UKM melalui generator acak aman dan batas unik database. Tangani tabrakan saat pembuatan. Simpan kode permanen tanpa kedaluwarsa/pemakaian sekali. Backfill UKM lama satu kali dan jangan mengganti kode yang sudah ada saat seed/migrasi/prosedur dijalankan ulang.
+- [x] Implementasikan `GET /groups/:id/join-code` bagi Pengurus UKM terkait. Sediakan tampilan dan Salin. Jangan menghasilkan ulang kode saat halaman dibuka atau kode disalin. Tidak ada ketergantungan SMTP.
+- [x] Implementasikan lookup kode dengan login melalui `POST /groups/lookup-code`, tampilkan nama UKM, lalu minta konfirmasi sebelum `POST /group-join-requests`. Sediakan `GET /me/group-join-requests` untuk status sendiri. Jangan membocorkan anggota atau informasi privat saat lookup.
+- [x] Simpan satu permintaan per pasangan pengguna/UKM dengan status pending/approved/rejected. Pengiriman ulang saat pending atau sudah aktif tidak membuat duplikat. Pengajuan ulang setelah penolakan memakai permintaan yang sama dan tetap memerlukan persetujuan. Akses dicabut tidak dapat pulih hanya dengan mengetahui kode.
+- [x] Implementasikan `GET /groups/:id/join-requests` dan keputusan melalui `PATCH /groups/:id/join-requests/:requestId`. Hanya Pengurus UKM terkait yang dapat meninjau nama/username/NIM, menyetujui, atau menolak. Persetujuan secara atomik mengaktifkan satu keanggotaan Anggota tanpa memberi hak Pengurus. Tolak keputusan lintas UKM.
+- [x] Tampilkan status menunggu, disetujui, dan ditolak. Perbarui daftar UKM dan akses setelah persetujuan. Batasi pencarian kode/pengajuan, tolak UKM nonaktif dan akun ditangguhkan, dan bedakan error kode salah dari kegagalan jaringan.
 - [ ] Nonaktifkan undangan email lama yang masih menunggu dan berikan petunjuk memakai kode. Pertahankan keanggotaan aktif, riwayat, izin, serta peran yang sudah ada. Koordinasikan migrasi dengan Affan.
+
+**Status 25 Desember 2026** (tergabung di `main` lewat PR #77, `40dead7`):
+
+- Backend: migrasi `010_group_join_codes_and_requests.sql`, `src/groups/join-code.mjs`, `src/groups/join-requests.mjs`, skrip `npm run backfill:join-code`, provisioning mencetak Kode UKM, dan `src/invitations/retired.mjs` yang menjawab endpoint undangan lama dengan `410 INVITATIONS_REPLACED`. Kontrak lengkap di `backend/src/groups/README.md`.
+- Mobile: halaman Gabung UKM (kode → nama UKM → konfirmasi), status permintaan di Beranda, kartu Kode UKM dengan Salin di Kelola UKM, dan halaman Permintaan Bergabung (Setujui/Tolak). UI undangan email dihapus.
+- Uji: `npm test` 130 tes, 125 lulus, 5 skip khusus MySQL, 0 gagal (30 tes KHA-02 baru). `flutter test` lokal 52/52 lulus, termasuk alur gabung, kode salah vs. jaringan, Salin tanpa kode baru, setujui/tolak, dan layar kecil teks 2×.
+- Perbaikan lanjutan: penghapusan akun kini juga menghapus `group_join_requests` milik akun dan mengosongkan `decided_by` (`backend/src/privacy/deletion.service.mjs`).
+
+**Pembaruan 2 Januari 2027** (berdasarkan `main` pada `dedb148`):
+
+- Affan menangani keputusan serentak pada MySQL (`09bcf8a`) dan mencatat 182 tes backend pada MySQL tanpa gagal/skip. Identitas pemohon dan anggota sudah memakai username/NIM, tidak lagi email (`e7f5b14`, `97757d9`).
+- Aturan akun terpisah dari Rifky (PR #82, `bfb40bb`): akun Pengurus, termasuk yang aksesnya sudah nonaktif, ditolak saat lookup/pengajuan kode (`403 ANGGOTA_REQUIRED`) dan tidak dapat disetujui sebagai peserta (`409 ANGGOTA_REQUIRED`). Dua tes KHA-02 yang masih memakai aturan lama disesuaikan dan dua tes baru ditambahkan.
+- Harness SQLite kini memuat kolom `events.ends_at` dari migrasi `015`, sehingga lima tes kegiatan yang gagal di `main` lulus kembali.
+- Uji lokal: `npm test` 186 tes, 176 lulus, 10 skip khusus MySQL, 0 gagal. `flutter test` lokal lulus semua setelah data uji disesuaikan ke username/NIM dan label baru Kelola UKM.
+- Belum: konfirmasi bersama Affan bahwa migrasi `010` (pencabutan undangan pending) dan backfill Kode UKM sudah berjalan di server `api.absenkuy.site`. Kotak terakhir di atas tetap terbuka sampai konfirmasi itu ada.
 
 **Selesai ketika** dua akun memakai kode yang sama pada waktu berbeda dan memperoleh permintaan terpisah. Kode tetap sama setelah restart. Pending/rejected tidak dapat membaca kegiatan atau presensi. Persetujuan berulang/bersamaan menghasilkan satu keanggotaan, dan UKM nonaktif/kode salah/akses lintas UKM ditolak. **Menunggu** [Affan](affan.md) untuk migrasi, akun, middleware, dan staging. **Bersama** Rifky dan Ibnu untuk penyegaran konteks serta pengujian akses.
 
