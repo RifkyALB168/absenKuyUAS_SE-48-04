@@ -109,6 +109,30 @@ class _ActivityScoreCardState extends State<ActivityScoreCard> {
     );
   }
 
+  void _showScoreInfo() {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: const Text('Cara menghitung skor'),
+        content: const Text(
+          'Skor adalah jumlah kegiatan yang Anda hadiri dibagi jumlah kegiatan '
+          'yang terhitung di UKM ini. Kegiatan dengan izin disetujui tidak '
+          'dihitung.\n\n'
+          '80% ke atas: Sangat Aktif\n'
+          '60–79%: Cukup Aktif\n'
+          'Di bawah 60%: Perlu Ditingkatkan',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Mengerti'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildHeader() {
     return Row(
       children: [
@@ -123,20 +147,19 @@ class _ActivityScoreCardState extends State<ActivityScoreCard> {
           ),
         ),
         const SizedBox(width: AppSpacing.sm),
-        Container(
-          width: 34,
-          height: 34,
-          decoration: BoxDecoration(
-            color: AppColors.primaryTint,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: const ExcludeSemantics(
-            child: Icon(
-              Icons.trending_up_rounded,
-              color: AppColors.primary,
-              size: 18,
+        // Kotak ikon terlihat seperti tombol, jadi harus punya aksi (Play
+        // menolak elemen yang tampak bisa diketuk tetapi tidak merespons).
+        IconButton.filledTonal(
+          onPressed: _showScoreInfo,
+          tooltip: 'Cara menghitung skor',
+          style: IconButton.styleFrom(
+            backgroundColor: AppColors.primaryTint,
+            foregroundColor: AppColors.primary,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
             ),
           ),
+          icon: const Icon(Icons.trending_up_rounded, size: 18),
         ),
       ],
     );
