@@ -4,7 +4,7 @@ Panduan kerja RIF-06/RIF-07. Gunakan APK bertanda tangan untuk demo langsung di 
 
 ## Build Android
 
-- Konfigurasi sekarang memakai application ID `com.absenkuy.app` dan versi dasar `1.0.0+1`. Pakai application ID yang disepakati tim sebelum membuat entri Play Console. Untuk pengajuan, pilih `versionCode` yang lebih tinggi dari versi yang sudah pernah diunggah.
+- Konfigurasi sekarang memakai application ID `com.presensiorganisasi.absenkuy` dan versi dasar `1.0.0+1`. Pakai application ID yang disepakati tim sebelum membuat entri Play Console. Untuk pengajuan, pilih `versionCode` yang lebih tinggi dari versi yang sudah pernah diunggah.
 - Pakai `https://api.absenkuy.site` untuk APK demo apabila Affan mengonfirmasi lingkungan dan datanya siap. Untuk rilis, isi URL HTTPS yang disepakati tim karena nilainya ditanam saat build. Periksa `/health` dan `/health/db` dari jaringan yang akan dipakai HP.
 - Siapkan `mobile/android/key.properties` secara lokal dengan properti `storeFile`, `storePassword`, `keyAlias`, dan `keyPassword`. Path `storeFile` relatif terhadap folder `mobile/android` atau absolut. Jika memakai path absolut di Windows, gunakan garis miring `/`. Simpan keystore dan kata sandinya di penyimpanan privat tim.
 - Untuk APK dengan tanda tangan berbeda dari aplikasi yang sudah terpasang, sediakan HP atau profil Android khusus demo. Android memerlukan tanda tangan yang cocok untuk menimpa instalasi yang sudah ada.

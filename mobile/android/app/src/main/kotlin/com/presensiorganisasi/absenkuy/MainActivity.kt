@@ -1,4 +1,4 @@
-package com.absenkuy.app
+package com.presensiorganisasi.absenkuy
 
 import io.flutter.embedding.android.FlutterActivity
 
