@@ -139,7 +139,7 @@ function createSqlitePool() {
       status TEXT, joined_at TEXT, left_at TEXT,
       created_at TEXT DEFAULT CURRENT_TIMESTAMP, UNIQUE (user_id, group_id));
     CREATE TABLE events (id INTEGER PRIMARY KEY, group_id INTEGER, title TEXT,
-      description TEXT, address TEXT, schedule TEXT, window_open TEXT,
+      description TEXT, address TEXT, schedule TEXT, ends_at TEXT, window_open TEXT,
       window_close TEXT, lat REAL, lng REAL, radius_m INTEGER, status TEXT,
       creator_id INTEGER, created_at TEXT DEFAULT CURRENT_TIMESTAMP,
       updated_at TEXT DEFAULT CURRENT_TIMESTAMP);
