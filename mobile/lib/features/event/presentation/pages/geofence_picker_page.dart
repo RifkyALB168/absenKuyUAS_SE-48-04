@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geocoding/geocoding.dart' as geo;
 import 'package:geolocator/geolocator.dart';
@@ -513,7 +514,19 @@ class _CoordinateRow extends StatelessWidget {
       ),
       const SizedBox(width: AppSpacing.sm),
       TextButton(
-        onPressed: () {},
+        onPressed: () async {
+          final messenger = ScaffoldMessenger.of(context);
+          await Clipboard.setData(
+            ClipboardData(
+              text:
+                  '${latitude.toStringAsFixed(6)}, '
+                  '${longitude.toStringAsFixed(6)}',
+            ),
+          );
+          messenger
+            ..hideCurrentSnackBar()
+            ..showSnackBar(const SnackBar(content: Text('Koordinat disalin.')));
+        },
         style: TextButton.styleFrom(
           foregroundColor: AppColors.primary,
           minimumSize: const Size(0, AppTheme.minTouchTarget),
